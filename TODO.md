@@ -1,7 +1,7 @@
 # Coven to-do
 
 ## Next
-Nothing left from this round. It is committed on this computer and waits for testing before it is pushed.
+Nothing left from this round. It is live; see Check by hand.
 
 ## Features
 - [ ] Who owes what, with reminders
@@ -13,7 +13,7 @@ Nothing left from this round. It is committed on this computer and waits for tes
 
 ## Check by hand
 - [ ] Run migration 017 on mainnet (testnet is done)
-- [ ] Run `frontend/supabase/migrations/019_scheduled_and_nearby.sql` on testnet, and later mainnet
+- [ ] Run `frontend/supabase/migrations/019_scheduled_and_nearby.sql` on mainnet (testnet is done)
 - [ ] Nearby with two phones side by side
 - [ ] A scheduled payment from reminder to paid
 - [ ] Categories, limits and seller sales with two real accounts
@@ -36,7 +36,7 @@ Nothing left from this round. It is committed on this computer and waits for tes
 - [x] Faucet deposits show in History straight away
 
 ## Cash logging
-- [ ] Run `frontend/supabase/migrations/018_cash_expenses.sql` on testnet, and later mainnet.
+- [ ] Run `frontend/supabase/migrations/018_cash_expenses.sql` on mainnet (testnet is done).
 - [ ] Before cash out opens: a cash out already counts as spending, so logging the cash it became would count it twice.
 
 

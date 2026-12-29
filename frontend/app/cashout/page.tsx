@@ -291,9 +291,14 @@ export default function CashoutPage() {
               </dl>
             </Card>
             {error && <Alert>{error}</Alert>}
-            <Button fullWidth size="lg" onClick={cashOut} loading={cashingOut} disabled={!open || !canContinue}>
-              {!open ? "Not open yet" : rate > 0 ? `Cash out ${formatLocal(receiveLocal)}` : "Cash out"}
-            </Button>
+            <div className="flex gap-3">
+              <Button variant="secondary" size="lg" disabled={locked} onClick={() => go("amount")}>
+                Back
+              </Button>
+              <Button size="lg" className="flex-1" onClick={cashOut} loading={cashingOut} disabled={!open || !canContinue}>
+                {!open ? "Not open yet" : rate > 0 ? `Cash out ${formatLocal(receiveLocal)}` : "Cash out"}
+              </Button>
+            </div>
           </div>
         )}
       </div>

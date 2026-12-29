@@ -355,7 +355,7 @@ export function AccountSheet({
               </div>
             )}
 
-            <AccountOptions account={account} onPick={go} />
+            {!isSavingsAccount(account) && <AccountOptions account={account} onPick={go} />}
           </>
         )}
 

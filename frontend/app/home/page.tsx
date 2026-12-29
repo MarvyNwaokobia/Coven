@@ -395,9 +395,12 @@ export default function HomePage() {
                   </ul>
                 )}
               </div>
-              <div className="mt-4">
-                <AccountOptions account={account} onPick={(view) => setSheet({ id: account.id, view })} />
-              </div>
+              {/* Savings has its auto-add button above, and nothing else to change. */}
+              {!(SAVINGS_ON && isSavingsAccount(account)) && (
+                <div className="mt-4">
+                  <AccountOptions account={account} onPick={(view) => setSheet({ id: account.id, view })} />
+                </div>
+              )}
             </section>
             </PrivacyScope.Provider>
           )}

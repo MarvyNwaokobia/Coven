@@ -341,9 +341,12 @@ export function AccountSheet({
 
             {isSavingsAccount(account) && (
               <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => go("rule")} className="col-span-2 flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-accent-line bg-accent-soft px-3 text-center text-sm font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  Auto-add to Savings
+                </button>
                 {[
                   { href: "/savings", label: "Lock or set a goal" },
-                  ...(SAVINGS_ON ? [{ href: "/savings?new=auto", label: "Auto-save" }] : []),
+                  ...(SAVINGS_ON ? [{ href: "/savings?new=auto", label: "Auto-save to a goal" }] : []),
                 ].map((o) => (
                   <Link key={o.href} href={o.href} className="flex min-h-11 items-center justify-center rounded-full border border-accent-line bg-accent-soft px-3 text-center text-sm font-bold text-accent only:col-span-2">
                     {o.label}

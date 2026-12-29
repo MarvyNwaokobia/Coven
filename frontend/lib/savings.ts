@@ -22,12 +22,27 @@ export interface SavingsPosition {
 
 /** How often auto-save can run, and how many times it can be set up for. */
 export const AUTO_SAVE_EVERY = [
-  { id: "1w", label: "Every week", each: "every week", seconds: 7 * 86400, times: [4, 12, 26] },
-  { id: "1mo", label: "Every month", each: "every month", seconds: 30 * 86400, times: [3, 6, 12] },
+  { id: "1w", label: "Every week", each: "every week", seconds: 7 * 86400, times: [4, 12, 26], max: 104 },
+  { id: "1mo", label: "Every month", each: "every month", seconds: 30 * 86400, times: [3, 6, 12], max: 36 },
   // Testing, on a developer's computer only. The contract's shortest period is an hour, so it is told to
   // allow every turn within one hour, and the server leaves 3 minutes between them. `seconds` only
   // tells this choice apart in the database.
-  { id: "3m", label: "Every 3 minutes (testing)", each: "every 3 minutes", seconds: 3780, times: [3], quick: { gap: 180, period: 3600 } },
+  { id: "3m", label: "Every 3 minutes (testing)", each: "every 3 minutes", seconds: 3780, times: [3, 5, 10], max: 20, quick: { gap: 180, period: 3600 } },
+] as const;
+
+/** True when auto-save can be set up to run this many times. */
+export function timesAllowed(every: (typeof AUTO_SAVE_EVERY)[number], times: unknown): times is number {
+  return typeof times === "number" && Number.isInteger(times) && times >= 1 && times <= every.max;
+}
+
+/** The longest the contract will lock money for. */
+export const MAX_LOCK_DAYS = 365;
+
+/** The units a lock length of one's own can be given in. */
+export const LOCK_UNITS = [
+  { id: "days", days: 1 },
+  { id: "weeks", days: 7 },
+  { id: "months", days: 30 },
 ] as const;
 
 /** The choices on offer here. The quick one never leaves development. */
@@ -73,7 +88,7 @@ export type SavingsAction = {
   | { action: "deposit"; positionId: number; amountUsdc: string }
   | { action: "withdraw"; positionId: number; amountUsdc: string }
   | { action: "break-lock"; positionId: number }
-  | { action: "open-lock"; duration: string; amountUsdc: string; name: string }
+  | { action: "open-lock"; duration: string; /** With duration "custom". */ days?: number; amountUsdc: string; name: string }
   | { action: "open-target"; goalUsdc: string; targetDate: string; amountUsdc: string; name: string }
   | { action: "auto-save"; positionId: number; amountUsdc: string; every: string; times: number }
   | { action: "stop-auto-save"; positionId: number }

@@ -114,7 +114,7 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
     },
     auto_save_skipped: {
       title: "Auto-save skipped",
-      body: `Main didn't have ${amount ?? "enough"} for “${a.note ?? "your plan"}”. It will try again.`,
+      body: `There wasn't ${amount ?? "enough"} to move into “${a.note ?? "your plan"}”. It will try again.`,
     },
     auto_save_ended: {
       title: "Auto-save finished",

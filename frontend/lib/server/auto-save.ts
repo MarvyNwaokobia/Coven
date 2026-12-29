@@ -10,7 +10,7 @@ import { recordActivity } from "@/lib/server/activity";
 import { savingsAlerts } from "@/lib/server/alerts";
 import { missingTable } from "@/lib/server/categories";
 import { chainNow, movementFromTx, readPosition, savingsVaultAddress, vaultContract } from "@/lib/server/savings";
-import { AUTO_SAVE_EVERY, autoSaveChoices, autoSaveRuleOf } from "@/lib/savings";
+import { AUTO_SAVE_EVERY, autoSaveChoices, autoSaveRuleOf, timesAllowed } from "@/lib/savings";
 import type { ActivityType } from "@/lib/types";
 
 const ZERO = BigInt(0);
@@ -89,7 +89,7 @@ export async function saveRule(userId: string, wallet: string, vault: string, ru
   if (!Number.isInteger(id) || id < 1) return false;
   const stopping = rule.action === "stop-auto-save";
   const every = autoSaveChoices().find((e) => e.id === rule.every);
-  const times = every?.times.find((t) => t === rule.times);
+  const times = every && timesAllowed(every, rule.times) ? rule.times : null;
   if (!stopping && (!every || !times)) return false;
   const amount = stopping ? ZERO : toUsdcUnits(String(rule.amountUsdc));
   const wanted = stopping ? { max: ZERO, period: 0 } : autoSaveRuleOf(every!, amount, times!);

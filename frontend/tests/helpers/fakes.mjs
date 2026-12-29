@@ -198,7 +198,9 @@ export function installFakes() {
         return new Response(null, { status: 204 });
       }
       if (method === "PATCH") {
-        for (const r of rows.filter((x) => matches(x, u.searchParams))) Object.assign(r, JSON.parse(init.body));
+        const changed = rows.filter((x) => matches(x, u.searchParams));
+        for (const r of changed) Object.assign(r, JSON.parse(init.body));
+        if ((headers.get("prefer") ?? "").includes("return=representation")) return json(changed);
         return new Response(null, { status: 204 });
       }
     }

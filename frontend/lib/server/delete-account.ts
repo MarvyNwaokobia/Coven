@@ -110,6 +110,7 @@ const PRIVATE = [
   "alerts_sent",
   "auto_saves",
   "nearby_presence",
+  "account_schedules",
   "account_entries",
   "accounts",
   "savings_positions",

@@ -7,7 +7,7 @@ import { isSavingsAccount, type AccountsSummary } from "@/lib/accounts";
 import Sheet, { Chip } from "@/components/Sheet";
 import AccountPicker from "@/components/accounts/AccountPicker";
 import { formatUSDC } from "@/lib/format";
-import { autoSaveChoices, BREAK_PENALTY_PERCENT, LOCK_DURATIONS, type SavingsAction } from "@/lib/savings";
+import { autoSaveChoices, BREAK_PENALTY_PERCENT, LOCK_DURATIONS, LOCK_UNITS, MAX_LOCK_DAYS, timesAllowed, type SavingsAction } from "@/lib/savings";
 import type { Panel } from "./types";
 
 const QUICK_AMOUNTS = [1, 5, 10, 50];
@@ -55,10 +55,14 @@ export default function ActionSheet({
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
   const [date, setDate] = useState(() => monthsFromNow(3));
-  const [duration, setDuration] = useState<(typeof LOCK_DURATIONS)[number]["id"]>("1mo");
+  const [duration, setDuration] = useState<(typeof LOCK_DURATIONS)[number]["id"] | "custom">("1mo");
+  const [length, setLength] = useState("");
+  const [unit, setUnit] = useState<(typeof LOCK_UNITS)[number]["id"]>("days");
 
   const [every, setEvery] = useState<ReturnType<typeof autoSaveChoices>[number]["id"]>("1w");
   const [count, setCount] = useState<number>();
+  // Typing a number of one's own takes over from the choices.
+  const [own, setOwn] = useState<string | null>(null);
 
   // Undefined until the person picks, so Savings is the default even if accounts load late.
   const [picked, setPicked] = useState<string>();
@@ -78,13 +82,17 @@ export default function ActionSheet({
   
   const tooMuch = limit !== null && Number(amount) > limit;
 
-  const lock = LOCK_DURATIONS.find((d) => d.id === duration)!;
-  const unlocks = new Date(Date.now() + lock.seconds * 1000);
+  const days = (Number(length) || 0) * LOCK_UNITS.find((u) => u.id === unit)!.days;
+  const badLength = panel.type === "new-lock" && duration === "custom" && (days < 1 || days > MAX_LOCK_DAYS);
+  const lockSeconds = duration === "custom" ? days * 86400 : LOCK_DURATIONS.find((d) => d.id === duration)!.seconds;
+  const unlocks = new Date(Date.now() + lockSeconds * 1000);
   const fee = position ? (position.balance * BREAK_PENALTY_PERCENT) / 100 : 0;
   const choices = autoSaveChoices();
   const rhythm = choices.find((e) => e.id === every)!;
   // The middle choice unless one that this rhythm offers was tapped.
-  const times = (rhythm.times as readonly number[]).find((t) => t === count) ?? rhythm.times[Math.min(1, rhythm.times.length - 1)];
+  const preset = (rhythm.times as readonly number[]).find((t) => t === count) ?? rhythm.times[Math.min(1, rhythm.times.length - 1)];
+  const times = own === null ? preset : Number(own);
+  const badTimes = panel.type === "auto" && !timesAllowed(rhythm, times);
 
   const copy = {
     "new-lock": { title: "Lock money away", text: "It stays put until the date you pick.", button: "Lock it" },
@@ -98,11 +106,11 @@ export default function ActionSheet({
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (tooMuch) return;
+    if (tooMuch || badLength || badTimes) return;
     const accountId = accounts ? source || null : undefined;
     if (panel.type === "auto") onSubmit({ action: "auto-save", positionId: panel.position.id, amountUsdc: amount, every, times });
     else if (panel.type === "stop-auto") onSubmit({ action: "stop-auto-save", positionId: panel.position.id });
-    else if (panel.type === "new-lock") onSubmit({ action: "open-lock", name, duration, amountUsdc: amount, accountId });
+    else if (panel.type === "new-lock") onSubmit({ action: "open-lock", name, duration, days: duration === "custom" ? days : undefined, amountUsdc: amount, accountId });
     else if (panel.type === "new-target") {
       onSubmit({ action: "open-target", name, goalUsdc: goal, targetDate: date, amountUsdc: amount, accountId });
     } else if (panel.type === "break") onSubmit({ action: "break-lock", positionId: panel.position.id, accountId });
@@ -156,7 +164,30 @@ export default function ActionSheet({
                     {d.label}
                   </Chip>
                 ))}
+                <Chip on={duration === "custom"} onClick={() => setDuration("custom")}>
+                  Choose my own
+                </Chip>
               </div>
+              {duration === "custom" && (
+                <div className="mt-3 space-y-2">
+                  <Input
+                    label="How long?"
+                    inputMode="numeric"
+                    placeholder="45"
+                    value={length}
+                    onChange={(e) => setLength(e.target.value.replace(/[^0-9]/g, ""))}
+                    error={length && badLength ? "Lock for between 1 day and 1 year" : undefined}
+                    required
+                  />
+                  <div className="flex flex-wrap gap-2">
+                    {LOCK_UNITS.map((u) => (
+                      <Chip key={u.id} on={unit === u.id} onClick={() => setUnit(u.id)}>
+                        {u.id}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              )}
             </fieldset>
           )}
 
@@ -216,14 +247,29 @@ export default function ActionSheet({
                 <legend className="mb-2 text-xs font-semibold text-ink-soft">How many times?</legend>
                 <div className="flex flex-wrap gap-2">
                   {rhythm.times.map((t) => (
-                    <Chip key={t} on={times === t} onClick={() => setCount(t)}>
+                    <Chip key={t} on={own === null && times === t} onClick={() => { setOwn(null); setCount(t); }}>
                       {t} times
                     </Chip>
                   ))}
+                  <Chip on={own !== null} onClick={() => setOwn(String(times))}>
+                    Other
+                  </Chip>
                 </div>
+                {own !== null && (
+                  <div className="mt-3">
+                    <Input
+                      label="Number of times"
+                      inputMode="numeric"
+                      value={own}
+                      onChange={(e) => setOwn(e.target.value.replace(/[^0-9]/g, ""))}
+                      error={own && badTimes ? `Choose between 1 and ${rhythm.max}` : undefined}
+                      required
+                    />
+                  </div>
+                )}
               </fieldset>
               <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">
-                {Number(amount) > 0 ? (
+                {Number(amount) > 0 && !badTimes ? (
                   <>
                     The first <strong className="text-ink">{formatUSDC(amount)}</strong> moves now, then {rhythm.each}, up to{" "}
                     <strong className="text-ink">{formatUSDC(Number(amount) * times)}</strong> in total.
@@ -238,7 +284,7 @@ export default function ActionSheet({
 
           {panel.type === "new-lock" && (
             <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">
-              You can take it out from <strong className="text-ink">{duration === "10m" ? "10 minutes from now" : day(unlocks)}</strong>. Opening it
+              You can take it out from <strong className="text-ink">{badLength ? "the date you pick" : duration === "10m" ? "10 minutes from now" : day(unlocks)}</strong>. Opening it
               earlier costs a {BREAK_PENALTY_PERCENT}% fee.
             </p>
           )}
@@ -267,7 +313,7 @@ export default function ActionSheet({
             <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
               {panel.type === "break" ? "Keep it locked" : panel.type === "stop-auto" ? "Keep it on" : "Cancel"}
             </Button>
-            <Button type="submit" fullWidth variant={panel.type === "break" || panel.type === "stop-auto" ? "danger" : "primary"} loading={busy} disabled={tooMuch}>
+            <Button type="submit" fullWidth variant={panel.type === "break" || panel.type === "stop-auto" ? "danger" : "primary"} loading={busy} disabled={tooMuch || badLength || badTimes}>
               {copy.button}
             </Button>
           </div>

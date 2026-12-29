@@ -12,7 +12,7 @@ import AccountOptions from "@/components/accounts/AccountOptions";
 import { Alert, Button, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { formatUSDC } from "@/lib/format";
-import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, isSavingsAccount, ruleLabel, type Account, type AccountsSummary, type AutoType } from "@/lib/accounts";
+import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, isSavingsAccount, ruleLabel, scheduleChoices, type Account, type AccountsSummary, type AutoType, type Schedule, type ScheduleEvery } from "@/lib/accounts";
 
 const amountOnly = (v: string) => v.replace(/[^0-9.]/g, "");
 
@@ -37,70 +37,129 @@ function useChange(onDone: () => Promise<void>) {
   return { busy, error, change };
 }
 
-function RuleFields({
-  type,
-  value,
-  onType,
-  onValue,
-}: {
-  type: AutoType;
+/** How an account is filled: by hand, from money coming in, or on a schedule. */
+interface Filling {
+  mode: "none" | "income" | "schedule";
+  /** For money coming in. */
+  type: "percent" | "fixed";
   value: string;
-  onType: (t: AutoType) => void;
-  onValue: (v: string) => void;
+  amount: string;
+  every: ScheduleEvery;
+  fromId: string;
+  /** Empty runs until stopped. */
+  times: string;
+}
+
+function fillingOf(account?: Account): Filling {
+  const s = account?.schedule;
+  const income = account && account.autoType !== "none";
+  return {
+    mode: s ? "schedule" : income ? "income" : "none",
+    type: account?.autoType === "fixed" ? "fixed" : "percent",
+    value: income ? String(account.autoValue) : "",
+    amount: s ? String(s.amount) : "",
+    every: s?.every ?? "week",
+    fromId: s?.fromId ?? "",
+    times: s?.times ? String(s.times) : "",
+  };
+}
+
+/** What to send the server for a choice. */
+function fillingBody(f: Filling): { autoType: AutoType; autoValue: string; schedule: Schedule | null } {
+  return {
+    autoType: f.mode === "income" ? f.type : "none",
+    autoValue: f.value,
+    schedule:
+      f.mode === "schedule"
+        ? { amount: Number(f.amount), every: f.every, fromId: f.fromId || null, times: f.times ? Number(f.times) : null }
+        : null,
+  };
+}
+
+function RuleFields({
+  filling,
+  onChange,
+  sources,
+}: {
+  filling: Filling;
+  onChange: (next: Filling) => void;
+  /** Where a scheduled move can come from, Main first. */
+  sources: { id: string; name: string; balance: number }[];
 }) {
-  const auto = type !== "none";
+  const set = (part: Partial<Filling>) => onChange({ ...filling, ...part });
+  const { mode, type } = filling;
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-xs font-semibold text-ink-soft">How should it get money?</legend>
       <div className="flex flex-wrap gap-2">
-        <Chip on={!auto} onClick={() => onType("none")}>Manually</Chip>
-        <Chip on={auto} onClick={() => !auto && onType("percent")}>Automatically</Chip>
+        <Chip on={mode === "none"} onClick={() => set({ mode: "none" })}>Manually</Chip>
+        <Chip on={mode === "schedule"} onClick={() => set({ mode: "schedule" })}>On a schedule</Chip>
+        <Chip on={mode === "income"} onClick={() => set({ mode: "income" })}>When money comes in</Chip>
       </div>
-      {auto ? (
+      {mode === "income" && (
         <div className="space-y-2 rounded-lg bg-surface-2 p-3">
           <p className="text-xs text-ink-soft">Each time you receive money, move into this account:</p>
           <div className="flex flex-wrap gap-2">
-            <Chip on={type === "percent"} onClick={() => onType("percent")}>A percentage</Chip>
-            <Chip on={type === "fixed"} onClick={() => onType("fixed")}>A set amount</Chip>
+            <Chip on={type === "percent"} onClick={() => set({ type: "percent" })}>A percentage</Chip>
+            <Chip on={type === "fixed"} onClick={() => set({ type: "fixed" })}>A set amount</Chip>
           </div>
           <Input
             aria-label={type === "percent" ? "Percentage" : "Amount"}
             prefix={type === "percent" ? "%" : "$"}
             inputMode="decimal"
             placeholder={type === "percent" ? "10" : "20.00"}
-            value={value}
-            onChange={(e) => onValue(amountOnly(e.target.value))}
+            value={filling.value}
+            onChange={(e) => set({ value: amountOnly(e.target.value) })}
             required
           />
           <p className="text-xs text-ink-mute">You can still add money by hand at any time.</p>
         </div>
-      ) : (
-        <p className="text-xs text-ink-mute">You add money yourself, whenever you like.</p>
       )}
+      {mode === "schedule" && (
+        <div className="space-y-3 rounded-lg bg-surface-2 p-3">
+          <Input label="How much each time?" prefix="$" inputMode="decimal" placeholder="5.00" value={filling.amount} onChange={(e) => set({ amount: amountOnly(e.target.value) })} required />
+          <div className="flex flex-wrap gap-2">
+            {scheduleChoices().map((c) => (
+              <Chip key={c.id} on={filling.every === c.id} onClick={() => set({ every: c.id })}>{c.label}</Chip>
+            ))}
+          </div>
+          <AccountPicker label="Take it from" value={filling.fromId} onChange={(fromId) => set({ fromId })} options={sources} />
+          <Input
+            label="How many times? (leave empty to keep going)"
+            inputMode="numeric"
+            placeholder="Until I stop it"
+            value={filling.times}
+            onChange={(e) => set({ times: e.target.value.replace(/[^0-9]/g, "") })}
+          />
+          <p className="text-xs text-ink-mute">The first one moves as soon as you save. A turn is skipped if there is not enough.</p>
+        </div>
+      )}
+      {mode === "none" && <p className="text-xs text-ink-mute">You add money yourself, whenever you like.</p>}
     </fieldset>
   );
 }
 
 export function NewAccountSheet({
+  summary,
   taken,
   onClose,
   onDone,
 }: {
+  summary: AccountsSummary;
   taken: string[];
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
   const [name, setName] = useState("");
   const [custom, setCustom] = useState(false);
-  const [type, setType] = useState<AutoType>("none");
-  const [value, setValue] = useState("");
+  const [filling, setFilling] = useState<Filling>(() => fillingOf());
   const { busy, error, change } = useChange(onDone);
   const used = new Set(taken.map((n) => n.toLowerCase()));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!name.trim()) return;
-    if (await change("/api/accounts", { json: { name, autoType: type, autoValue: value } })) onClose();
+    if (await change("/api/accounts", { json: { name, ...fillingBody(filling) } })) onClose();
   }
 
   return (
@@ -139,7 +198,11 @@ export function NewAccountSheet({
             <Input aria-label="Account name" placeholder="Name it, e.g. Church" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus required />
           )}
         </fieldset>
-        <RuleFields type={type} value={value} onType={setType} onValue={setValue} />
+        <RuleFields
+          filling={filling}
+          onChange={setFilling}
+          sources={[{ id: "", name: "Main", balance: Math.max(0, summary.unassigned) }, ...summary.accounts]}
+        />
         {error && <Alert>{error}</Alert>}
         <div className="flex gap-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
@@ -171,8 +234,7 @@ export function AccountSheet({
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
   const [name, setName] = useState(account.name);
-  const [type, setType] = useState<AutoType>(account.autoType);
-  const [value, setValue] = useState(account.autoType === "none" ? "" : String(account.autoValue));
+  const [filling, setFilling] = useState<Filling>(() => fillingOf(account));
   const { busy, error, change } = useChange(onDone);
 
   const others = summary.accounts.filter((a) => a.id !== account.id);
@@ -184,6 +246,7 @@ export function AccountSheet({
     setName(account.name);
     setAmount("");
     setTo("");
+    setFilling(fillingOf(account));
     setView(next);
   }
 
@@ -195,7 +258,7 @@ export function AccountSheet({
     else if (view === "take") {
       ok = await change("/api/accounts/money", { json: { fromId: account.id, toId: to || null, amountUsdc: amount } });
     } else if (view === "rename") ok = await change(path, { method: "PATCH", json: { name } });
-    else if (view === "rule") ok = await change(path, { method: "PATCH", json: { autoType: type, autoValue: value } });
+    else if (view === "rule") ok = await change(path, { method: "PATCH", json: fillingBody(filling) });
     else if (view === "delete" && (await change(path, { method: "DELETE" }))) return onClose();
     if (ok) go("home");
   }
@@ -310,7 +373,13 @@ export function AccountSheet({
           <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus required />
         )}
 
-        {view === "rule" && <RuleFields type={type} value={value} onType={setType} onValue={setValue} />}
+        {view === "rule" && (
+          <RuleFields
+            filling={filling}
+            onChange={setFilling}
+            sources={[{ id: "", name: "Main", balance: Math.max(0, summary.unassigned) }, ...others]}
+          />
+        )}
 
         {view === "delete" && (
           <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">

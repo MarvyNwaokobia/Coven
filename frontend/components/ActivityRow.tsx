@@ -43,7 +43,7 @@ export const ACTIVITY_LABELS: Record<ActivityItem["type"], (a: ActivityItem) => 
   savings_goal_reached: (a) => `You reached your goal for “${a.note ?? "your target"}”`,
   money_due: (a) => `“${a.note ?? "A scheduled payment"}” is due`,
   auto_saved: (a) => `Saved into “${a.note ?? "your plan"}” for you`,
-  auto_save_skipped: (a) => `Auto-save for “${a.note ?? "your plan"}” was skipped: not enough in Main`,
+  auto_save_skipped: (a) => `Auto-save for “${a.note ?? "your plan"}” was skipped: not enough money`,
   auto_save_ended: (a) => `Auto-save for “${a.note ?? "your plan"}” has finished`,
 };
 

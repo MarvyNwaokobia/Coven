@@ -5,7 +5,8 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { fillThreshold, loadDetails } from "@/lib/server/profile";
 import { getCircleUserToken, getUSDCBalance } from "@/lib/circle/wallets";
-import { isSavingsAccount, MAX_ACCOUNTS, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
+import { recordActivity } from "@/lib/server/activity";
+import { isSavingsAccount, MAX_ACCOUNTS, SCHEDULE_EVERY, scheduleChoices, type Schedule, type ScheduleEvery, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
 
 export class AccountError extends Error {}
 
@@ -109,6 +110,134 @@ export async function applyAutoFunding(userId: string): Promise<void> {
   }
 }
 
+interface ScheduleRow {
+  account_id: string;
+  user_id: string;
+  from_account_id: string | null;
+  amount_usdc: number | string;
+  every: ScheduleEvery;
+  next_at: string;
+  times_left: number | null;
+}
+
+async function schedulesOf(userId: string): Promise<ScheduleRow[]> {
+  const { data, error } = await getSupabaseAdmin().from("account_schedules").select("*").eq("user_id", userId);
+  if (missingTable(error)) return [];
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ScheduleRow[];
+}
+
+/**
+ * Makes the scheduled moves that are due: one turn each, however long it has been. A turn whose source
+ * is short is skipped and said once. Claiming the turn first means two requests cannot both make it.
+ */
+export async function applySchedules(user: { id: string; circle_wallet_id?: string | null }): Promise<number> {
+  const due = (await schedulesOf(user.id)).filter((s) => Date.parse(s.next_at) <= Date.now());
+  const admin = getSupabaseAdmin();
+  let moved = 0;
+  for (const s of due) {
+    const step = SCHEDULE_EVERY.find((e) => e.id === s.every)!.seconds * 1000;
+    let next = Date.parse(s.next_at);
+    while (next <= Date.now()) next += step;
+    const { data: claimed, error: claim } = await admin
+      .from("account_schedules")
+      .update({ next_at: new Date(next).toISOString() })
+      .eq("account_id", s.account_id)
+      .eq("next_at", s.next_at)
+      .select("account_id");
+    if (claim) throw new Error(claim.message);
+    if (!claimed?.length) continue;
+
+    const rows = await loadRows(user.id);
+    if (!rows) return moved;
+    const account = rows.accounts.find((a) => a.id === s.account_id);
+    if (!account) continue;
+    const amount = micro(s.amount_usdc);
+    let free: number;
+    try {
+      free = s.from_account_id
+        ? balanceOf(rows.entries, s.from_account_id)
+        : (await walletMicro(user)) - rows.accounts.reduce((sum, a) => sum + balanceOf(rows.entries, a.id), 0);
+    } catch (e) {
+      // The wallet could not be read, so the turn is still due.
+      await admin.from("account_schedules").update({ next_at: s.next_at }).eq("account_id", s.account_id);
+      throw e;
+    }
+    if (amount > free) {
+      await recordActivity([{ user_id: user.id, type: "auto_save_skipped", amount_usdc: usdc(amount), note: account.name }]);
+      continue;
+    }
+    const entry = (account_id: string, value: number) => ({
+      user_id: user.id,
+      account_id,
+      amount_usdc: usdc(value),
+      type: "move" as const,
+      payment_id: null,
+      created_at: now(),
+    });
+    // One insert, so it cannot leave one account without reaching the other.
+    const { error } = await admin
+      .from("account_entries")
+      .insert([...(s.from_account_id ? [entry(s.from_account_id, -amount)] : []), entry(account.id, amount)]);
+    if (error) throw new Error(error.message);
+    moved++;
+    if (s.times_left !== null) {
+      const table = admin.from("account_schedules");
+      await (s.times_left <= 1 ? table.delete() : table.update({ times_left: s.times_left - 1 })).eq("account_id", s.account_id);
+    }
+  }
+  return moved;
+}
+
+/** The daily run: makes due moves for people who have not opened the app. */
+export async function applyAllSchedules(): Promise<{ moved: number; failed: number }> {
+  const admin = getSupabaseAdmin();
+  const { data, error } = await admin.from("account_schedules").select("user_id").lte("next_at", now());
+  if (missingTable(error)) return { moved: 0, failed: 0 };
+  if (error) throw new Error(error.message);
+  const ids = [...new Set((data ?? []).map((s) => s.user_id as string))];
+  const { data: users } = ids.length ? await admin.from("users").select("id, circle_wallet_id").in("id", ids) : { data: [] };
+  let moved = 0;
+  let failed = 0;
+  for (const user of users ?? []) {
+    try {
+      moved += await applySchedules(user);
+    } catch (e) {
+      failed++;
+      console.error("[auto-add-failed]", user.id, e);
+    }
+  }
+  return { moved, failed };
+}
+
+/** Checks a schedule asked for, and returns the row to keep. */
+function cleanSchedule(accounts: AccountRow[], selfId: string, input: unknown) {
+  const s = input as Partial<Schedule>;
+  const amount = micro(Number(s?.amount));
+  if (!Number.isFinite(amount) || amount <= 0) throw new AccountError("Enter an amount above zero");
+  const every = scheduleChoices().find((e) => e.id === s.every);
+  if (!every) throw new AccountError("Choose how often");
+  const fromId = s.fromId || null;
+  if (fromId) find(accounts, fromId);
+  if (fromId === selfId) throw new AccountError("Choose a different account to take it from");
+  const times = s.times ?? null;
+  if (times !== null && !(Number.isInteger(times) && times >= 1 && times <= 1000)) {
+    throw new AccountError("Choose between 1 and 1000 times");
+  }
+  return { from_account_id: fromId, amount_usdc: usdc(amount), every: every.id, times_left: times };
+}
+
+/** Sets or removes an account's schedule. A new one is due at once. */
+async function setSchedule(userId: string, accountId: string, row: ReturnType<typeof cleanSchedule> | null) {
+  const admin = getSupabaseAdmin();
+  const { error: cleared } = await admin.from("account_schedules").delete().eq("account_id", accountId).eq("user_id", userId);
+  if (cleared && !missingTable(cleared)) throw new AccountError(cleared.message);
+  if (!row) return;
+  if (cleared) throw new AccountError("Auto-add on a schedule is not switched on yet");
+  const { error } = await admin.from("account_schedules").insert({ account_id: accountId, user_id: userId, next_at: now(), ...row });
+  if (error) throw new AccountError(error.message);
+}
+
 /** Automatic rules start afresh, so changing what counts never reaches back to money already here. */
 export async function restartAutoFunding(userId: string): Promise<void> {
   const { error } = await getSupabaseAdmin()
@@ -159,9 +288,14 @@ function recentEntries(entries: EntryRow[], balance: number) {
   });
 }
 
+const scheduleOf = (s: ScheduleRow | undefined): Schedule | null =>
+  s ? { amount: Number(s.amount_usdc), every: s.every, fromId: s.from_account_id, times: s.times_left } : null;
+
 export async function summarizeAccounts(user: { id: string; circle_wallet_id?: string | null }): Promise<AccountsSummary> {
   await applyAutoFunding(user.id);
-  const [rows, wallet] = await Promise.all([loadRows(user.id), walletMicro(user)]);
+  // A schedule that cannot run must not stop the accounts being shown.
+  await applySchedules(user).catch((e) => console.error("[auto-add-failed]", user.id, e));
+  const [rows, wallet, schedules] = await Promise.all([loadRows(user.id), walletMicro(user), schedulesOf(user.id).catch(() => [])]);
   if (!rows) return { available: false, accounts: [], wallet: usdc(wallet), unassigned: usdc(wallet) };
 
   const start = new Date();
@@ -186,6 +320,7 @@ export async function summarizeAccounts(user: { id: string; circle_wallet_id?: s
       ),
       // Newest first, so each line's balance is today's with every later entry undone.
       recent: recentEntries(mine, balance),
+      schedule: scheduleOf(schedules.find((s) => s.account_id === a.id)),
     };
   });
 
@@ -218,19 +353,22 @@ function assertFits(accounts: AccountRow[], name: string, rule: { auto_type: Aut
   }
 }
 
-export async function createAccount(userId: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown }) {
+export async function createAccount(userId: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown; schedule?: unknown }) {
   await applyAutoFunding(userId);
   const { accounts } = await requireRows(userId);
   if (accounts.length >= MAX_ACCOUNTS) throw new AccountError(`You can have up to ${MAX_ACCOUNTS} accounts`);
   const name = cleanName(input.name);
   const rule = cleanRule(input.autoType, input.autoValue);
   assertFits(accounts, name, rule);
+  // Checked before the account is made, so a refusal leaves nothing behind.
+  const schedule = input.schedule ? cleanSchedule(accounts, "", input.schedule) : null;
   const { data, error } = await getSupabaseAdmin()
     .from("accounts")
     .insert({ user_id: userId, name, ...rule, auto_since: rule.auto_type === "none" ? null : now(), created_at: now() })
     .select()
     .single();
   if (error) throw new AccountError(error.code === "23505" ? `You already have an account called ${name}` : error.message);
+  if (schedule) await setSchedule(userId, (data as AccountRow).id, schedule);
   return data as AccountRow;
 }
 
@@ -240,7 +378,7 @@ function find(accounts: AccountRow[], id: unknown): AccountRow {
   return account;
 }
 
-export async function updateAccount(userId: string, id: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown }) {
+export async function updateAccount(userId: string, id: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown; schedule?: unknown }) {
   // Money that already arrived is split under the old rule before the new one takes over.
   await applyAutoFunding(userId);
   const { accounts } = await requireRows(userId);
@@ -252,6 +390,7 @@ export async function updateAccount(userId: string, id: string, input: { name?: 
       : cleanRule(input.autoType, input.autoValue);
   if (name !== account.name && isSavingsAccount(account)) throw new AccountError("The Savings account keeps its name");
   assertFits(accounts, name, rule, id);
+  const schedule = input.schedule ? cleanSchedule(accounts, id, input.schedule) : null;
   const changed = rule.auto_type !== account.auto_type || rule.auto_value !== Number(account.auto_value);
   const { error } = await getSupabaseAdmin()
     .from("accounts")
@@ -259,6 +398,7 @@ export async function updateAccount(userId: string, id: string, input: { name?: 
     .eq("id", id)
     .eq("user_id", userId);
   if (error) throw new AccountError(error.message);
+  if (input.schedule !== undefined) await setSchedule(userId, id, schedule);
 }
 
 /** The account's money stays in the wallet and becomes unassigned. */

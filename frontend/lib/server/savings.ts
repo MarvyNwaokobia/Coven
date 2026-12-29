@@ -6,7 +6,7 @@ import { ethers } from "ethers";
 import { getArcProvider, getUsdcContract, SAVINGS_VAULT_ABI, toUsdcUnits, fromUsdcUnits } from "@/lib/contracts";
 import { NETWORK } from "@/lib/network";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { autoSaveChoices, autoSaveRuleOf, LOCK_DURATIONS, type SavingsPosition } from "@/lib/savings";
+import { autoSaveChoices, autoSaveRuleOf, LOCK_DURATIONS, MAX_LOCK_DAYS, timesAllowed, type SavingsPosition } from "@/lib/savings";
 
 const KIND = { None: 0, Flex: 1, Lock: 2, Target: 3 } as const;
 const ZERO = BigInt(0);
@@ -127,8 +127,16 @@ export async function prepareCall(wallet: string, body: Record<string, unknown>)
 
   switch (body.action) {
     case "open-lock": {
-      const duration = LOCK_DURATIONS.find((d) => d.id === body.duration);
-      if (!duration) throw new SavingsError("Choose how long to lock for");
+      const days = Number(body.days);
+      const duration =
+        body.duration !== "custom"
+          ? LOCK_DURATIONS.find((d) => d.id === body.duration)
+          : Number.isInteger(days) && days >= 1 && days <= MAX_LOCK_DAYS
+            ? { seconds: days * 86400 }
+            : null;
+      if (!duration) {
+        throw new SavingsError(body.duration === "custom" ? `Lock for between 1 and ${MAX_LOCK_DAYS} days` : "Choose how long to lock for");
+      }
       if (!cleanName(body.name)) throw new SavingsError("Give your lock a name");
       const units = await affordable(amountUnits(body.amountUsdc));
       return call("openLock(uint256,uint256)", [now + duration.seconds, units], units);
@@ -172,8 +180,8 @@ export async function prepareCall(wallet: string, body: Record<string, unknown>)
       if (p.closed) throw new SavingsError("That savings plan is already closed");
       if (p.kind === KIND.Lock && now >= p.unlockAt) throw new SavingsError("This lock has unlocked - start a new one");
       const every = autoSaveChoices().find((e) => e.id === body.every);
-      const times = every?.times.find((t) => t === body.times);
-      if (!every || !times) throw new SavingsError("Choose how often and how many times");
+      const times = body.times;
+      if (!every || !timesAllowed(every, times)) throw new SavingsError("Choose how often and how many times");
       const units = amountUnits(body.amountUsdc);
       const rule = autoSaveRuleOf(every, units, times);
       return { ...call("setAutoSave(uint256,uint256,uint256)", [id, rule.max, rule.period]), auto: { positionId: id, total: units * BigInt(times) } };

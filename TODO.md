@@ -42,3 +42,5 @@ Nothing left from the last round; see Check by hand.
 - [x] Who owes what, with reminders, part payments and paying in place
 - [x] Delete account, and updated Terms and privacy
 - [x] Categories, Your month, limits, cash logging, scheduled money, Nearby
+- [ ] Run `frontend/supabase/migrations/028_account_schedules.sql` on testnet (and on mainnet with the rest)
+- [ ] Test auto-add into an account every 3 minutes on localhost

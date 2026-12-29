@@ -44,6 +44,14 @@ function Accounts() {
   // Money arriving while the page is open is split and shown straight away.
   useActivityRealtime(user?.id, load);
 
+  // The daily run makes scheduled moves once deployed; on a developer's computer, this page does.
+  const scheduled = summary?.accounts.some((a) => a.schedule);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || !scheduled) return;
+    const timer = setInterval(load, 30_000);
+    return () => clearInterval(timer);
+  }, [scheduled, load]);
+
   const open = summary?.accounts.find((a) => a.id === openId);
 
   function closeAll() {
@@ -86,7 +94,7 @@ function Accounts() {
       </div>
 
       {creating && summary?.available && (
-        <NewAccountSheet taken={summary.accounts.map((a) => a.name)} onClose={closeAll} onDone={load} />
+        <NewAccountSheet summary={summary} taken={summary.accounts.map((a) => a.name)} onClose={closeAll} onDone={load} />
       )}
       {openId === "main" && summary?.available && <MainSheet summary={summary} onClose={closeAll} onDone={load} />}
       {open && summary && <AccountSheet key={open.id} account={open} summary={summary} onClose={closeAll} onDone={load} />}

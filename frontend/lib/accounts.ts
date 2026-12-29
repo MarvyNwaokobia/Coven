@@ -12,6 +12,27 @@ export interface AccountEntry {
   after: number;
 }
 
+/** How often auto-add can run. The quick one is for testing on a developer's computer. */
+export const SCHEDULE_EVERY = [
+  { id: "day", label: "Every day", each: "every day", seconds: 86400 },
+  { id: "week", label: "Every week", each: "every week", seconds: 7 * 86400 },
+  { id: "month", label: "Every month", each: "every month", seconds: 30 * 86400 },
+  { id: "3m", label: "Every 3 minutes (testing)", each: "every 3 minutes", seconds: 180 },
+] as const;
+export type ScheduleEvery = (typeof SCHEDULE_EVERY)[number]["id"];
+export function scheduleChoices() {
+  return SCHEDULE_EVERY.filter((e) => e.id !== "3m" || process.env.NODE_ENV === "development");
+}
+
+export interface Schedule {
+  amount: number;
+  every: ScheduleEvery;
+  /** The account it comes from; null is Main. */
+  fromId: string | null;
+  /** Null runs until stopped. */
+  times: number | null;
+}
+
 export interface Account {
   id: string;
   name: string;
@@ -21,6 +42,7 @@ export interface Account {
   spentThisMonth: number;
   addedThisMonth: number;
   recent: AccountEntry[];
+  schedule?: Schedule | null;
 }
 
 export interface AccountsSummary {
@@ -49,7 +71,11 @@ export const ENTRY_LABELS: Record<EntryType, string> = {
   spend: "Paid out",
 };
 
-export function ruleLabel(account: Pick<Account, "autoType" | "autoValue">, hidden = false): string {
+export function ruleLabel(account: Pick<Account, "autoType" | "autoValue" | "schedule">, hidden = false): string {
+  if (account.schedule) {
+    const each = SCHEDULE_EVERY.find((e) => e.id === account.schedule!.every)?.each ?? "regularly";
+    return hidden ? `Gets a set amount ${each}` : `Gets $${account.schedule.amount.toFixed(2)} ${each}`;
+  }
   if (account.autoType === "percent") return `Gets ${account.autoValue}% of money in`;
   if (account.autoType === "fixed") return hidden ? "Gets a set amount of money in" : `Gets $${account.autoValue.toFixed(2)} of money in`;
   return "You fill it yourself";

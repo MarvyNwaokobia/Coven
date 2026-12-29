@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronRightIcon } from "@/components/Icons";
-import { isSavingsAccount, type Account } from "@/lib/accounts";
+import { isSavingsAccount, ruleLabel, type Account } from "@/lib/accounts";
 
 export type AccountOption = "rename" | "rule" | "delete";
 
@@ -11,8 +11,12 @@ export default function AccountOptions({ account, onPick }: { account: Account; 
   const rows: { id: AccountOption; title: string; detail: string; danger?: boolean }[] = [
     {
       id: "rule",
-      title: "How it gets money",
-      detail: account.autoType === "none" ? "Manually. Tap to make it automatic." : "Automatically. Tap to change.",
+      title: "Auto-add money",
+      detail: account.schedule
+        ? `On: ${ruleLabel(account, true).replace("Gets ", "gets ")}. Tap to change.`
+        : account.autoType === "none"
+          ? "Off. Tap to set it up."
+          : "On: when money comes in. Tap to change.",
     },
     ...(builtIn
       ? []

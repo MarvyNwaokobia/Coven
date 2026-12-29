@@ -42,7 +42,7 @@ On Arc, USDC also pays the network fee (about $0.01 per transaction), so there i
 | --- | --- |
 | Network | Arc Testnet |
 | Chain ID | 5042002 |
-| RPC | https://rpc.testnet.arc.network |
+| RPC | https://rpc.testnet.arc.io |
 | Explorer | https://explorer.testnet.arc.io |
 | USDC (ERC-20, 6 decimals) | `0x3600000000000000000000000000000000000000` |
 | SplitEscrow (bill splits) | `0x2aE96b391a9cd89fFFCeDC1c1528E1CEC79DEE35` |

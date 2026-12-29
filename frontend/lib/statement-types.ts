@@ -8,7 +8,9 @@ export type StatementKind =
   | "split_pay"
   | "goal_contribution"
   | "goal_payout"
-  | "cash_out";
+  | "cash_out"
+  | "savings_in"
+  | "savings_out";
 
 export const STATEMENT_KINDS: Record<StatementKind, { label: string; direction: "in" | "out" }> = {
   sent: { label: "Sent", direction: "out" },
@@ -19,6 +21,8 @@ export const STATEMENT_KINDS: Record<StatementKind, { label: string; direction: 
   goal_contribution: { label: "Goal contribution", direction: "out" },
   goal_payout: { label: "Goal payout", direction: "in" },
   cash_out: { label: "Cash out", direction: "out" },
+  savings_in: { label: "To savings", direction: "out" },
+  savings_out: { label: "From savings", direction: "in" },
 };
 
 export interface StatementRow {
@@ -36,6 +40,8 @@ export interface StatementRow {
   txHash: string | null;
   /** completed | pending | failed for payments; pending | processing | completed | failed for cash outs. */
   status: string;
+  /** Wallet balance just after this transaction. Null when it did not settle or cannot be read. */
+  balanceAfter?: number | null;
 }
 
 export interface Totals {

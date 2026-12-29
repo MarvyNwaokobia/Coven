@@ -32,6 +32,8 @@ export function statementTitle(r: Pick<StatementRow, "kind" | "counterparty">): 
     case "goal_contribution": return r.counterparty ? `Goal: ${r.counterparty}` : "Goal contribution";
     case "goal_payout": return "Goal payout";
     case "cash_out": return "Cash out to bank";
+    case "savings_in": return "Moved to savings";
+    case "savings_out": return "Moved from savings";
   }
 }
 

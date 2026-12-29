@@ -8,6 +8,7 @@ import { api, apiDownload } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { formatUSDC } from "@/lib/format";
 import TransactionDetails from "@/components/TransactionDetails";
+import Private, { EyeToggle } from "@/components/Private";
 import { receiptFromStatement, statementTitle } from "@/lib/receipt";
 import { STATEMENT_KINDS, type StatementRow, type Totals } from "@/lib/statement-types";
 
@@ -110,6 +111,11 @@ function Row({ r, onOpen }: { r: StatementRow; onOpen: (r: StatementRow) => void
             {incoming ? "+" : "−"}
             {formatUSDC(r.amount)}
           </p>
+          {r.balanceAfter != null && (
+            <p className="text-[0.6875rem] text-ink-mute">
+              Balance <span className="amount"><Private>{formatUSDC(r.balanceAfter)}</Private></span>
+            </p>
+          )}
           <StatusBadge status={r.status} />
         </div>
       </button>
@@ -219,7 +225,7 @@ export default function HistoryPage() {
   }, [rows]);
 
   return (
-    <AppShell title="Transaction history" subtitle="Everything that moved through your account">
+    <AppShell title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle />}>
       <div className="mx-auto max-w-3xl space-y-4">
         {/* Dates */}
         <div className="scroll-fade-x no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1" role="group" aria-label="Date range">
@@ -352,7 +358,7 @@ export default function HistoryPage() {
         )}
 
         <p className="px-1 text-xs leading-relaxed text-ink-mute">
-          The CSV and PDF cover the dates you picked. CSV times are in UTC; the PDF uses your time zone. For a PDF, choose “Save as PDF” in the print window. Pending and failed payments are listed but not counted in the totals.
+          The CSV and PDF cover the dates you picked. CSV times are in UTC; the PDF uses your time zone. For a PDF, choose “Save as PDF” in the print window. Pending and failed payments are listed but not counted in the totals. Moves to and from savings are not counted either, apart from penalties.
         </p>
       </div>
       {open && (

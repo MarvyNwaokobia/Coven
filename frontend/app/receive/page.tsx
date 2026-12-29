@@ -1,15 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { Button, Input, Card, Skeleton, Alert, SectionHeading } from "@/components/ui";
 import { CopyIcon, CheckCircleIcon, ReceiveIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
+import { useAccountName } from "@/lib/useAccountName";
 
 /** Generate a QR to receive: static (any amount) or dynamic (merchant mode). */
-export default function ReceivePage() {
+function ReceiveFlow() {
   const { user } = useAuth();
+  const into = useSearchParams().get("account");
+  const intoName = useAccountName(user?.id, into);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [qr, setQr] = useState<string | null>(null);
@@ -24,9 +28,10 @@ export default function ReceivePage() {
       setError("");
       try {
         const { qr } = await api<{ qr: string }>("/api/qr/generate", {
-          json: withAmount
-            ? { amount: parseFloat(nextAmount) || undefined, note: nextNote || undefined }
-            : {},
+          json: {
+            into: into ?? undefined,
+            ...(withAmount ? { amount: parseFloat(nextAmount) || undefined, note: nextNote || undefined } : {}),
+          },
         });
         setQr(qr);
       } catch (e) {
@@ -35,7 +40,7 @@ export default function ReceivePage() {
         setBusy(false);
       }
     },
-    [amount, note]
+    [amount, note, into]
   );
 
   useEffect(() => {
@@ -74,6 +79,13 @@ export default function ReceivePage() {
           <p className="mt-1 text-sm text-ink-soft">
             {amount ? `Requesting $${amount} USDC` : "Scan to pay any amount"}
           </p>
+
+          {intoName && (
+            <p className="mt-3 max-w-xs text-center text-xs text-ink-soft">
+              Coven users who scan this pay into your <strong className="text-ink">{intoName}</strong> account. Money from
+              outside wallets lands in Main.
+            </p>
+          )}
 
           <Button
             variant="secondary"
@@ -155,5 +167,13 @@ export default function ReceivePage() {
         </div>
       </div>
     </AppShell>
+  );
+}
+
+export default function ReceivePage() {
+  return (
+    <Suspense>
+      <ReceiveFlow />
+    </Suspense>
   );
 }

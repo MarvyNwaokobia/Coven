@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { getCircleUserToken } from "@/lib/circle/wallets";
+import { savingsCustodyOf } from "@/lib/server/savings";
 
 interface CircleTransaction {
   id: string;
@@ -59,7 +60,14 @@ export async function syncInboundTransfers(userId: string, walletId: string): Pr
   const { data: existing } = await admin.from("payments").select("tx_hash").in("tx_hash", hashes);
   const known = new Set((existing ?? []).map((p) => p.tx_hash));
 
-  const toInsert = settled.filter((t) => !known.has(t.txHash));
+  // Money coming back from your own savings is not a deposit from outside.
+  const { data: saved } = await admin.from("savings_movements").select("tx_hash").in("tx_hash", hashes);
+  for (const s of saved ?? []) known.add(s.tx_hash);
+  const custody = await savingsCustodyOf(userId);
+
+  const toInsert = settled.filter(
+    (t) => !known.has(t.txHash) && !(custody && t.sourceAddress?.toLowerCase() === custody)
+  );
   if (toInsert.length === 0) return;
 
   // Ignore duplicates: a flow may record one of these between the check above and this insert.

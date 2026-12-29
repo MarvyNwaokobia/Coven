@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { recordActivity } from "@/lib/server/activity";
+import { ownsAccount } from "@/lib/server/accounts";
 
 /**
- * POST /api/payments/request - body: { toUsername, amountUsdc, note? }
+ * POST /api/payments/request - body: { toUsername, amountUsdc, note?, intoAccountId? }
  * Creates a payment request (requester = authed user, payer = toUsername).
  */
 export async function POST(req: Request) {
   const requester = await getAuthedUser(req);
   if (!requester) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { toUsername, amountUsdc, note } = await req.json();
+  const { toUsername, amountUsdc, note, intoAccountId } = await req.json();
   const amount = Number(amountUsdc);
   if (!toUsername || !amount || amount <= 0) {
     return NextResponse.json({ error: "toUsername and positive amountUsdc required" }, { status: 400 });
@@ -28,16 +29,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "You can't request from yourself" }, { status: 400 });
   }
 
-  const { data: request, error } = await admin
-    .from("payment_requests")
-    .insert({
-      from_user_id: requester.id,
-      to_user_id: payer.id,
-      amount_usdc: amount,
-      note: note ?? null,
-    })
-    .select()
-    .single();
+  const row = { from_user_id: requester.id, to_user_id: payer.id, amount_usdc: amount, note: note ?? null };
+  const into = intoAccountId && (await ownsAccount(requester.id, intoAccountId)) ? intoAccountId : null;
+  const insert = (values: object) => admin.from("payment_requests").insert(values).select().single();
+  let { data: request, error } = await insert(into ? { ...row, into_account_id: into } : row);
+  // Before migration 014 the column is missing: the request still goes out, and the money lands in Main.
+  if (into && (error?.code === "PGRST204" || error?.code === "42703")) ({ data: request, error } = await insert(row));
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 

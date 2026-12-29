@@ -12,22 +12,26 @@ import { formatUSDC } from "@/lib/format";
 export default function PaymentSuccess({
   username,
   amount,
+  warning,
   onDone,
 }: {
   username: string;
   amount: number;
+  /** Something to read before leaving; the screen then stays until dismissed. */
+  warning?: string;
   onDone: () => void;
 }) {
   useEffect(() => {
+    if (warning) return;
     const t = setTimeout(onDone, 2600);
     return () => clearTimeout(t);
-  }, [onDone]);
+  }, [onDone, warning]);
 
   return (
     <div
       role="status"
       aria-live="polite"
-      className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center bg-brand px-6 text-center text-white"
+      className="animate-fade-in fixed inset-0 z-50 flex flex-col items-center justify-center hero px-6 text-center"
     >
       <div className="relative">
         <div className="ripple absolute inset-0" aria-hidden="true" />
@@ -53,6 +57,8 @@ export default function PaymentSuccess({
       >
         Sent to <span className="font-bold text-white">@{username}</span>
       </p>
+
+      {warning && <p className="mt-4 max-w-xs text-sm font-medium text-white">{warning}</p>}
 
       <button
         onClick={onDone}

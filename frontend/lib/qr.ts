@@ -10,6 +10,8 @@ export interface PaymentURIParams {
   amount?: number;
   currency?: string;
   note?: string;
+  /** Account of the person being paid that the money should land in. */
+  into?: string;
 }
 
 export function buildPaymentURI(params: PaymentURIParams): string {
@@ -18,6 +20,7 @@ export function buildPaymentURI(params: PaymentURIParams): string {
   if (params.amount) q.set("amount", String(params.amount));
   if (params.currency) q.set("currency", params.currency);
   if (params.note) q.set("note", params.note);
+  if (params.into) q.set("into", params.into);
   return `coven://pay?${q.toString()}`;
 }
 

@@ -19,10 +19,10 @@ Distilled from [docs.arc.io](https://docs.arc.io/integrate) (fetched 2026-07-17)
 
 | Provider | HTTPS | WebSocket |
 |---|---|---|
-| Primary | `https://rpc.testnet.arc.network` | `wss://rpc.testnet.arc.network` |
-| Blockdaemon | `https://rpc.blockdaemon.testnet.arc.network` | `wss://rpc.blockdaemon.testnet.arc.network:443/websocket` |
-| dRPC | `https://rpc.drpc.testnet.arc.network` | `wss://rpc.drpc.testnet.arc.network` |
-| QuickNode | `https://rpc.quicknode.testnet.arc.network` | `wss://rpc.quicknode.testnet.arc.network` |
+| Primary | `https://rpc.testnet.arc.io` | `wss://rpc.testnet.arc.io` |
+| Blockdaemon | `https://rpc.blockdaemon.testnet.arc.io` | `wss://rpc.blockdaemon.testnet.arc.io:443/websocket` |
+| dRPC | `https://rpc.drpc.testnet.arc.io` | `wss://rpc.drpc.testnet.arc.io` |
+| QuickNode | `https://rpc.quicknode.testnet.arc.io` | `wss://rpc.quicknode.testnet.arc.io` |
 
 ### viem / wagmi
 
@@ -41,7 +41,7 @@ const publicClient = createPublicClient({
 ### Values used across this repo's `.env` files
 
 ```bash
-ARC_RPC_URL=https://rpc.testnet.arc.network
+ARC_RPC_URL=https://rpc.testnet.arc.io
 ARC_CHAIN_ID=5042002
 ARC_USDC_ADDRESS=0x3600000000000000000000000000000000000000
 ```
@@ -119,7 +119,7 @@ Arc is EVM-compatible (Ethereum bytecode + RPC). CREATE2, EIP-7702, and block-ha
 
 ```bash
 # contract/.env
-ARC_RPC_URL="https://rpc.testnet.arc.network"
+ARC_RPC_URL="https://rpc.testnet.arc.io"
 DEPLOYER_PRIVATE_KEY="0x..."
 ARC_USDC_ADDRESS="0x3600000000000000000000000000000000000000"
 PLATFORM_FEE_WALLET="0x..."

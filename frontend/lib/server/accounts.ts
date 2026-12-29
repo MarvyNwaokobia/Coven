@@ -1,0 +1,410 @@
+/**
+ * Server side of accounts. An account is bookkeeping over the user's one wallet: its balance is the
+ * sum of its entries, and no money moves on-chain. All sums are done in whole micro-USDC.
+ */
+import { getSupabaseAdmin } from "@/lib/supabase";
+import { getCircleUserToken, getUSDCBalance } from "@/lib/circle/wallets";
+import { isSavingsAccount, MAX_ACCOUNTS, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
+
+export class AccountError extends Error {}
+
+interface AccountRow {
+  id: string;
+  user_id: string;
+  name: string;
+  auto_type: AutoType;
+  auto_value: number | string;
+  auto_since: string | null;
+  created_at: string;
+}
+
+interface EntryRow {
+  id: string;
+  user_id: string;
+  account_id: string;
+  amount_usdc: number | string;
+  type: EntryType;
+  payment_id: string | null;
+  created_at: string;
+}
+
+const micro = (usdc: number | string) => Math.round(Number(usdc) * 1e6);
+const usdc = (m: number) => m / 1e6;
+const now = () => new Date().toISOString();
+
+/** True when migration 013 has not been run on this database. */
+const missingTable = (error: { code?: string } | null) => error?.code === "42P01" || error?.code === "PGRST205";
+
+async function loadRows(userId: string): Promise<{ accounts: AccountRow[]; entries: EntryRow[] } | null> {
+  const admin = getSupabaseAdmin();
+  const [a, e] = await Promise.all([
+    admin.from("accounts").select("*").eq("user_id", userId).order("created_at", { ascending: true }),
+    admin.from("account_entries").select("*").eq("user_id", userId).order("created_at", { ascending: false }),
+  ]);
+  if (missingTable(a.error) || missingTable(e.error)) return null;
+  if (a.error || e.error) throw new Error((a.error ?? e.error)!.message);
+  return { accounts: (a.data ?? []) as AccountRow[], entries: (e.data ?? []) as EntryRow[] };
+}
+
+async function requireRows(userId: string) {
+  const rows = await loadRows(userId);
+  if (!rows) throw new AccountError("Accounts are not switched on yet");
+  return rows;
+}
+
+const balanceOf = (entries: EntryRow[], accountId: string) =>
+  entries.reduce((sum, e) => (e.account_id === accountId ? sum + micro(e.amount_usdc) : sum), 0);
+
+/**
+ * Splits money that has arrived into the accounts that have an automatic rule, oldest account first,
+ * never giving out more than arrived. Run before reading or changing accounts, so it covers every
+ * way money can come in. Running it twice adds nothing.
+ */
+export async function applyAutoFunding(userId: string): Promise<void> {
+  const rows = await loadRows(userId);
+  if (!rows) return;
+  const rules = rows.accounts.filter((a) => a.auto_type !== "none" && a.auto_since);
+  if (rules.length === 0) return;
+
+  const since = Math.min(...rules.map((a) => Date.parse(a.auto_since!)));
+  const admin = getSupabaseAdmin();
+  const { data: payments } = await admin
+    .from("payments")
+    .select("id, amount_usdc, created_at")
+    .eq("to_user_id", userId)
+    .eq("status", "completed")
+    .gte("created_at", new Date(since).toISOString())
+    .order("created_at", { ascending: true });
+
+  const done = rows.entries.filter((e) => e.type === "auto");
+  for (const payment of payments ?? []) {
+    const arrived = Date.parse(payment.created_at);
+    const total = micro(payment.amount_usdc);
+    const mine = done.filter((e) => e.payment_id === payment.id);
+    let left = total - mine.reduce((sum, e) => sum + micro(e.amount_usdc), 0);
+
+    for (const account of rules) {
+      if (left <= 0) break;
+      if (arrived < Date.parse(account.auto_since!) || mine.some((e) => e.account_id === account.id)) continue;
+      const wanted =
+        account.auto_type === "percent" ? Math.floor((total * Number(account.auto_value)) / 100) : micro(account.auto_value);
+      const share = Math.min(wanted, left);
+      if (share <= 0) continue;
+      const { error } = await admin.from("account_entries").insert({
+        user_id: userId,
+        account_id: account.id,
+        amount_usdc: usdc(share),
+        type: "auto",
+        payment_id: payment.id,
+        created_at: now(),
+      });
+      // 23505: another request split this payment first.
+      if (error && error.code !== "23505") throw new Error(error.message);
+      left -= share;
+    }
+  }
+}
+
+async function walletMicro(user: { id: string; circle_wallet_id?: string | null }): Promise<number> {
+  if (!user.circle_wallet_id) return 0;
+  const { userToken } = await getCircleUserToken(user.id);
+  return micro(await getUSDCBalance(user.circle_wallet_id, userToken));
+}
+
+/**
+ * Gives someone with no accounts the usual ones, so they have somewhere to start, and makes sure
+ * everyone has a Savings account.
+ */
+export async function ensureStarterAccounts(userId: string): Promise<void> {
+  const rows = await loadRows(userId);
+  if (!rows || rows.accounts.some(isSavingsAccount)) return;
+  const missing = rows.accounts.length === 0 ? STARTER_ACCOUNTS : [SAVINGS_ACCOUNT];
+  const start = Date.now();
+  const { error } = await getSupabaseAdmin()
+    .from("accounts")
+    .insert(
+      missing.map((name, i) => ({
+        user_id: userId,
+        name,
+        auto_type: "none",
+        auto_value: 0,
+        auto_since: null,
+        created_at: new Date(start + i).toISOString(), // keeps them in this order
+      }))
+    );
+  // 23505: another request created them first.
+  if (error && error.code !== "23505") throw new Error(error.message);
+}
+
+function recentEntries(entries: EntryRow[], balance: number) {
+  let running = balance;
+  return entries.slice(0, 8).map((e) => {
+    const entry = { id: e.id, amount: Number(e.amount_usdc), type: e.type, at: e.created_at, after: usdc(running) };
+    running -= micro(e.amount_usdc);
+    return entry;
+  });
+}
+
+export async function summarizeAccounts(user: { id: string; circle_wallet_id?: string | null }): Promise<AccountsSummary> {
+  await applyAutoFunding(user.id);
+  const [rows, wallet] = await Promise.all([loadRows(user.id), walletMicro(user)]);
+  if (!rows) return { available: false, accounts: [], wallet: usdc(wallet), unassigned: usdc(wallet) };
+
+  const start = new Date();
+  const monthStart = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), 1);
+  let assigned = 0;
+  // Savings leads, the rest stay in the order they were made.
+  const ordered = [...rows.accounts].sort((a, b) => Number(isSavingsAccount(b)) - Number(isSavingsAccount(a)));
+  const accounts = ordered.map((a) => {
+    const mine = rows.entries.filter((e) => e.account_id === a.id);
+    const month = mine.filter((e) => Date.parse(e.created_at) >= monthStart);
+    const balance = balanceOf(mine, a.id);
+    assigned += balance;
+    return {
+      id: a.id,
+      name: a.name,
+      balance: usdc(balance),
+      autoType: a.auto_type,
+      autoValue: Number(a.auto_value),
+      spentThisMonth: usdc(-month.filter((e) => e.type === "spend").reduce((s, e) => s + micro(e.amount_usdc), 0)),
+      addedThisMonth: usdc(
+        month.filter((e) => e.type === "add" || e.type === "auto").reduce((s, e) => s + micro(e.amount_usdc), 0)
+      ),
+      // Newest first, so each line's balance is today's with every later entry undone.
+      recent: recentEntries(mine, balance),
+    };
+  });
+
+  return { available: true, accounts, wallet: usdc(wallet), unassigned: usdc(wallet - assigned) };
+}
+
+function cleanName(value: unknown): string {
+  const name = String(value ?? "").trim().replace(/\s+/g, " ");
+  if (!name || name.length > 30) throw new AccountError("Give the account a name of up to 30 characters");
+  return name;
+}
+
+function cleanRule(type: unknown, value: unknown): { auto_type: AutoType; auto_value: number } {
+  if (type === undefined || type === "none") return { auto_type: "none", auto_value: 0 };
+  if (type !== "percent" && type !== "fixed") throw new AccountError("Choose how the account gets money");
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || micro(amount) <= 0) throw new AccountError("Enter a number above zero");
+  if (type === "percent" && amount > 100) throw new AccountError("A percentage cannot be more than 100");
+  return { auto_type: type, auto_value: usdc(micro(amount)) };
+}
+
+function assertFits(accounts: AccountRow[], name: string, rule: { auto_type: AutoType; auto_value: number }, selfId?: string) {
+  const others = accounts.filter((a) => a.id !== selfId);
+  if (others.some((a) => a.name.toLowerCase() === name.toLowerCase())) {
+    throw new AccountError(`You already have an account called ${name}`);
+  }
+  const percent = others.reduce((s, a) => (a.auto_type === "percent" ? s + Number(a.auto_value) : s), 0);
+  if (rule.auto_type === "percent" && percent + rule.auto_value > 100) {
+    throw new AccountError(`Your accounts already take ${percent}% of money in, so this one can take up to ${100 - percent}%`);
+  }
+}
+
+export async function createAccount(userId: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown }) {
+  await applyAutoFunding(userId);
+  const { accounts } = await requireRows(userId);
+  if (accounts.length >= MAX_ACCOUNTS) throw new AccountError(`You can have up to ${MAX_ACCOUNTS} accounts`);
+  const name = cleanName(input.name);
+  const rule = cleanRule(input.autoType, input.autoValue);
+  assertFits(accounts, name, rule);
+  const { data, error } = await getSupabaseAdmin()
+    .from("accounts")
+    .insert({ user_id: userId, name, ...rule, auto_since: rule.auto_type === "none" ? null : now(), created_at: now() })
+    .select()
+    .single();
+  if (error) throw new AccountError(error.code === "23505" ? `You already have an account called ${name}` : error.message);
+  return data as AccountRow;
+}
+
+function find(accounts: AccountRow[], id: unknown): AccountRow {
+  const account = accounts.find((a) => a.id === id);
+  if (!account) throw new AccountError("Account not found");
+  return account;
+}
+
+export async function updateAccount(userId: string, id: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown }) {
+  // Money that already arrived is split under the old rule before the new one takes over.
+  await applyAutoFunding(userId);
+  const { accounts } = await requireRows(userId);
+  const account = find(accounts, id);
+  const name = input.name === undefined ? account.name : cleanName(input.name);
+  const rule =
+    input.autoType === undefined
+      ? { auto_type: account.auto_type, auto_value: Number(account.auto_value) }
+      : cleanRule(input.autoType, input.autoValue);
+  if (name !== account.name && isSavingsAccount(account)) throw new AccountError("The Savings account keeps its name");
+  assertFits(accounts, name, rule, id);
+  const changed = rule.auto_type !== account.auto_type || rule.auto_value !== Number(account.auto_value);
+  const { error } = await getSupabaseAdmin()
+    .from("accounts")
+    .update({ name, ...rule, auto_since: !changed ? account.auto_since : rule.auto_type === "none" ? null : now() })
+    .eq("id", id)
+    .eq("user_id", userId);
+  if (error) throw new AccountError(error.message);
+}
+
+/** The account's money stays in the wallet and becomes unassigned. */
+export async function deleteAccount(userId: string, id: string) {
+  const { accounts } = await requireRows(userId);
+  if (isSavingsAccount(find(accounts, id))) throw new AccountError("The Savings account cannot be deleted");
+  const admin = getSupabaseAdmin();
+  await admin.from("account_entries").delete().eq("account_id", id).eq("user_id", userId);
+  const { error } = await admin.from("accounts").delete().eq("id", id).eq("user_id", userId);
+  if (error) throw new AccountError(error.message);
+}
+
+/** Moves money between an account and the unassigned part of the wallet, or between two accounts. */
+export async function moveMoney(
+  user: { id: string; circle_wallet_id?: string | null },
+  input: { fromId?: string | null; toId?: string | null; amountUsdc?: unknown }
+) {
+  await applyAutoFunding(user.id);
+  const { accounts, entries } = await requireRows(user.id);
+  const { fromId = null, toId = null } = input;
+  if (!fromId && !toId) throw new AccountError("Choose an account");
+  if (fromId === toId) throw new AccountError("Choose two different places");
+  if (fromId) find(accounts, fromId);
+  if (toId) find(accounts, toId);
+
+  const amount = micro(Number(input.amountUsdc));
+  if (!Number.isFinite(amount) || amount <= 0) throw new AccountError("Enter an amount above zero");
+  if (fromId) {
+    if (amount > balanceOf(entries, fromId)) throw new AccountError("That is more than this account holds");
+  } else {
+    const assigned = accounts.reduce((sum, a) => sum + balanceOf(entries, a.id), 0);
+    if (amount > (await walletMicro(user)) - assigned) {
+      throw new AccountError("That is more than you have free in your wallet");
+    }
+  }
+
+  const type: EntryType = fromId && toId ? "move" : toId ? "add" : "take";
+  const entry = (account_id: string, value: number) => ({
+    user_id: user.id,
+    account_id,
+    amount_usdc: usdc(value),
+    type,
+    payment_id: null,
+    created_at: now(),
+  });
+  // One insert, so a move cannot take from one account without reaching the other.
+  const { error } = await getSupabaseAdmin()
+    .from("account_entries")
+    .insert([...(fromId ? [entry(fromId, -amount)] : []), ...(toId ? [entry(toId, amount)] : [])]);
+  if (error) throw new AccountError(error.message);
+}
+
+/**
+ * Puts a whole incoming payment into one account: the recipient asked for it there, or their code
+ * named it. Best effort, because the money has already moved; if the account is not theirs or
+ * anything fails, the payment simply stays in the wallet and follows the usual rules.
+ */
+export async function fillFromPayment(recipientId: string, accountId: unknown, paymentId: string, amountUsdc: number | string) {
+  if (typeof accountId !== "string" || !accountId) return;
+  try {
+    const rows = await loadRows(recipientId);
+    if (!rows?.accounts.some((a) => a.id === accountId)) return;
+    if (rows.entries.some((e) => e.type === "auto" && e.payment_id === paymentId)) return;
+    const { error } = await getSupabaseAdmin().from("account_entries").insert({
+      user_id: recipientId,
+      account_id: accountId,
+      amount_usdc: usdc(micro(amountUsdc)),
+      type: "auto",
+      payment_id: paymentId,
+      created_at: now(),
+    });
+    if (error && error.code !== "23505") console.error("Could not fill the account:", error.message);
+  } catch (e) {
+    console.error("Could not fill the account:", e);
+  }
+}
+
+/** True when the account exists and is this user's. */
+export async function ownsAccount(userId: string, accountId: unknown): Promise<boolean> {
+  const rows = await loadRows(userId);
+  return Boolean(rows?.accounts.some((a) => a.id === accountId));
+}
+
+/**
+ * Notes that a payment the user already made came out of an account. The money has moved, so this
+ * takes what the account holds at most; anything above that came from the rest of the wallet.
+ */
+export async function spendFrom(userId: string, accountId: unknown, paymentId: unknown) {
+  await applyAutoFunding(userId);
+  const { accounts, entries } = await requireRows(userId);
+  const account = find(accounts, accountId);
+  const admin = getSupabaseAdmin();
+  const { data: payment } = await admin
+    .from("payments")
+    .select("id, from_user_id, amount_usdc, status")
+    .eq("id", String(paymentId))
+    .maybeSingle();
+  if (!payment || payment.from_user_id !== userId || payment.status !== "completed") {
+    throw new AccountError("Payment not found");
+  }
+  const counted = () => new AccountError("This payment is already counted against an account");
+  if (entries.some((e) => e.type === "spend" && e.payment_id === payment.id)) throw counted();
+
+  const amount = Math.min(micro(payment.amount_usdc), balanceOf(entries, account.id));
+  if (amount <= 0) return;
+  const { error } = await admin.from("account_entries").insert({
+    user_id: userId,
+    account_id: account.id,
+    amount_usdc: usdc(-amount),
+    type: "spend",
+    payment_id: payment.id,
+    created_at: now(),
+  });
+  if (error) throw error.code === "23505" ? counted() : new AccountError(error.message);
+}
+
+/**
+ * Refuses, before any PIN, to lock or save more than the chosen source holds. No account means Main,
+ * the part of the wallet that is in no account.
+ */
+export async function assertCanFund(
+  user: { id: string; circle_wallet_id?: string | null },
+  accountId: unknown,
+  units: bigint
+) {
+  await applyAutoFunding(user.id);
+  const rows = await loadRows(user.id);
+  if (!rows) return;
+  const amount = Number(units);
+  if (accountId) {
+    const account = find(rows.accounts, accountId);
+    if (amount > balanceOf(rows.entries, account.id)) {
+      throw new AccountError(`${account.name} does not hold that much. Add money to it, or pick another account.`);
+    }
+    return;
+  }
+  const assigned = rows.accounts.reduce((sum, a) => sum + balanceOf(rows.entries, a.id), 0);
+  if (amount > (await walletMicro(user)) - assigned) {
+    throw new AccountError("Main does not hold that much. Pick another account.");
+  }
+}
+
+/**
+ * Keeps an account in step with money that has moved into a lock or goal (negative) or come back
+ * from one (positive). The chain has already moved it, so this never takes more than is there.
+ */
+export async function recordSavingsTransfer(userId: string, accountId: string, amountUsdc: number) {
+  await applyAutoFunding(userId);
+  const { accounts, entries } = await requireRows(userId);
+  const account = find(accounts, accountId);
+  const wanted = micro(amountUsdc);
+  const amount = wanted < 0 ? -Math.min(-wanted, balanceOf(entries, account.id)) : wanted;
+  if (amount === 0) return;
+  const { error } = await getSupabaseAdmin().from("account_entries").insert({
+    user_id: userId,
+    account_id: account.id,
+    amount_usdc: usdc(amount),
+    type: "move",
+    payment_id: null,
+    created_at: now(),
+  });
+  if (error) throw new AccountError(error.message);
+}

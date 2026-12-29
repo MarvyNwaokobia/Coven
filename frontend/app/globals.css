@@ -76,7 +76,7 @@
   /* --- Type --- */
   --font-display: var(--font-jakarta), ui-sans-serif, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-numeric: var(--font-mono), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-numeric: var(--font-jakarta), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* ============================================================================
@@ -113,41 +113,22 @@ body {
 }
 
 /* ============================================================================
-   Dark theme: the same tokens, re-valued. <html data-theme="dark"> is set before first
-   paint by the inline script in layout.tsx (see lib/useTheme.ts). Brand stays a navy with
-   white text so every "bg-brand text-white" surface keeps working; ink flips to light, so
-   "bg-ink text-surface" chips invert cleanly.
+   Dark themes: the same tokens, re-valued. <html data-theme> is set before first paint by the
+   inline script in layout.tsx (see lib/useTheme.ts). "dark" is the brighter blue; "green" and
+   "black" are the other two looks. `brand` colours the main buttons, --hero the balance cards.
    ========================================================================== */
-:root[data-theme="dark"] {
+:root[data-theme="dark"],
+:root[data-theme="green"],
+:root[data-theme="black"] {
   color-scheme: dark;
 
-  --color-canvas: #060e1b;
-  --color-surface: #0d1a2e;
-  --color-surface-2: #13233b;
-  --color-surface-3: #1a2d4a;
-
-  --color-ink: #e8eef8;
-  --color-ink-2: #cfdaee;
-  --color-ink-soft: #a6b5cc;
-  --color-ink-mute: #8696b0;
-
-  --color-line: #1d2e49;
-  --color-line-strong: #2b4262;
-
-  --color-brand: #163059;
-  --color-brand-hover: #1d3d72;
-  --color-accent: #4f7ef5;
-  --color-accent-hover: #6a93f8;
-  --color-accent-soft: #10264d;
-  --color-accent-line: #234a8f;
-
-  --color-pos: #0f9f6e;
+  --color-pos: #34d399;
   --color-pos-soft: #072a20;
   --color-pos-line: #0f5a43;
-  --color-neg: #ef4444;
+  --color-neg: #f87171;
   --color-neg-soft: #2b1217;
   --color-neg-line: #5d2029;
-  --color-warn: #f59e0b;
+  --color-warn: #fbbf24;
   --color-warn-soft: #2a2108;
   --color-warn-line: #5e4812;
 
@@ -155,6 +136,110 @@ body {
   --shadow-e2: 0 2px 4px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-e3: 0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
   --shadow-e4: 0 18px 48px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="dark"] {
+  --color-canvas: #0a1226;
+  --color-surface: #131f42;
+  --color-surface-2: #1b2b58;
+  --color-surface-3: #243870;
+  --color-ink: #f3f6ff;
+  --color-ink-2: #d5defa;
+  --color-ink-soft: #b7c4e8;
+  --color-ink-mute: #93a3cd;
+  --color-line: #22315c;
+  --color-line-strong: #35498a;
+  --color-brand: #2f63ee;
+  --color-brand-hover: #2a58d8;
+  --color-accent: #6b97ff;
+  --color-accent-hover: #8aadff;
+  --color-accent-soft: #1a2c63;
+  --color-accent-line: #3a5bb5;
+  --on-accent: #07102a;
+  --hero: linear-gradient(150deg, #3566ff, #2447c4 55%, #1b318a);
+}
+
+:root[data-theme="green"] {
+  --color-canvas: #07130f;
+  --color-surface: #0f211a;
+  --color-surface-2: #173026;
+  --color-surface-3: #1f3f32;
+  --color-ink: #f4f0e4;
+  --color-ink-2: #ded9c8;
+  --color-ink-soft: #b4c4b9;
+  --color-ink-mute: #8fa397;
+  --color-line: #1b352a;
+  --color-line-strong: #2d5241;
+  --color-brand: #d9b56c;
+  --color-brand-hover: #e6c583;
+  --color-accent: #d9b56c;
+  --color-accent-hover: #e6c583;
+  --color-accent-soft: #2a2a17;
+  --color-accent-line: #6b5a31;
+  --on-brand: #151a10;
+  --on-accent: #151a10;
+  --hero: linear-gradient(150deg, #17493a, #0e2a20 55%, #0b1f18);
+}
+
+:root[data-theme="black"] {
+  --color-canvas: #09090a;
+  --color-surface: #141416;
+  --color-surface-2: #1f1f23;
+  --color-surface-3: #2a2a30;
+  --color-ink: #f6f2e9;
+  --color-ink-2: #ded9cd;
+  --color-ink-soft: #bbb5a9;
+  --color-ink-mute: #938e84;
+  --color-line: #242428;
+  --color-line-strong: #3a3a41;
+  --color-brand: #e6d2a8;
+  --color-brand-hover: #f0dfba;
+  --color-accent: #e6d2a8;
+  --color-accent-hover: #f0dfba;
+  --color-accent-soft: #28241a;
+  --color-accent-line: #6a5f45;
+  --on-brand: #17140c;
+  --on-accent: #17140c;
+  --hero: linear-gradient(150deg, #2b2822, #171615 55%, #101011);
+}
+
+/* Pink is a light theme: it keeps the light defaults for money in, money out and warnings. */
+:root[data-theme="pink"] {
+  --color-canvas: #fff4f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #ffe8f1;
+  --color-surface-3: #fbd5e5;
+  --color-ink: #3d0b22;
+  --color-ink-2: #571433;
+  --color-ink-soft: #7a3d58;
+  --color-ink-mute: #90536e;
+  --color-line: #f8d7e5;
+  --color-line-strong: #efb6ce;
+  --color-brand: #be185d;
+  --color-brand-hover: #9d174d;
+  --color-accent: #c81e6e;
+  --color-accent-hover: #9d174d;
+  --color-accent-soft: #ffe4f0;
+  --color-accent-line: #f9a8cd;
+  --hero: linear-gradient(150deg, #e0417f, #b01b60 55%, #7a0f46);
+}
+
+/* Text on a filled brand or accent surface: gold and champagne need dark text, not white. */
+:root[data-theme] .bg-brand {
+  color: var(--on-brand, #fff);
+}
+:root[data-theme] .bg-accent {
+  color: var(--on-accent, #fff);
+}
+
+/* The balance cards: a deep surface with light text in every theme. */
+.hero {
+  background: var(--hero, linear-gradient(150deg, #163059, #0a192f));
+  color: #fff;
+}
+.hero-btn {
+  background: #fff;
+  color: #10131a;
 }
 
 /* Native controls inherit the palette (date pickers, selects, scrollbars). */
@@ -181,11 +266,7 @@ summary {
 .tnum {
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1, "zero" 1;
-  /* Mono gives every glyph the same advance, which leaves commas and periods
-     floating in their own cell. Pull the tracking in so currency reads as one
-     number rather than spaced-out characters. */
-  letter-spacing: -0.035em;
+  letter-spacing: -0.02em;
 }
 
 .no-scrollbar::-webkit-scrollbar {

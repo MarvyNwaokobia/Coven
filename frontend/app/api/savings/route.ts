@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { listPositions, savingsVaultAddress } from "@/lib/server/savings";
+
+/** GET /api/savings - the user's savings, read from SavingsVault, with the names from the database. */
+export async function GET(req: Request) {
+  const user = await getAuthedUser(req);
+  if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const vault = savingsVaultAddress();
+  if (!vault) return NextResponse.json({ available: false, positions: [] });
+  if (!user.wallet_address) return NextResponse.json({ error: "Wallet not set up yet" }, { status: 400 });
+
+  try {
+    const { data } = await getSupabaseAdmin()
+      .from("savings_positions")
+      .select("position_id, name")
+      .eq("user_id", user.id)
+      .eq("vault", vault);
+    const names = new Map((data ?? []).map((p) => [Number(p.position_id), p.name as string]));
+    return NextResponse.json({ available: true, positions: await listPositions(user.wallet_address, names) });
+  } catch (e) {
+    console.error("Could not load savings:", e);
+    return NextResponse.json({ error: "Could not load your savings" }, { status: 502 });
+  }
+}

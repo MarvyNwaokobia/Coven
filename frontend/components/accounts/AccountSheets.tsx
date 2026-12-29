@@ -1,0 +1,323 @@
+"use client";
+
+import { useBalanceHidden } from "@/lib/useBalanceHidden";
+import Private from "@/components/Private";
+import { FormEvent, useState } from "react";
+import Link from "next/link";
+import Sheet, { Chip } from "@/components/Sheet";
+import AccountPicker from "@/components/accounts/AccountPicker";
+import AccountOptions from "@/components/accounts/AccountOptions";
+import { Alert, Button, Input } from "@/components/ui";
+import { api } from "@/lib/api-client";
+import { formatUSDC } from "@/lib/format";
+import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, isSavingsAccount, ruleLabel, type Account, type AccountsSummary, type AutoType } from "@/lib/accounts";
+
+const amountOnly = (v: string) => v.replace(/[^0-9.]/g, "");
+
+/** Runs a change, keeps the pop-up open with the reason if it is refused. */
+function useChange(onDone: () => Promise<void>) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function change(path: string, init: { method?: string; json?: object }) {
+    setBusy(true);
+    setError("");
+    try {
+      await api(path, init);
+      await onDone();
+      return true;
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That did not work");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, error, change };
+}
+
+function RuleFields({
+  type,
+  value,
+  onType,
+  onValue,
+}: {
+  type: AutoType;
+  value: string;
+  onType: (t: AutoType) => void;
+  onValue: (v: string) => void;
+}) {
+  const auto = type !== "none";
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-2 text-xs font-semibold text-ink-soft">How should it get money?</legend>
+      <div className="flex flex-wrap gap-2">
+        <Chip on={!auto} onClick={() => onType("none")}>Manually</Chip>
+        <Chip on={auto} onClick={() => !auto && onType("percent")}>Automatically</Chip>
+      </div>
+      {auto ? (
+        <div className="space-y-2 rounded-lg bg-surface-2 p-3">
+          <p className="text-xs text-ink-soft">Each time you receive money, move into this account:</p>
+          <div className="flex flex-wrap gap-2">
+            <Chip on={type === "percent"} onClick={() => onType("percent")}>A percentage</Chip>
+            <Chip on={type === "fixed"} onClick={() => onType("fixed")}>A set amount</Chip>
+          </div>
+          <Input
+            aria-label={type === "percent" ? "Percentage" : "Amount"}
+            prefix={type === "percent" ? "%" : "$"}
+            inputMode="decimal"
+            placeholder={type === "percent" ? "10" : "20.00"}
+            value={value}
+            onChange={(e) => onValue(amountOnly(e.target.value))}
+            required
+          />
+          <p className="text-xs text-ink-mute">You can still add money by hand at any time.</p>
+        </div>
+      ) : (
+        <p className="text-xs text-ink-mute">You add money yourself, whenever you like.</p>
+      )}
+    </fieldset>
+  );
+}
+
+export function NewAccountSheet({
+  taken,
+  onClose,
+  onDone,
+}: {
+  taken: string[];
+  onClose: () => void;
+  onDone: () => Promise<void>;
+}) {
+  const [name, setName] = useState("");
+  const [custom, setCustom] = useState(false);
+  const [type, setType] = useState<AutoType>("none");
+  const [value, setValue] = useState("");
+  const { busy, error, change } = useChange(onDone);
+  const used = new Set(taken.map((n) => n.toLowerCase()));
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    if (await change("/api/accounts", { json: { name, autoType: type, autoValue: value } })) onClose();
+  }
+
+  return (
+    <Sheet label="New account" busy={busy} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5 p-5">
+        <div>
+          <h2 className="text-lg font-extrabold text-ink">New account</h2>
+          <p className="mt-1 text-sm text-ink-soft">A named part of your wallet, so you know what each bit of money is for.</p>
+        </div>
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-xs font-semibold text-ink-soft">What is it for?</legend>
+          <div className="flex flex-wrap gap-2">
+            {ACCOUNT_SUGGESTIONS.filter((n) => !used.has(n.toLowerCase())).map((n) => (
+              <Chip
+                key={n}
+                on={!custom && name === n}
+                onClick={() => {
+                  setCustom(false);
+                  setName(n);
+                }}
+              >
+                {n}
+              </Chip>
+            ))}
+            <Chip
+              on={custom}
+              onClick={() => {
+                setCustom(true);
+                setName("");
+              }}
+            >
+              Other
+            </Chip>
+          </div>
+          {custom && (
+            <Input aria-label="Account name" placeholder="Name it, e.g. Church" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus required />
+          )}
+        </fieldset>
+        <RuleFields type={type} value={value} onType={setType} onValue={setValue} />
+        {error && <Alert>{error}</Alert>}
+        <div className="flex gap-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Cancel</Button>
+          <Button type="submit" fullWidth loading={busy} disabled={!name.trim()}>Create account</Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
+type View = "home" | "add" | "take" | "rule" | "rename" | "delete";
+
+export function AccountSheet({
+  account,
+  summary,
+  initialView = "home",
+  onClose,
+  onDone,
+}: {
+  account: Account;
+  summary: AccountsSummary;
+  initialView?: View;
+  onClose: () => void;
+  onDone: () => Promise<void>;
+}) {
+  const [hidden] = useBalanceHidden();
+  const [view, setView] = useState<View>(initialView);
+  const [amount, setAmount] = useState("");
+  const [to, setTo] = useState("");
+  const [name, setName] = useState(account.name);
+  const [type, setType] = useState<AutoType>(account.autoType);
+  const [value, setValue] = useState(account.autoType === "none" ? "" : String(account.autoValue));
+  const { busy, error, change } = useChange(onDone);
+
+  const others = summary.accounts.filter((a) => a.id !== account.id);
+  const limit = view === "add" ? Math.max(0, summary.unassigned) : account.balance;
+  const tooMuch = Number(amount) > limit;
+  const path = `/api/accounts/${account.id}`;
+
+  function go(next: View) {
+    setName(account.name);
+    setAmount("");
+    setTo("");
+    setView(next);
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    let ok = false;
+    if (view === "add") ok = await change("/api/accounts/money", { json: { toId: account.id, amountUsdc: amount } });
+    else if (view === "take") {
+      ok = await change("/api/accounts/money", { json: { fromId: account.id, toId: to || null, amountUsdc: amount } });
+    } else if (view === "rename") ok = await change(path, { method: "PATCH", json: { name } });
+    else if (view === "rule") ok = await change(path, { method: "PATCH", json: { autoType: type, autoValue: value } });
+    else if (view === "delete" && (await change(path, { method: "DELETE" }))) return onClose();
+    if (ok) go("home");
+  }
+
+  return (
+    <Sheet label={account.name} busy={busy} onClose={onClose}>
+      <form onSubmit={submit} className="space-y-5 p-5">
+        <div>
+          <h2 className="text-sm font-bold text-ink-soft">{account.name}</h2>
+          <p className="amount text-3xl font-extrabold text-ink"><Private>{formatUSDC(account.balance)}</Private></p>
+          <p className="mt-1 text-xs text-ink-mute">
+            {ruleLabel(account, hidden)} · spent <Private>{formatUSDC(account.spentThisMonth)}</Private> this month
+          </p>
+        </div>
+
+        {view === "home" && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Button type="button" onClick={() => go("add")}>Add money</Button>
+              <Button type="button" variant="secondary" disabled={account.balance <= 0} onClick={() => go("take")}>Move out</Button>
+              <Link
+                href={`/send?account=${account.id}`}
+                className="col-span-2 inline-flex min-h-11 items-center justify-center rounded-full border border-line bg-surface text-sm font-semibold text-ink transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                Pay someone from this account
+              </Link>
+            </div>
+
+            <div>
+              <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-mute">Recent</h3>
+              {account.recent.length === 0 ? (
+                <p className="text-sm text-ink-soft">Nothing yet.</p>
+              ) : (
+                <ul className="divide-y divide-line">
+                  {account.recent.map((e) => (
+                    <li key={e.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                      <span className="text-ink-soft">
+                        {ENTRY_LABELS[e.type]}
+                        <span className="text-ink-mute"> · {new Date(e.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</span>
+                      </span>
+                      <span className="text-right">
+                        <span className={`amount block font-bold ${e.amount > 0 ? "text-pos" : "text-ink"}`}>
+                          {e.amount > 0 ? "+" : "−"}
+                          <Private>{formatUSDC(Math.abs(e.amount))}</Private>
+                        </span>
+                        <span className="block text-[0.6875rem] text-ink-mute">
+                          Left <span className="amount"><Private>{formatUSDC(e.after)}</Private></span>
+                        </span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {isSavingsAccount(account) && (
+              <Link href="/savings" className="block text-center text-sm font-bold text-accent">
+                Lock money or set a goal
+              </Link>
+            )}
+
+            <AccountOptions account={account} onPick={go} />
+          </>
+        )}
+
+        {(view === "add" || view === "take") && (
+          <>
+            {view === "take" && (
+              <AccountPicker
+                label="Move it to"
+                value={to}
+                onChange={setTo}
+                options={[
+                  { id: "", name: "Main", balance: Math.max(0, summary.unassigned) },
+                  ...others.map((a) => ({ id: a.id, name: a.name, balance: a.balance })),
+                ]}
+              />
+            )}
+            <div className="space-y-2">
+              <Input
+                label="How much?"
+                prefix="$"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={amount}
+                onChange={(e) => setAmount(amountOnly(e.target.value))}
+                required
+                autoFocus
+                error={tooMuch ? "That is more than is available" : undefined}
+                hint={hidden ? "Your balances are hidden" : `${view === "add" ? "In Main" : "In this account"}: ${formatUSDC(limit)}`}
+              />
+              <div className="flex flex-wrap gap-2">
+                {[1, 5, 10, 50].filter((q) => q <= limit).map((q) => (
+                  <Chip key={q} on={amount === String(q)} onClick={() => setAmount(String(q))}>${q}</Chip>
+                ))}
+                {limit > 0 && <Chip on={amount === String(limit)} onClick={() => setAmount(String(limit))}>All</Chip>}
+              </div>
+            </div>
+          </>
+        )}
+
+        {view === "rename" && (
+          <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={30} autoFocus required />
+        )}
+
+        {view === "rule" && <RuleFields type={type} value={value} onType={setType} onValue={setValue} />}
+
+        {view === "delete" && (
+          <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">
+            The account and its history are removed. The <Private>{formatUSDC(account.balance)}</Private> in it goes back to Main.
+          </p>
+        )}
+
+        {error && <Alert>{error}</Alert>}
+
+        {view === "home" ? (
+          <Button type="button" variant="secondary" fullWidth onClick={onClose}>Close</Button>
+        ) : (
+          <div className="flex gap-2">
+            <Button type="button" variant="secondary" disabled={busy} onClick={() => go("home")}>Back</Button>
+            <Button type="submit" fullWidth loading={busy} disabled={(tooMuch && (view === "add" || view === "take")) || (view === "rename" && !name.trim())} variant={view === "delete" ? "danger" : "primary"}>
+              {view === "add" ? "Add money" : view === "take" ? "Move" : view === "rule" || view === "rename" ? "Save" : "Delete"}
+            </Button>
+          </div>
+        )}
+      </form>
+    </Sheet>
+  );
+}

@@ -1,14 +1,11 @@
 # Coven to-do
 
 ## Next
-- [ ] Run `frontend/supabase/migrations/029_plan_waiting.sql` on testnet, before testing or pushing
-- [ ] Push auto-add, auto-save and the Savings changes (on this computer only)
 
 ## Features
 - [ ] Read through the help answers and tell me what people ask that they miss
-- [ ] Auto-save into a lock or goal: built, testnet ready (migration 027 run, keeper named and funded). Needs `SAVINGS_KEEPER_PRIVATE_KEY` in Vercel when pushed
 - [ ] Auto-save on spend and on receive
-- [ ] Exchange quotes and invoices
+- [ ] Invoices, then an exchange quote before confirming (building now)
 - [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
 - [ ] Cash out (waiting on the payout provider; try business verification again as Kobia Orbis)
 - [ ] Paying from another blockchain
@@ -39,6 +36,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
+- [x] Auto-save into a lock or goal, live on testnet with its key in Vercel
 - [x] Low balance: plans wait, warn a day before, pause after 3 misses, and can be skipped, changed or paused on one screen
 - [x] Auto-add into any account on a schedule, from a chosen account (migration 028 run on testnet)
 - [x] Own lock length, and ready-made or own number of turns

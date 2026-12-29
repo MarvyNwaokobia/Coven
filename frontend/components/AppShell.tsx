@@ -188,6 +188,7 @@ export default function AppShell({
   wide = false,
   /** A step-by-step screen: no bottom bar, so it cannot cover the keys or the button. */
   flow = false,
+  onBack,
 }: {
   title?: string;
   subtitle?: string;
@@ -196,6 +197,8 @@ export default function AppShell({
   action?: ReactNode;
   wide?: boolean;
   flow?: boolean;
+  /** What the back arrow does instead of leaving the page, such as going back a step. */
+  onBack?: () => void;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -214,7 +217,7 @@ export default function AppShell({
           >
             {back ? (
               <button
-                onClick={() => router.back()}
+                onClick={onBack ?? (() => router.back())}
                 aria-label="Go back"
                 className="-ml-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink-soft transition-[background-color,color,translate,scale] duration-200 hover:bg-surface-2 hover:text-ink active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >

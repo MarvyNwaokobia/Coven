@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { pressKey, typeKey } from "@/lib/amountKeys";
+import { OPEN_AMOUNT_PAD, pressKey, typeKey } from "@/lib/amountKeys";
 import { useTouch } from "@/lib/useTouch";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
@@ -105,20 +105,80 @@ function Keys({ onKey }: { onKey: (key: string) => void }) {
   );
 }
 
+const TRAY =
+  "fixed inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface px-1.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-e4 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none";
+
+const typedInto = () => Boolean(document.activeElement?.matches("input:not([readonly]), textarea"));
+
 /**
- * The keys as part of an amount screen: they take their own space in the page, so they never cover
- * the note or the button. Only on phones; elsewhere the amount is typed into its field.
+ * The keys for an amount screen. They rise from the bottom carrying the screen's button (`children`),
+ * and leave room behind them so nothing stays covered. Tapping the handle puts them away; they also
+ * step aside while a note is typed. Elsewhere than phones there are no keys, only the button.
  */
-export function AmountPad({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function AmountPad({ value, onChange, children }: { value: string; onChange: (value: string) => void; children?: ReactNode }) {
   const touch = useTouch();
+  const tray = useRef<HTMLDivElement>(null);
+  const [wanted, setWanted] = useState(true);
+  const [typing, setTyping] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [height, setHeight] = useState(0);
+  const up = wanted && !typing && ready;
   // Holding delete fires after a delay, by which time `value` may be old.
   const latest = useRef(value);
   latest.current = value;
-  if (!touch) return null;
+
+  useEffect(() => {
+    if (!touch) return;
+    // Two frames: one to place it below the screen, one to start it rising.
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setReady(true))));
+    let timer = 0;
+    const focus = () => {
+      clearTimeout(timer);
+      // A moment's wait, so the page has finished moving focus.
+      timer = window.setTimeout(() => setTyping(typedInto()), 60);
+    };
+    const open = () => setWanted(true);
+    document.addEventListener("focusin", focus);
+    document.addEventListener("focusout", focus);
+    window.addEventListener(OPEN_AMOUNT_PAD, open);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      document.removeEventListener("focusin", focus);
+      document.removeEventListener("focusout", focus);
+      window.removeEventListener(OPEN_AMOUNT_PAD, open);
+      setReady(false);
+    };
+  }, [touch]);
+
+  useEffect(() => {
+    if (!touch || !tray.current) return;
+    const watch = new ResizeObserver(() => setHeight(tray.current?.offsetHeight ?? 0));
+    watch.observe(tray.current);
+    return () => watch.disconnect();
+  }, [touch]);
+
+  if (!touch) return <>{children}</>;
   return (
-    <div role="group" aria-label="Number pad" className="mx-auto max-w-md">
-      <Keys onKey={(k) => onChange(pressKey(latest.current, k).value)} />
-    </div>
+    <>
+      {/* In the page while the keys are away; otherwise it rides on top of them. */}
+      {!up && children}
+      <div aria-hidden="true" style={{ height: up ? height : 0 }} />
+      {createPortal(
+        <div ref={tray} inert={!up} className={`${TRAY} z-50 ${up ? "translate-y-0" : "translate-y-full"}`}>
+          <button type="button" aria-label="Put the keys away" onClick={() => setWanted(false)} className="flex h-6 w-full cursor-pointer items-center justify-center">
+            <span className="h-1.5 w-10 rounded-full bg-line-strong" />
+          </button>
+          <div className="mx-auto max-w-md space-y-2">
+            <div role="group" aria-label="Number pad">
+              <Keys onKey={(k) => onChange(pressKey(latest.current, k).value)} />
+            </div>
+            {up && children && <div className="px-2.5">{children}</div>}
+          </div>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }
 

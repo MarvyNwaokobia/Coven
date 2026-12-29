@@ -136,6 +136,11 @@ export async function listUserWalletsWithRetry(
 
 /** USDC balance of a Circle wallet, as a decimal string (e.g. "284.50"). */
 export async function getUSDCBalance(walletId: string, userToken: string): Promise<string> {
+  return (await findUSDCBalance(walletId, userToken)) ?? "0";
+}
+
+/** The same, but null when Circle could not say, so it is not mistaken for an empty wallet. */
+export async function findUSDCBalance(walletId: string, userToken: string): Promise<string | null> {
   try {
     const { tokenBalances } = await circleFetch<{
       tokenBalances: { token: { symbol: string }; amount: string }[];
@@ -143,7 +148,7 @@ export async function getUSDCBalance(walletId: string, userToken: string): Promi
     const usdc = tokenBalances.find((b) => b.token.symbol?.startsWith("USDC"));
     return usdc?.amount ?? "0";
   } catch {
-    return "0";
+    return null;
   }
 }
 

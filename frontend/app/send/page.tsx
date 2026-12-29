@@ -42,12 +42,13 @@ function SendFlow() {
   const [accountId, setAccountId] = useState(params.get("account") ?? "");
   const [accountNote, setAccountNote] = useState("");
   const [wallet, setWallet] = useState<number | null>(null);
+  const [walletFailed, setWalletFailed] = useState(false);
 
   useEffect(() => {
     // Accounts are optional: sending works without them.
     if (!user) return;
     api<AccountsSummary>("/api/accounts").then((s) => setAccounts(s.accounts)).catch(() => {});
-    api<{ usdc: string }>("/api/balance").then((b) => setWallet(Number(b.usdc))).catch(() => {});
+    api<{ usdc: string }>("/api/balance").then((b) => setWallet(Number(b.usdc))).catch(() => setWalletFailed(true));
   }, [user]);
 
   const amt = parseFloat(amount) || 0;
@@ -60,6 +61,16 @@ function SendFlow() {
   const from = source.id;
   const [hidden] = useBalanceHidden(from || "main");
   const check = checkAmount(amt, source, wallet, (n) => (hidden ? "that much" : formatUSDC(n)));
+  const checking = wallet === null && !walletFailed;
+  const blocked = !amt || checking || Boolean(check.stop);
+  // The back arrow goes back a step, and only leaves from the first one.
+  const back =
+    step === "confirm" ? () => setStep("amount") : step === "amount" && !params.get("to") ? () => toWho() : undefined;
+  function toWho() {
+    setRecipient(null);
+    setStep("who");
+    setError("");
+  }
   const stepIndex = { who: 0, amount: 1, confirm: 2 }[step];
 
   async function confirm() {
@@ -96,9 +107,9 @@ function SendFlow() {
   }
 
   return (
-    <AppShell title={recipient ? `Send to @${recipient}` : "Send money"} back flow>
+    <AppShell title={recipient ? `Send to @${recipient}` : "Send money"} back flow onBack={busy ? () => {} : back}>
       <div className="mx-auto max-w-lg">
-        <Stepper steps={STEPS} current={stepIndex} onStep={busy ? undefined : (i) => setStep(KEYS[i])} />
+        <Stepper steps={STEPS} current={stepIndex} onStep={busy ? undefined : (i) => (i === 0 ? toWho() : setStep(KEYS[i]))} />
 
         {step === "who" && (
           <div className="mt-6">
@@ -119,32 +130,32 @@ function SendFlow() {
               onChange={setAmount}
               autoFocus
               secondary={
-                <>
-                  <SendFrom sources={sources} chosen={source} amount={amt} onChange={setAccountId} />
-                  {(check.stop || check.note) && (
-                    <p role="alert" className={`mt-2 text-xs font-semibold ${check.stop ? "text-neg" : "text-ink-soft"}`}>
-                      {check.stop ?? check.note}
-                    </p>
-                  )}
-                </>
+                <SendFrom sources={sources} chosen={source} amount={amt} onChange={setAccountId} />
               }
             />
 
-            <div className="flex flex-wrap justify-center gap-2">
-              {PRESETS.map((v) => (
-                <button
-                  key={v}
-                  onClick={() => setAmount(String(v))}
-                  className={`amount min-h-9 cursor-pointer rounded-full border px-4 text-sm font-bold transition-[background-color,border-color,color,translate,scale] duration-200 ease-out-soft active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-                    amount === String(v)
-                      ? "border-brand bg-brand text-white"
-                      : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
-                  }`}
-                >
-                  ${v}
-                </button>
-              ))}
-            </div>
+            {/* The reason takes the presets' place, so nothing below moves under the keys. */}
+            {check.stop ? (
+              <p role="alert" className="flex min-h-9 items-center justify-center text-center text-xs font-semibold text-neg">
+                {check.stop}
+              </p>
+            ) : (
+              <div className="flex flex-wrap justify-center gap-2">
+                {PRESETS.map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setAmount(String(v))}
+                    className={`amount min-h-9 cursor-pointer rounded-full border px-4 text-sm font-bold transition-[background-color,border-color,color,translate,scale] duration-200 ease-out-soft active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+                      amount === String(v)
+                        ? "border-brand bg-brand text-white"
+                        : "border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink"
+                    }`}
+                  >
+                    ${v}
+                  </button>
+                ))}
+              </div>
+            )}
 
             <Input
               label="Note (optional)"
@@ -155,11 +166,11 @@ function SendFlow() {
               hint={note.length > 70 ? `${note.length}/100` : undefined}
             />
 
-            <AmountPad value={amount} onChange={setAmount} />
-
-            <Button fullWidth size="lg" disabled={!amt || Boolean(check.stop)} onClick={() => setStep("confirm")}>
-              {!amt ? "Enter an amount" : check.stop ? "Not enough to send" : "Continue"}
-            </Button>
+            <AmountPad value={amount} onChange={setAmount}>
+              <Button fullWidth size="lg" disabled={blocked} onClick={() => setStep("confirm")}>
+                {!amt ? "Enter an amount" : checking ? "Checking your balance…" : check.stop ? "Not enough to send" : "Continue"}
+              </Button>
+            </AmountPad>
           </div>
         )}
 
@@ -202,7 +213,7 @@ function SendFlow() {
               </dl>
             </Card>
 
-            {error && <Alert>{error}</Alert>}
+            {(error || check.stop) && <Alert>{error || check.stop}</Alert>}
 
             <div className="flex gap-2.5">
               <Button
@@ -218,6 +229,7 @@ function SendFlow() {
                 size="lg"
                 icon={<SendIcon className="h-4 w-4" />}
                 loading={busy}
+                disabled={Boolean(check.stop)}
                 onClick={confirm}
               >
                 {busy ? "Waiting for PIN…" : `Send ${formatUSDC(amt)}`}

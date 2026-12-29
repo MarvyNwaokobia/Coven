@@ -65,7 +65,7 @@ function RequestFlow() {
   }
 
   return (
-    <AppShell title="Request payment" back flow>
+    <AppShell title="Request payment" back flow onBack={payer ? () => setPayer(null) : undefined}>
       <div className="mx-auto max-w-lg">
         {intoName && <p className="mb-3 text-sm text-ink-soft">When it is paid, the money goes into <strong className="text-ink">{intoName}</strong>.</p>}
         {!payer ? (
@@ -94,20 +94,20 @@ function RequestFlow() {
               maxLength={100}
             />
 
-            <AmountPad value={amount} onChange={setAmount} />
-
             {error && <Alert>{error}</Alert>}
 
-            <Button
-              fullWidth
-              size="lg"
-              icon={<RequestIcon className="h-4 w-4" />}
-              onClick={submit}
-              loading={busy}
-              disabled={!amt}
-            >
-              {busy ? "Sending…" : amt ? `Request ${formatUSDC(amt)}` : "Enter an amount"}
-            </Button>
+            <AmountPad value={amount} onChange={setAmount}>
+              <Button
+                fullWidth
+                size="lg"
+                icon={<RequestIcon className="h-4 w-4" />}
+                onClick={submit}
+                loading={busy}
+                disabled={!amt}
+              >
+                {busy ? "Sending…" : amt ? `Request ${formatUSDC(amt)}` : "Enter an amount"}
+              </Button>
+            </AmountPad>
           </div>
         )}
       </div>

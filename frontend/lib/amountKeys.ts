@@ -32,3 +32,6 @@ export function typeKey(value: string, key: string, start = value.length, end = 
   }
   return { value: value.slice(0, start) + key + value.slice(end), caret: start + key.length };
 }
+
+/** Sent when the amount on screen is tapped, to bring the keys back. */
+export const OPEN_AMOUNT_PAD = "coven:amount";

@@ -18,10 +18,8 @@ test("stops at the wallet balance and at an account's balance", () => {
   assert.match(checkAmount(31, flex, 100, show).stop, /Flex only holds \$30/);
 });
 
-test("only warns when Main is short but the wallet is not", () => {
-  const result = checkAmount(90, main, 100, show);
-  assert.equal(result.stop, undefined);
-  assert.match(result.note, /your accounts/);
+test("stops at Main too, even when the wallet holds more", () => {
+  assert.match(checkAmount(90, main, 100, show).stop, /Main only holds \$80/);
 });
 
 test("says nothing until the balance is known", () => {

@@ -6,14 +6,13 @@ export interface Source {
 }
 
 /**
- * Whether `amount` can be sent from `source` when the wallet holds `wallet`. `stop` blocks the
- * payment; `note` only tells the sender something. Amounts stay out of the text while hidden.
+ * Why `amount` cannot be sent from `source` when the wallet holds `wallet`, if it cannot. Nothing
+ * over the balance on screen gets as far as the PIN. `show` keeps amounts out while they are hidden.
  */
-export function checkAmount(amount: number, source: Source, wallet: number | null, show: (n: number) => string): { stop?: string; note?: string } {
+export function checkAmount(amount: number, source: Source, wallet: number | null, show: (n: number) => string): { stop?: string } {
   if (amount <= 0 || wallet === null) return {};
   if (amount > wallet) return { stop: `You only have ${show(wallet)} to send.` };
   if (source.balance === null || amount <= source.balance) return {};
-  // An account is a promise about what money is for; Main is only what the others leave.
-  if (source.id) return { stop: `${source.name} only holds ${show(source.balance)}.` };
-  return { note: "Some of this comes out of your accounts." };
+  const elsewhere = source.id ? "" : " Pick an account to send more.";
+  return { stop: `${source.name} only holds ${show(source.balance)}.${elsewhere}` };
 }

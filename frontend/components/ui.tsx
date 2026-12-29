@@ -1,6 +1,7 @@
 "use client";
 
 import Loader from "@/components/Loader";
+import { OPEN_AMOUNT_PAD } from "@/lib/amountKeys";
 import { useTouch } from "@/lib/useTouch";
 import {
   ButtonHTMLAttributes,
@@ -323,7 +324,7 @@ export function AmountInput({
         </span>
         {touch ? (
           // On phones the AmountPad on the same screen types here, so there is no field to focus.
-          <output id={id} className="amount flex min-h-15 items-center text-5xl font-extrabold text-ink">
+          <output id={id} onClick={() => window.dispatchEvent(new Event(OPEN_AMOUNT_PAD))} className="amount flex min-h-15 cursor-pointer items-center text-5xl font-extrabold text-ink">
             {value}
             <span aria-hidden="true" className="coven-caret mx-0.5 h-11 w-[3px] rounded-full bg-accent" />
             {!value && <span className="text-ink-mute/50">0.00</span>}

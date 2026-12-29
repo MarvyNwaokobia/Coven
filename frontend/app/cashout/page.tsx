@@ -134,7 +134,19 @@ export default function CashoutPage() {
             </div>
           )}
 
-          <AmountPad value={amount} onChange={setAmount} />
+          <AmountPad value={amount} onChange={setAmount}>
+            <Button
+              fullWidth
+              size="lg"
+              onClick={cashOut}
+              loading={cashingOut}
+              disabled={!amt || !selected || overBalance}
+            >
+              {amt && rate && !overBalance
+                ? `Cash out ${formatLocal(receiveLocal)}`
+                : "Cash out"}
+            </Button>
+          </AmountPad>
 
           {overBalance && (
             <Alert>
@@ -268,17 +280,6 @@ export default function CashoutPage() {
 
           {error && <Alert>{error}</Alert>}
 
-          <Button
-            fullWidth
-            size="lg"
-            onClick={cashOut}
-            loading={cashingOut}
-            disabled={!amt || !selected || overBalance}
-          >
-            {amt && rate && !overBalance
-              ? `Cash out ${formatLocal(receiveLocal)}`
-              : "Cash out"}
-          </Button>
         </div>
       </div>
     </AppShell>

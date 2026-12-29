@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 300">
+  <g transform="translate(50,40) scale(4.375)">
+    <path d="M27.42,10.92 A12.5,12.5 0 1 0 27.42,21.08 L22.85,19.05 A7.5,7.5 0 1 1 22.85,12.95 Z" fill="#303fea"/>
+    <circle cx="25.1" cy="14.2" r="1.15" fill="#303fea"/>
+    <circle cx="23.8" cy="17.3" r="0.95" fill="#303fea"/>
+    <circle cx="26.3" cy="17.3" r="0.95" fill="#303fea"/>
+  </g>
+  <text x="120" y="235" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="52" font-weight="500" fill="#061646">Coven</text>
+</svg>

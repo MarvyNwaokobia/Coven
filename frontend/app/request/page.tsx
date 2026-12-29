@@ -68,13 +68,16 @@ function RequestFlow() {
   return (
     <AppShell title="Request payment" back flow onBack={payer ? () => setPayer(null) : undefined}>
       <div className="mx-auto max-w-lg">
-        {intoName && <p className="mb-3 text-sm text-ink-soft">When it is paid, the money goes into <strong className="text-ink">{intoName}</strong>.</p>}
         {!payer && (
-          <Link href="/invoices" className="mb-3 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-sm shadow-e1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-            <span className="text-ink-soft">Billing for goods or work?</span>
-            <span className="font-bold text-accent">Send an invoice</span>
-          </Link>
+          // One small switch: an invoice is the other way of asking for money.
+          <div className="mb-4 flex rounded-full bg-surface p-1 text-sm font-bold shadow-e1">
+            <span aria-current="page" className="flex min-h-9 flex-1 items-center justify-center rounded-full bg-accent-soft text-accent">Request</span>
+            <Link href="/invoices" className="flex min-h-9 flex-1 items-center justify-center rounded-full text-ink-soft hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              Invoice
+            </Link>
+          </div>
         )}
+        {intoName && <p className="mb-4 text-sm text-ink-soft">When it is paid, the money goes into <strong className="text-ink">{intoName}</strong>.</p>}
         {!payer ? (
           <UserSearch
             label="Who owes you?"

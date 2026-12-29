@@ -7,6 +7,8 @@ import Private, { EyeToggle } from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
+import ScheduledDue from "@/components/ScheduledDue";
+import PaymentSteps from "@/components/PaymentSteps";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import SalesCard from "@/components/SalesCard";
 import AppShell from "@/components/AppShell";
@@ -69,6 +71,7 @@ export default function HomePage() {
   const [sheet, setSheet] = useState<{ id: string; view: "home" | "add" | "take" | AccountOption } | null>(null);
   const [selected, setSelected] = useState("all");
   const [savings, setSavings] = useState<SavingsPosition[]>([]);
+  const [stage, setStage] = useState<"pin" | "confirming" | null>(null);
   const [payFrom, setPayFrom] = useState<Record<string, string>>({});
   const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
   const [hidden] = useBalanceHidden("main");
@@ -220,9 +223,11 @@ export default function HomePage() {
   async function payRequest(id: string, amount: number) {
     const fromAccount = payFromFor(id, amount);
     setPendingId(id);
+    setStage("pin");
     setError("");
     try {
       await approveTransfer({ kind: "request", requestId: id });
+      setStage("confirming");
       const { payment } = await api<{ payment: Payment }>(`/api/payments/${id}/pay`, { json: {} });
       await saveCategory(payment.id, chosenCategory(paidFor[id], requests.find((r) => r.id === id)?.note));
       setRequests((rs) => rs.filter((r) => r.id !== id));
@@ -235,6 +240,7 @@ export default function HomePage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "Payment failed");
     } finally {
+      setStage(null);
       setPendingId(null);
     }
   }
@@ -417,6 +423,7 @@ export default function HomePage() {
                             />
                           </div>
                         )}
+                        {pendingId === r.id && stage && <div className="w-full"><PaymentSteps confirming={stage === "confirming"} /></div>}
                         <PaidFor value={chosenCategory(paidFor[r.id], r.note)} onChange={(c) => setPaidFor((now) => ({ ...now, [r.id]: c }))} />
                         <div className="flex w-full gap-2 sm:w-auto">
                           <Button
@@ -507,6 +514,7 @@ export default function HomePage() {
           {view === "all" && (
             <div className="order-5 space-y-5">
           <SalesCard userId={user?.id} />
+          <ScheduledDue />
           <MonthCard userId={user?.id} />
           {goal && (
             <div className="relative">

@@ -10,6 +10,7 @@ import { categoryFromNote, categoryLabel, OVERALL } from "@/lib/categories";
 import { budgetState, thisMonth, type Budget } from "@/lib/budgets";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
+import PaymentSteps from "@/components/PaymentSteps";
 import { AmountPad } from "@/components/NumberPad";
 import SendFrom from "@/components/accounts/SendFrom";
 import { checkAmount, type Source } from "@/lib/sendFrom";
@@ -40,6 +41,7 @@ function SendFlow() {
     params.get("to") ? "amount" : "who"
   );
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [accounts, setAccounts] = useState<AccountsSummary["accounts"]>([]);
@@ -48,7 +50,7 @@ function SendFlow() {
   const [wallet, setWallet] = useState<number | null>(null);
   const [walletFailed, setWalletFailed] = useState(false);
   // What the payment is for: optional. `picked` stays undefined until the sender touches the chips.
-  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const [picked, setPicked] = useState<string | null | undefined>(params.get("category") ?? undefined);
   const [tracking, setTracking] = useState<(Suggestions & { to: string }) | null>(null);
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -60,14 +62,14 @@ function SendFlow() {
   useEffect(() => {
     if (!user || !recipient) return;
     let stale = false;
-    setPicked(undefined);
+    setPicked(recipient === params.get("to") ? (params.get("category") ?? undefined) : undefined);
     api<Suggestions>(`/api/categories/suggest?to=${encodeURIComponent(recipient)}`)
       .then((s) => !stale && setTracking({ ...s, to: recipient }))
       .catch(() => {});
     return () => {
       stale = true;
     };
-  }, [user, recipient]);
+  }, [user, recipient, params]);
 
   useEffect(() => {
     // Accounts are optional: sending works without them.
@@ -111,12 +113,17 @@ function SendFlow() {
     setError("");
     try {
       await approveTransfer({ kind: "send", toUsername: recipient!, amountUsdc: amt });
+      setConfirming(true);
       const { payment } = await api<{ payment: Payment }>("/api/payments/send", {
         json: { toUsername: recipient, amountUsdc: amt, note, intoAccountId: params.get("into") },
       });
       if (category && known?.available) {
         // Only a label: if it does not save, it can be chosen later from Your month.
         await api("/api/categories", { method: "PUT", json: { ref: payment.id, category } }).catch(() => {});
+      }
+      // A scheduled payment moves on to its next date, only if it went to the person it was for.
+      if (params.get("scheduled") && recipient === params.get("to")) {
+        await api("/api/scheduled", { method: "PUT", json: { id: params.get("scheduled"), from: params.get("turn") } }).catch(() => {});
       }
       if (from) {
         // The money has gone. A failure here must not read as a failed payment.
@@ -129,6 +136,7 @@ function SendFlow() {
       setError(e instanceof Error ? e.message : "Payment failed");
     } finally {
       setBusy(false);
+      setConfirming(false);
     }
   }
 
@@ -287,6 +295,7 @@ function SendFlow() {
               </p>
             )}
 
+            {busy && <PaymentSteps confirming={confirming} />}
             {(error || check.stop) && <Alert>{error || check.stop}</Alert>}
 
             <div className="flex gap-2.5">
@@ -306,7 +315,7 @@ function SendFlow() {
                 disabled={Boolean(check.stop)}
                 onClick={confirm}
               >
-                {busy ? "Waiting for PIN…" : `Send ${formatUSDC(amt)}`}
+                {busy ? (confirming ? "Confirming…" : "Waiting for PIN…") : `Send ${formatUSDC(amt)}`}
               </Button>
             </div>
           </div>

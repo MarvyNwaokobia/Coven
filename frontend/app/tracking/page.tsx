@@ -18,6 +18,7 @@ import MonthBars from "@/components/charts/MonthBars";
 import HowYouAreDoing from "@/components/tracking/HowYouAreDoing";
 import MoneyTrail from "@/components/tracking/MoneyTrail";
 import Saving from "@/components/tracking/Saving";
+import Link from "next/link";
 import { SAVINGS_ON } from "@/lib/network";
 import { adviceFor, type Advice } from "@/lib/advice";
 import type { StatementRow } from "@/lib/statement-types";
@@ -376,6 +377,15 @@ export default function TrackingPage() {
                       <Panel title="Saving" className="order-5">
                         <Saving savedThisMonth={data.saved ?? 0} month={when.short} />
                       </Panel>
+                    )}
+                    {back === 0 && (
+                      <Link href="/scheduled" className="order-5 flex min-h-14 items-center justify-between gap-3 rounded-3xl bg-surface px-4 shadow-e1">
+                        <span>
+                          <span className="block text-sm font-bold text-ink">Scheduled money</span>
+                          <span className="block text-xs text-ink-mute">Rent, data and anything that comes round</span>
+                        </span>
+                        <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-mute" />
+                      </Link>
                     )}
                     <Panel title="Money in and out" note="With your balance after each" className="order-6">
                       <MoneyTrail key={when.key} rows={trail} cash={data.spending.filter((s) => s.cash)} />

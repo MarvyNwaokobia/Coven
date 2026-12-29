@@ -66,3 +66,41 @@ test("changes and clears a category", async () => {
   await put("ada", "p1", null);
   assert.equal(db.payment_categories.length, 0);
 });
+
+const budgetsRoute = await load("app/api/budgets/route.ts");
+const { budgetState } = await load("lib/budgets.ts");
+const budget = (user, method, body) =>
+  call(method === "PUT" ? budgetsRoute.PUT : budgetsRoute.POST, user, "http://t/api/budgets", method, body);
+const limits = async (user) =>
+  (await call(tracking.GET, user, "http://t/api/tracking?from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z&month=2026-01")).body.budgets;
+
+test("a limit warns at 80% and again when passed", () => {
+  const b = { category: "food", limit: 100, extra: 0, spent: 50 };
+  assert.equal(budgetState(b).level, "ok");
+  assert.equal(budgetState(b, 30).level, "near");
+  assert.equal(budgetState(b, 50).level, "near");
+  assert.deepEqual([budgetState(b, 60).level, budgetState(b, 60).over], ["over", 10]);
+  assert.equal(budgetState({ ...b, extra: 100 }, 60).level, "ok");
+});
+
+test("counts the month's spending against a limit, with room added for that month only", async () => {
+  await put("ada", "p1", "food");
+  assert.equal((await budget("ada", "PUT", { category: "food", limit: 40 })).status, 200);
+  await budget("ada", "POST", { category: "food", month: "2026-01", amount: 5 });
+  await budget("ada", "POST", { category: "food", month: "2026-01", amount: 5 });
+  await budget("ada", "POST", { category: "food", month: "2026-02", amount: 99 });
+  assert.deepEqual(await limits("ada"), [{ category: "food", limit: 40, extra: 10, spent: 30 }]);
+  assert.deepEqual(await limits("bayo"), []);
+});
+
+test("changes and removes a limit, and refuses nonsense", async () => {
+  await budget("ada", "PUT", { category: "rent", limit: 100 });
+  await budget("ada", "PUT", { category: "rent", limit: 150 });
+  assert.deepEqual(db.budgets.map((b) => b.limit_usdc), [150]);
+  await budget("ada", "PUT", { category: "rent", limit: null });
+  assert.equal(db.budgets.length, 0);
+  for (const body of [{ category: "rent", limit: -1 }, { category: "rent", limit: "x" }, { category: "boats", limit: 5 }]) {
+    assert.equal((await budget("ada", "PUT", body)).status, 400);
+  }
+  assert.equal((await budget("ada", "POST", { category: "rent", month: "2026-13", amount: 5 })).status, 400);
+});

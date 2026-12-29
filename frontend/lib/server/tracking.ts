@@ -2,6 +2,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { categoryLabel } from "@/lib/categories";
 import { counts, loadStatement, summarize, type Range } from "@/lib/server/statement";
 import { categoriesOf } from "@/lib/server/categories";
+import { budgetsFor } from "@/lib/server/budgets";
 import type { StatementRow } from "@/lib/statement-types";
 import type { Group, Month, SpendingItem } from "@/lib/tracking-types";
 
@@ -72,9 +73,11 @@ async function accountSpends(userId: string): Promise<PaidFrom> {
   );
 }
 
-export async function monthOf(userId: string, range: Range): Promise<Month> {
+export async function monthOf(userId: string, range: Range, month?: string | null): Promise<Month> {
   const [{ rows }, categories, paidFrom] = await Promise.all([loadStatement(userId, range), categoriesOf(userId), accountSpends(userId)]);
   const spending = spendingOf(rows, categories ?? new Map(), paidFrom);
   const { moneyIn, moneyOut } = summarize(rows);
-  return { available: categories !== null, moneyIn, moneyOut, spending, ...groupSpending(spending, paidFrom) };
+  const groups = groupSpending(spending, paidFrom);
+  const budgets = month ? await budgetsFor(userId, month, new Map(groups.byCategory.map((g) => [g.id, g.amount]))) : [];
+  return { available: categories !== null, moneyIn, moneyOut, spending, budgets, ...groups };
 }

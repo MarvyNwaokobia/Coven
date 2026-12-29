@@ -6,6 +6,7 @@ import Loader from "@/components/Loader";
 import Private, { EyeToggle } from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import MonthCard from "@/components/MonthCard";
 import AppShell from "@/components/AppShell";
 import AccountOptions, { type AccountOption } from "@/components/accounts/AccountOptions";
 import BalanceCarousel from "@/components/accounts/BalanceCarousel";
@@ -491,13 +492,7 @@ export default function HomePage() {
 
           {view === "all" && (
             <>
-          <Link href="/tracking" className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-e1">
-            <span className="min-w-0">
-              <span className="block text-sm font-bold text-ink">Your month</span>
-              <span className="block text-xs text-ink-mute">What came in, and where it went</span>
-            </span>
-            <span className="shrink-0 text-xs font-bold text-accent">See it</span>
-          </Link>
+          <MonthCard userId={user?.id} />
           {goal && (
             <div className="relative">
             <Link href="/savings" className="block rounded-2xl bg-surface p-4 pr-14 shadow-e1">

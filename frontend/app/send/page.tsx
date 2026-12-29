@@ -6,6 +6,7 @@ import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
 import CategoryChips from "@/components/CategoryChips";
 import { categoryFromNote, categoryLabel } from "@/lib/categories";
+import { budgetState, thisMonth, type Budget } from "@/lib/budgets";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
 import { AmountPad } from "@/components/NumberPad";
@@ -48,6 +49,12 @@ function SendFlow() {
   // What the payment is for: optional. `picked` stays undefined until the sender touches the chips.
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
   const [tracking, setTracking] = useState<{ available: boolean; suggestion: { category: string; because: string } | null; to: string } | null>(null);
+
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    api<{ budgets?: Budget[] }>(`/api/tracking?${thisMonth().query}`).then((m) => setBudgets(m.budgets ?? [])).catch(() => {});
+  }, [user]);
 
   useEffect(() => {
     if (!user || !recipient) return;
@@ -93,6 +100,8 @@ function SendFlow() {
   const fromNote = categoryFromNote(note);
   const suggestion = known?.suggestion ?? (fromNote ? { category: fromNote, because: "your note" } : null);
   const category = picked === undefined ? (suggestion?.category ?? null) : picked;
+  const budget = budgets.find((b) => b.category === category);
+  const after = budget && budgetState(budget, amt);
 
   async function confirm() {
     setBusy(true);
@@ -255,6 +264,13 @@ function SendFlow() {
                   </p>
                 )}
                 <CategoryChips value={category} onChange={setPicked} />
+                {budget && after && after.level !== "ok" && (
+                  <p role="status" className={`rounded-xl px-3 py-2.5 text-xs font-semibold ${after.level === "over" ? "bg-neg-soft text-neg" : "bg-warn-soft text-warn"}`}>
+                    {after.level === "over"
+                      ? `This goes ${formatUSDC(after.over)} over your ${categoryLabel(budget.category)} limit. You can still send it.`
+                      : `This takes your ${categoryLabel(budget.category)} money to ${after.percent}% of its limit.`}
+                  </p>
+                )}
               </section>
             )}
 

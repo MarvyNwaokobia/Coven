@@ -1,4 +1,5 @@
-/** Shared by the tracking API and screen: no imports, so it is safe in the browser. */
+/** Shared by the tracking API and screen, so it is safe in the browser. */
+import type { Budget } from "@/lib/budgets";
 
 export interface SpendingItem {
   /** The payment or cash out. */
@@ -28,4 +29,6 @@ export interface Month {
   byCategory: Group[];
   byAccount: Group[];
   spending: SpendingItem[];
+  /** Monthly limits, when a month was asked for. */
+  budgets: Budget[];
 }

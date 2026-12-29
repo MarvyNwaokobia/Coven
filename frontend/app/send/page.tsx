@@ -167,9 +167,15 @@ function SendFlow() {
             />
 
             <AmountPad value={amount} onChange={setAmount}>
-              <Button fullWidth size="lg" disabled={blocked} onClick={() => setStep("confirm")}>
-                {!amt ? "Enter an amount" : checking ? "Checking your balance…" : check.stop ? "Not enough to send" : "Continue"}
-              </Button>
+              {/* Back sits beside Continue, so changing your mind about who is always in reach. */}
+              <div className="flex gap-2.5">
+                <Button variant="secondary" size="lg" onClick={toWho}>
+                  Back
+                </Button>
+                <Button size="lg" className="flex-1" disabled={blocked} onClick={() => setStep("confirm")}>
+                  {!amt ? "Enter an amount" : checking ? "Checking your balance…" : check.stop ? "Not enough to send" : "Continue"}
+                </Button>
+              </div>
             </AmountPad>
           </div>
         )}

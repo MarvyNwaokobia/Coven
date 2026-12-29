@@ -170,3 +170,42 @@ test("compares with the same days last month and says where the month is heading
   assert.deepEqual(monthsEnding("2026-02", 3), ["2025-12", "2026-01", "2026-02"]);
   assert.equal(daysIn("2028-02"), 29);
 });
+
+const cashRoute = await load("app/api/cash/route.ts");
+const cashCall = (user, method, body, query = "") => call(cashRoute[method], user, `http://t/api/cash${query}`, method, body);
+const january = async (user) =>
+  (await call(tracking.GET, user, "http://t/api/tracking?from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z&month=2026-01&tz=0")).body;
+
+test("counts cash written down in the month, its limits and charts, but not against the wallet", async () => {
+  await budget("ada", "PUT", { category: "transport", limit: 50 });
+  const saved = await cashCall("ada", "POST", { amount: 15, currency: "USD", category: "transport", note: "keke fare", at: "2026-01-09T12:00:00Z" });
+  assert.equal(saved.status, 200, saved.body.error);
+  const m = await january("ada");
+  assert.deepEqual([m.moneyOut, m.cash, m.moneyIn, m.daily[8], m.trend[5].out], [55, 15, 100, 15, 55]);
+  assert.equal(m.byCategory.find((g) => g.id === "transport").amount, 15);
+  assert.deepEqual(m.byAccount.map((g) => [g.id, g.amount]), [["Main", 36], ["Cash", 15], ["Family", 4]]);
+  assert.equal(m.budgets[0].spent, 15);
+  const [item] = m.spending.filter((s) => s.cash);
+  assert.deepEqual([item.title, item.canSort, item.cash.amount, item.cash.currency], ["keke fare", false, 15, "USD"]);
+  assert.equal((await january("bayo")).cash, 0);
+});
+
+test("lets only its owner change or delete a cash entry", async () => {
+  await cashCall("ada", "POST", { amount: 15, currency: "USD", at: "2026-01-09T12:00:00Z" });
+  const id = db.cash_expenses[0].id;
+  const change = { id, amount: 20, currency: "USD", category: "food", at: "2026-01-09T12:00:00Z" };
+  assert.equal((await cashCall("bayo", "PUT", change)).status, 400);
+  await cashCall("bayo", "DELETE", undefined, `?id=${id}`);
+  assert.equal(db.cash_expenses.length, 1);
+  assert.equal((await cashCall("ada", "PUT", change)).status, 200);
+  assert.deepEqual([db.cash_expenses[0].amount_usdc, db.cash_expenses[0].category], [20, "food"]);
+  await cashCall("ada", "DELETE", undefined, `?id=${id}`);
+  assert.equal(db.cash_expenses.length, 0);
+});
+
+test("refuses cash that makes no sense", async () => {
+  for (const body of [{ amount: 0, currency: "USD" }, { amount: 5, currency: "ZZZ" }, { amount: 5, currency: "USD", category: "boats" }, { amount: 5, currency: "USD", at: "2999-01-01T00:00:00Z" }]) {
+    assert.equal((await cashCall("ada", "POST", body)).status, 400);
+  }
+  assert.equal((db.cash_expenses ?? []).length, 0);
+});

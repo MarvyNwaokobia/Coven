@@ -33,3 +33,7 @@
 - [x] Searchable banks and currencies, currency settings
 - [x] Profile with country code, view and edit, and a salary rule
 - [x] Faucet deposits show in History straight away
+
+## Cash logging
+- [ ] Run `frontend/supabase/migrations/018_cash_expenses.sql` on testnet, and later mainnet.
+- [ ] Before cash out opens: a cash out already counts as spending, so logging the cash it became would count it twice.

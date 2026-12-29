@@ -14,6 +14,8 @@ export interface SpendingItem {
   account: string;
   /** Whether a category can be chosen for it. */
   canSort: boolean;
+  /** Set for cash the user wrote down, with what they typed. */
+  cash?: { amount: number; currency: string; note: string };
 }
 
 export interface Group {
@@ -26,7 +28,12 @@ export interface Month {
   /** False before the database has the tracking tables. */
   available: boolean;
   moneyIn: number;
+  /** Everything spent, the cash written down included. */
   moneyOut: number;
+  /** The part of moneyOut that was cash. */
+  cash: number;
+  /** False before the database has the cash table. */
+  cashAvailable: boolean;
   byCategory: Group[];
   byAccount: Group[];
   spending: SpendingItem[];

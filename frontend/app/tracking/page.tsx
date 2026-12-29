@@ -5,6 +5,7 @@ import AppShell from "@/components/AppShell";
 import CategoryChips from "@/components/CategoryChips";
 import Sheet from "@/components/Sheet";
 import BudgetSheet, { type BudgetAction } from "@/components/BudgetSheet";
+import CashSheet from "@/components/CashSheet";
 import { budgetState } from "@/lib/budgets";
 import { PageLoader } from "@/components/Loader";
 import { Alert, Button, EmptyState } from "@/components/ui";
@@ -20,7 +21,8 @@ import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { useCached } from "@/lib/useCached";
 import { categoryLabel } from "@/lib/categories";
-import { formatUSDC } from "@/lib/format";
+import { formatLocal, formatUSDC } from "@/lib/format";
+import { getCurrency } from "@/lib/currency";
 import type { Month, SpendingItem } from "@/lib/tracking-types";
 
 /** Months back from this one; 0 is this month, on this device's calendar. */
@@ -69,7 +71,10 @@ export default function TrackingPage() {
   const [error, setError] = useState("");
   const [budgeting, setBudgeting] = useState<BudgetAction | null>(null);
   const when = monthAt(back);
-  const [data, setData] = useCached<Month | null>(`tracking:${when.key}`, null);
+  const [saved, setData] = useCached<Month | null>(`month:v2:${when.key}`, null);
+  const data = saved?.daily && saved.cash !== undefined ? saved : null;
+  /** The cash entry being changed, "new" to write one down, or null. */
+  const [logging, setLogging] = useState<SpendingItem | "new" | null>(null);
 
   const load = useCallback(() => {
     if (!user) return;
@@ -81,6 +86,13 @@ export default function TrackingPage() {
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load your month"));
   }, [user, when.query, setData]);
   useEffect(load, [load]);
+  // Home's "Log cash" button arrives here.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("log")) {
+      setLogging("new");
+      window.history.replaceState(window.history.state, "", "/tracking");
+    }
+  }, []);
 
   async function sort(category: string | null) {
     const item = sorting!;
@@ -115,8 +127,9 @@ export default function TrackingPage() {
   const people = new Map<string, number>();
   for (const s of data?.spending ?? []) if (s.title.startsWith("@")) people.set(s.title, (people.get(s.title) ?? 0) + s.amount);
   const topPerson = [...people].sort((a, b) => b[1] - a[1])[0];
-  const kept = data ? data.moneyIn - data.moneyOut : 0;
-  const quiet = data && data.moneyOut === 0 && data.moneyIn === 0;
+  // Cash was never in the wallet, so what is left there does not count it.
+  const kept = data ? data.moneyIn - (data.moneyOut - data.cash) : 0;
+  const quiet = data && data.moneyOut === 0 && data.moneyIn === 0 && !data.trend.some((t) => t.out);
 
   return (
     <AppShell title="Your month" back action={<EyeToggle scope="history" />}>
@@ -153,7 +166,7 @@ export default function TrackingPage() {
                   <p className="amount text-lg font-extrabold text-ink">{money(data.moneyIn)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-ink-mute">{kept >= 0 ? "Left over" : "Spent over what came in"}</p>
+                  <p className="text-xs text-ink-mute">{kept >= 0 ? (data.cash ? "Left in Coven" : "Left over") : "Spent over what came in"}</p>
                   <p className={`amount text-lg font-extrabold ${kept >= 0 ? "text-pos" : "text-neg"}`}>{money(Math.abs(kept))}</p>
                 </div>
               </div>
@@ -162,7 +175,16 @@ export default function TrackingPage() {
                   {kept > 0 ? `You kept ${Math.round((kept / data.moneyIn) * 100)}% of what came in.` : "All that came in has gone out again."}
                 </p>
               )}
+              {data.cash > 0 && <p className="mt-1 text-xs text-ink-soft">{money(data.cash)} of what you spent was cash.</p>}
             </section>
+
+            {data.cashAvailable ? (
+              <Button fullWidth onClick={() => setLogging("new")}>
+                + Log cash spent
+              </Button>
+            ) : (
+              <p className="px-1 text-xs text-ink-mute">Cash logging switches on once the database has the cash update.</p>
+            )}
 
             {quiet ? (
               <EmptyState icon={<HistoryIcon className="h-5 w-5" />} title="Nothing yet" subtitle="Send or receive money and your charts appear here." />
@@ -221,8 +243,16 @@ export default function TrackingPage() {
                                     <span className="block truncate text-sm font-semibold text-ink">{s.title}</span>
                                     <span className="block text-xs text-ink-mute">
                                       {new Date(s.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })} · {money(s.amount)}
+                                      {s.cash && s.cash.currency !== "USD" && (
+                                        <> · <Private scope="history">{formatLocal(s.cash.amount, getCurrency(s.cash.currency)?.symbol, 2)}</Private> cash</>
+                                      )}
                                     </span>
                                   </span>
+                                  {s.cash && (
+                                    <button type="button" onClick={() => setLogging(s)} className="min-h-10 shrink-0 cursor-pointer rounded-full border border-line-strong px-3 text-xs font-bold text-accent">
+                                      Edit
+                                    </button>
+                                  )}
                                   {s.canSort && data.available && (
                                     <button type="button" onClick={() => setSorting(s)} className="min-h-10 shrink-0 cursor-pointer rounded-full border border-line-strong px-3 text-xs font-bold text-accent">
                                       {s.category === "none" ? "Add category" : categoryLabel(s.category)}
@@ -311,6 +341,16 @@ export default function TrackingPage() {
         )}
       </div>
 
+      {logging && (
+        <CashSheet
+          entry={logging === "new" ? null : logging}
+          onClose={() => setLogging(null)}
+          onSaved={() => {
+            setLogging(null);
+            load();
+          }}
+        />
+      )}
       {budgeting && (
         <BudgetSheet
           action={budgeting}

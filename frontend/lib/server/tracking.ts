@@ -3,6 +3,7 @@ import { categoryLabel } from "@/lib/categories";
 import { counts, loadStatement, summarize, type Range } from "@/lib/server/statement";
 import { categoriesOf } from "@/lib/server/categories";
 import { budgetsFor } from "@/lib/server/budgets";
+import { cashSpending } from "@/lib/server/cash";
 import type { StatementRow } from "@/lib/statement-types";
 import type { Group, Month, SpendingItem } from "@/lib/tracking-types";
 import { dailyTotals, localDate, monthsEnding } from "@/lib/insights";
@@ -49,7 +50,8 @@ export function groupSpending(spending: SpendingItem[], paidFrom: PaidFrom) {
   for (const s of spending) {
     add(categories, s.category, micro(s.amount));
     // An account may hold less than the payment; the rest came out of Main.
-    const taken = Math.min(micro(paidFrom.get(s.ref)?.amount ?? 0), micro(s.amount));
+    // Cash never touched the wallet, so no account paid it.
+    const taken = s.cash ? micro(s.amount) : Math.min(micro(paidFrom.get(s.ref)?.amount ?? 0), micro(s.amount));
     add(accounts, s.account, taken);
     add(accounts, "Main", micro(s.amount) - taken);
   }
@@ -83,25 +85,33 @@ export async function monthOf(userId: string, range: Range, month?: string | nul
   const asked = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : null;
   const months = asked ? monthsEnding(asked, 6) : [];
   const since = asked ? new Date(Date.parse(`${months[0]}-01T00:00:00Z`) + offset * 60_000).toISOString() : range.from;
-  const [{ rows: all }, categories, { paidFrom, accounts }] = await Promise.all([
+  const [{ rows: all }, categories, { paidFrom, accounts }, cash] = await Promise.all([
     loadStatement(userId, { from: since, to: range.to }),
     categoriesOf(userId),
     accountSpends(userId),
+    cashSpending(userId, { from: since, to: range.to }),
   ]);
-  const rows = all.filter((r) => !range.from || Date.parse(r.at) >= Date.parse(range.from));
-  const spending = spendingOf(rows, categories ?? new Map(), paidFrom);
-  const { moneyIn, moneyOut } = summarize(rows);
+  const inMonth = (at: string) => !range.from || Date.parse(at) >= Date.parse(range.from);
+  const rows = all.filter((r) => inMonth(r.at));
+  const cashNow = (cash ?? []).filter((c) => inMonth(c.at));
+  const spending = [...spendingOf(rows, categories ?? new Map(), paidFrom), ...cashNow].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const total = (items: { amount: number }[]) => usdc(items.reduce((sum, s) => sum + micro(s.amount), 0));
+  const { moneyIn, moneyOut: walletOut } = summarize(rows);
+  const moneyOut = usdc(micro(walletOut) + micro(total(cashNow)));
   const groups = groupSpending(spending, paidFrom);
   const budgets = asked ? await budgetsFor(userId, asked, new Map(groups.byCategory.map((g) => [g.id, g.amount]))) : [];
   const trend = months.map((m) => {
     const totals = summarize(all.filter((r) => localDate(r.at, offset).startsWith(m)));
-    return { month: m, in: totals.moneyIn, out: totals.moneyOut };
+    const inCash = total((cash ?? []).filter((c) => localDate(c.at, offset).startsWith(m)));
+    return { month: m, in: totals.moneyIn, out: usdc(micro(totals.moneyOut) + micro(inCash)) };
   });
-  const everything = asked ? spendingOf(all, new Map(), paidFrom) : [];
+  const everything = asked ? [...spendingOf(all, new Map(), paidFrom), ...(cash ?? [])] : [];
   return {
     available: categories !== null,
     moneyIn,
     moneyOut,
+    cash: total(cashNow),
+    cashAvailable: cash !== null,
     spending,
     budgets,
     accounts,

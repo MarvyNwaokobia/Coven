@@ -36,7 +36,8 @@ export default function MonthCard({ userId }: { userId?: string }) {
 
   return (
     <div className="relative">
-    <Link href="/tracking" className="block rounded-3xl bg-surface p-4 shadow-e1 transition-[scale] duration-150 active:scale-[0.99]">
+    <div className="rounded-3xl bg-surface shadow-e1">
+    <Link href="/tracking" className="block p-4 transition-[scale] duration-150 active:scale-[0.99]">
       <span className="block pr-12">
         <span className="block">
           <span className="flex items-center gap-1 text-xs text-ink-mute">
@@ -71,6 +72,12 @@ export default function MonthCard({ userId }: { userId?: string }) {
         </span>
       )}
     </Link>
+    {data?.cashAvailable && (
+      <Link href="/tracking?log=1" className="flex min-h-11 items-center justify-center border-t border-line text-sm font-bold text-accent">
+        + Log cash spent
+      </Link>
+    )}
+    </div>
     <EyeToggle scope="history" className="absolute right-2 top-2 text-ink" />
     </div>
   );

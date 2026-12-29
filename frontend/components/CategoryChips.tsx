@@ -3,9 +3,10 @@
 import { CATEGORIES } from "@/lib/categories";
 
 /** Pick what a payment was for. Tapping the chosen one again clears it. */
-export default function CategoryChips({ value, onChange }: { value: string | null; onChange: (category: string | null) => void }) {
+export default function CategoryChips({ value, onChange, row = false }: { value: string | null; onChange: (category: string | null) => void; row?: boolean }) {
   return (
-    <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
+    // In a row they swipe sideways, to leave room where the keyboard is up.
+    <div role="group" aria-label="Category" className={row ? "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] [&>*]:shrink-0" : "flex flex-wrap gap-2"}>
       {CATEGORIES.map((c) => (
         <button
           key={c.id}

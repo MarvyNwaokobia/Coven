@@ -280,7 +280,7 @@ export default function ProfileSettingsPage() {
             <Group title="Work and income" note="Only you can see these.">
               <Choices label="Where your money comes from (optional)" choices={INCOME_SOURCES} value={form.incomeSource} onChange={(v) => set("incomeSource", v)} />
               <Input label="Job (optional)" value={form.jobTitle} maxLength={80} placeholder="e.g. Designer" onChange={(e) => set("jobTitle", e.target.value)} />
-              <Input label="Employer or business (optional)" value={form.employer} maxLength={80} onChange={(e) => set("employer", e.target.value)} />
+              <Input label="Employer or business (optional)" autoCapitalize="words" value={form.employer} maxLength={80} onChange={(e) => set("employer", e.target.value)} />
               <Input label="Salary each time it is paid, in USDC (optional)" inputMode="decimal" value={salary} placeholder="e.g. 500" onChange={(e) => { setSalary(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
               <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
                 <input type="checkbox" checked={form.salaryOnly} onChange={(e) => set("salaryOnly", e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--color-accent)]" />

@@ -4,6 +4,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { OPEN_AMOUNT_PAD, pressKey, typeKey } from "@/lib/amountKeys";
 import { useTouch } from "@/lib/useTouch";
+import { correction, loadWords, suggestions, wordBefore, Words } from "@/lib/autocorrect";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
 const LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
@@ -37,6 +38,55 @@ function wantsCapital(field: HTMLInputElement) {
   return field.value === "" || (mode === "words" ? /\s$/ : /[.!?]\s$/).test(field.value);
 }
 
+/** Sentences are corrected; names, usernames and searches are left exactly as typed. */
+function corrects(field: HTMLInputElement) {
+  const mode = field.getAttribute("autocapitalize");
+  return field.dataset.pad === "text" && field.getAttribute("autocorrect") !== "off" && !["none", "off", "words"].includes(mode ?? "");
+}
+
+let words: Words | undefined;
+/** Words the writer took back after a correction, or picked as typed. */
+const kept = new Set<string>();
+/** The last correction, so one Delete can take it back. */
+let undo: { field: HTMLInputElement; value: string; before: string; caret: number; word: string } | undefined;
+
+/** The three choices above the keys. The height stays the same whether or not there are any. */
+function Suggestions({ field }: { field: HTMLInputElement }) {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const changed = () => redraw((n) => n + 1);
+    loadWords().then((loaded) => {
+      words = loaded;
+      changed();
+    }, () => {});
+    field.addEventListener("input", changed);
+    document.addEventListener("selectionchange", changed);
+    return () => {
+      field.removeEventListener("input", changed);
+      document.removeEventListener("selectionchange", changed);
+    };
+  }, [field]);
+
+  const caret = field.selectionStart ?? field.value.length;
+  const offered = words ? suggestions(field.value, caret, words) : [];
+  const pick = (choice: string) => {
+    const typed = wordBefore(field.value, caret);
+    if (choice === typed) kept.add(typed.toLowerCase());
+    const next = field.value.slice(0, caret - typed.length) + choice + " " + field.value.slice(caret);
+    write(field, next, caret - typed.length + choice.length + 1);
+    undo = undefined;
+  };
+  return (
+    <div role="group" aria-label="Suggestions" className="-mt-1.5 mb-1.5 flex h-10 items-stretch divide-x divide-line">
+      {offered.map((choice, i) => (
+        <button key={choice} type="button" onClick={() => pick(choice)} className="min-w-0 flex-1 cursor-pointer truncate px-2 text-lg text-ink active:bg-surface-2">
+          {i === 0 && offered.length > 1 ? `“${choice}”` : choice}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Coven's letters. Shift capitalises one letter; tapped twice it stays on. */
 function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (key: string) => void; onEnter: () => void }) {
   const search = field.dataset.pad === "search";
@@ -55,6 +105,7 @@ function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (k
   };
   return (
     <div className="touch-manipulation select-none space-y-2.5">
+      {corrects(field) && <Suggestions field={field} />}
       {rows.map((row, i) => (
         <div key={i} className="flex justify-center gap-1.5">
           {i === 2 && !symbols && (
@@ -203,17 +254,41 @@ export function AmountPad({ value, onChange, children }: { value: string; onChan
 }
 
 /** Writes into an input the way typing would, so React hears about it. */
+function write(field: HTMLInputElement, value: string, caret: number) {
+  if (value === field.value || (field.maxLength > 0 && value.length > field.maxLength)) return false;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+  field.setSelectionRange?.(caret, caret);
+  requestAnimationFrame(() => field.setSelectionRange?.(caret, caret));
+  return true;
+}
+
+/** Puts right the word before the cursor, as it is finished. */
+function correct(field: HTMLInputElement) {
+  const caret = field.selectionStart ?? field.value.length;
+  const better = words && corrects(field) ? correction(field.value, caret, words, kept) : null;
+  if (!better) return;
+  const typed = wordBefore(field.value, caret);
+  const before = field.value;
+  const value = before.slice(0, caret - typed.length) + better + before.slice(caret);
+  if (write(field, value, caret - typed.length + better.length)) undo = { field, value, before, caret, word: typed.toLowerCase() };
+}
+
 function press(field: HTMLInputElement, key: string) {
   if (field.disabled || field.readOnly) return;
+  if (" .,!?".includes(key)) correct(field);
+  // Delete straight after a correction takes it back, and that word is then left alone.
+  if (key === "back" && undo?.field === field && field.value.replace(/[ .,!?]$/, "") === undo.value) {
+    kept.add(undo.word);
+    write(field, undo.before, undo.caret);
+    undo = undefined;
+    return;
+  }
   const length = field.value.length;
   // Account and phone numbers are digits kept as typed: a leading zero matters.
   const apply = field.dataset.pad === "search" || field.dataset.pad === "text" || field.dataset.pad === "digits" ? typeKey : pressKey;
   const next = apply(field.value, key, field.selectionStart ?? length, field.selectionEnd ?? length);
-  if (next.value === field.value) return;
-  if (field.maxLength > 0 && next.value.length > field.maxLength) return;
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, next.value);
-  field.dispatchEvent(new Event("input", { bubbles: true }));
-  requestAnimationFrame(() => field.setSelectionRange?.(next.caret, next.caret));
+  write(field, next.value, next.caret);
 }
 
 /**
@@ -270,7 +345,12 @@ export default function NumberPad() {
     root.style.setProperty("--keyboard-top", "0px");
     // Room to scroll the field and the button under it clear of the pad.
     document.body.style.paddingBottom = `${height}px`;
-    const frame = requestAnimationFrame(() => field.scrollIntoView({ block: "center", behavior: "smooth" }));
+    const frame = requestAnimationFrame(() => {
+      if (field.closest('[role="dialog"]')) return field.scrollIntoView({ block: "center", behavior: "smooth" });
+      // Far enough that a button under the field clears the keys too.
+      const over = field.getBoundingClientRect().bottom + 80 - (window.innerHeight - height);
+      if (over > 0) window.scrollBy({ top: over, behavior: "smooth" });
+    });
     // A field that is removed, by a closing pop-up or a new page, does not always say it lost focus.
     const gone = new MutationObserver(() => !field.isConnected && setField(null));
     gone.observe(document.body, { childList: true, subtree: true });
@@ -287,6 +367,7 @@ export default function NumberPad() {
   const letters = search || shown.dataset.pad === "text";
   // What the phone's Search key would do: act on the first result, then put the keyboard away.
   const submit = () => {
+    correct(shown);
     if (search) shown.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     shown.blur();
   };

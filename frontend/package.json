@@ -20,7 +20,8 @@
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "viem": "^2.55.4",
-    "web-push": "^4.0.0"
+    "web-push": "^4.0.0",
+    "wordlist-english": "1.2.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

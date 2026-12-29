@@ -120,6 +120,7 @@ export default function CashoutSettingsPage() {
                 />
                 <Input
                   label="Account name"
+                  autoCapitalize="words"
                   placeholder="As it appears on your bank statement"
                   value={bankForm.accountName}
                   onChange={(e) => setBankForm((f) => ({ ...f, accountName: e.target.value }))}

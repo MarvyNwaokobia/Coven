@@ -13,7 +13,7 @@ importers:
         version: 0.1.3(viem@2.55.4(typescript@5.9.3))
       '@circle-fin/user-controlled-wallets':
         specifier: ^10.8.0
-        version: 10.8.0
+        version: 10.8.0(debug@4.4.3)
       '@circle-fin/w3s-pw-web-sdk':
         specifier: ^1.1.11
         version: 1.1.11
@@ -44,6 +44,9 @@ importers:
       web-push:
         specifier: ^4.0.0
         version: 4.0.0
+      wordlist-english:
+        specifier: 1.2.1
+        version: 1.2.1
     devDependencies:
       '@tailwindcss/postcss':
         specifier: ^4
@@ -1317,6 +1320,9 @@ packages:
   which-module@2.0.1:
     resolution: {integrity: sha512-iBdZ57RDvnOR9AGBhML2vFZf7h8vmBjhoaZqODJBFWHVtKkDmKuHai3cx5PgVMrX5YDNp27AofYbAwctSS+vhQ==}
 
+  wordlist-english@1.2.1:
+    resolution: {integrity: sha512-vaiQQiu95UeON0WZFtiTrWfZmIiUd2rhrhMCBeEzwq3oTVzHCX8naGCqv/smSspE9kH2sN+E8lZyV0JZjqSzGw==}
+
   wrap-ansi@6.2.0:
     resolution: {integrity: sha512-r6lPcBGxZXlIcymEu7InxDMhdW0KDxpLgoFLcguasxCaJ/SOIZwINatK9KY/tf+ZrlywOKU0UDj3ATXUBfxJXA==}
     engines: {node: '>=8'}
@@ -1371,9 +1377,9 @@ snapshots:
       eventemitter3: 5.0.4
       viem: 2.55.4(typescript@5.9.3)
 
-  '@circle-fin/user-controlled-wallets@10.8.0':
+  '@circle-fin/user-controlled-wallets@10.8.0(debug@4.4.3)':
     dependencies:
-      axios: 1.18.1
+      axios: 1.18.1(debug@4.4.3)
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -2073,9 +2079,9 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios@1.18.1:
+  axios@1.18.1(debug@4.4.3):
     dependencies:
-      follow-redirects: 1.16.0
+      follow-redirects: 1.16.0(debug@4.4.3)
       form-data: 4.0.6
       https-proxy-agent: 5.0.1
       proxy-from-env: 2.1.0
@@ -2231,7 +2237,9 @@ snapshots:
     transitivePeerDependencies:
       - '@react-native-async-storage/async-storage'
 
-  follow-redirects@1.16.0: {}
+  follow-redirects@1.16.0(debug@4.4.3):
+    optionalDependencies:
+      debug: 4.4.3
 
   form-data@4.0.6:
     dependencies:
@@ -2641,6 +2649,8 @@ snapshots:
   websocket-extensions@0.1.4: {}
 
   which-module@2.0.1: {}
+
+  wordlist-english@1.2.1: {}
 
   wrap-ansi@6.2.0:
     dependencies:

@@ -31,6 +31,7 @@ export interface Schedule {
   fromId: string | null;
   /** Null runs until stopped. */
   times: number | null;
+  paused?: boolean;
 }
 
 export interface Account {
@@ -72,6 +73,7 @@ export const ENTRY_LABELS: Record<EntryType, string> = {
 };
 
 export function ruleLabel(account: Pick<Account, "autoType" | "autoValue" | "schedule">, hidden = false): string {
+  if (account.schedule?.paused) return "Auto-add is paused";
   if (account.schedule) {
     const each = SCHEDULE_EVERY.find((e) => e.id === account.schedule!.every)?.each ?? "regularly";
     return hidden ? `Gets a set amount ${each}` : `Gets $${account.schedule.amount.toFixed(2)} ${each}`;

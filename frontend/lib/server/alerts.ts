@@ -9,7 +9,7 @@ import { listPositions, savingsVaultAddress } from "@/lib/server/savings";
 import type { SavingsPosition } from "@/lib/savings";
 import type { ActivityType } from "@/lib/types";
 
-interface Alert {
+export interface Alert {
   /** Names this one event, so it is not repeated. */
   key: string;
   userId: string;
@@ -19,7 +19,7 @@ interface Alert {
 }
 
 /** Sends the alerts not sent before. Returns how many. */
-async function send(alerts: Alert[]): Promise<number> {
+export async function sendOnce(alerts: Alert[]): Promise<number> {
   const admin = getSupabaseAdmin();
   let sent = 0;
   for (const a of alerts) {
@@ -52,7 +52,7 @@ export async function savingsAlerts(userId: string, wallet: string): Promise<num
   if (!vault) return 0;
   const { data } = await getSupabaseAdmin().from("savings_positions").select("position_id, name").eq("user_id", userId).eq("vault", vault);
   const names = new Map((data ?? []).map((p) => [Number(p.position_id), p.name as string]));
-  return send(savingsNews(userId, vault, await listPositions(wallet, names)));
+  return sendOnce(savingsNews(userId, vault, await listPositions(wallet, names)));
 }
 
 /** Scheduled money due on or before `today` (YYYY-MM-DD). */
@@ -60,7 +60,7 @@ async function dueAlerts(today: string): Promise<number> {
   const { data, error } = await getSupabaseAdmin().from("scheduled_payments").select("id, user_id, name, amount_usdc, next_date").lte("next_date", today);
   if (missingTable(error)) return 0;
   if (error) throw new Error(error.message);
-  return send(
+  return sendOnce(
     (data ?? []).map((r) => ({
       key: `due:${r.id}:${r.next_date}`,
       userId: r.user_id,

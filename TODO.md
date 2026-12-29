@@ -1,7 +1,7 @@
 # Coven to-do
 
 ## Next
-- [ ] Low balance for auto-add and auto-save (proposed, waiting for a decision): say how many turns the balance covers; warn a day before; on a short day wait and retry instead of skipping, with Add money, Change amount, Skip this one and Pause; pause after 3 misses in a row, never delete
+- [ ] Run `frontend/supabase/migrations/029_plan_waiting.sql` on testnet, before testing or pushing
 - [ ] Push auto-add, auto-save and the Savings changes (on this computer only)
 
 ## Features
@@ -22,6 +22,7 @@
 - [ ] Delete account, with a spare account
 - [ ] Lock money with one PIN
 - [ ] Auto-add every 3 minutes on localhost
+- [ ] A plan bigger than the balance: it waits, pauses after 3 misses, and resumes
 - [ ] Auto-save into a goal every 3 minutes on localhost, with a PIN
 - [ ] Pay a request from Who owes what, with a PIN
 - [ ] Nearby with two phones side by side
@@ -30,7 +31,7 @@
 - [ ] Pull to refresh on a phone
 
 ## Mainnet and launch
-- [ ] Bring the mainnet database back, then run migrations 008 to 028 (016 first: it protects email addresses)
+- [ ] Bring the mainnet database back, then run migrations 008 to 029 (016 first: it protects email addresses)
 - [ ] Add `ADMIN_EMAILS` to the mainnet project in Vercel
 - [ ] Outside audit before locks and goals go on mainnet
 - [ ] Before cash out opens: stop a cash out and the same cash being logged counting twice
@@ -38,6 +39,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
+- [x] Low balance: plans wait, warn a day before, pause after 3 misses, and can be skipped, changed or paused on one screen
 - [x] Auto-add into any account on a schedule, from a chosen account (migration 028 run on testnet)
 - [x] Own lock length, and ready-made or own number of turns
 - [x] Payments over the balance are refused before the PIN

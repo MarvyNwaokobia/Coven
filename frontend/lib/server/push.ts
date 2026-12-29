@@ -19,6 +19,8 @@ export const PUSH_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "auto_saved",
   "auto_save_skipped",
   "auto_save_ended",
+  "auto_short_soon",
+  "auto_paused",
   "offramp_completed",
   "offramp_failed",
 ]);

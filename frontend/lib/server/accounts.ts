@@ -6,6 +6,8 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { fillThreshold, loadDetails } from "@/lib/server/profile";
 import { getCircleUserToken, getUSDCBalance } from "@/lib/circle/wallets";
 import { recordActivity } from "@/lib/server/activity";
+import { sendOnce } from "@/lib/server/alerts";
+import { MISSES_BEFORE_PAUSE, type Forecastable, type PlanView } from "@/lib/plans";
 import { isSavingsAccount, MAX_ACCOUNTS, SCHEDULE_EVERY, scheduleChoices, type Schedule, type ScheduleEvery, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
 
 export class AccountError extends Error {}
@@ -118,6 +120,9 @@ interface ScheduleRow {
   every: ScheduleEvery;
   next_at: string;
   times_left: number | null;
+  misses?: number;
+  paused?: boolean;
+  short?: boolean;
 }
 
 async function schedulesOf(userId: string): Promise<ScheduleRow[]> {
@@ -127,46 +132,84 @@ async function schedulesOf(userId: string): Promise<ScheduleRow[]> {
   return (data ?? []) as ScheduleRow[];
 }
 
+const stepOf = (s: { every: ScheduleEvery }) => SCHEDULE_EVERY.find((e) => e.id === s.every)!.seconds * 1000;
+
+/** The first turn after now, counting on from `from`. */
+function after(from: number, step: number): number {
+  let next = from;
+  while (next <= Date.now()) next += step;
+  return next;
+}
+
+/** What each pool holds: every account, and Main. */
+async function poolsOf(user: { id: string; circle_wallet_id?: string | null }, rows: { accounts: AccountRow[]; entries: EntryRow[] }) {
+  const pools: Record<string, number> = {};
+  let assigned = 0;
+  for (const a of rows.accounts) {
+    const balance = balanceOf(rows.entries, a.id);
+    assigned += balance;
+    pools[a.id] = usdc(balance);
+  }
+  pools.main = usdc(Math.max(0, (await walletMicro(user)) - assigned));
+  return pools;
+}
+
+/** Changes a schedule only if nothing else has moved it on. False when something had. */
+async function claim(s: ScheduleRow, change: Partial<ScheduleRow>): Promise<boolean> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("account_schedules")
+    .update(change)
+    .eq("account_id", s.account_id)
+    .eq("next_at", s.next_at)
+    .select("account_id");
+  if (error) throw new Error(error.message);
+  return Boolean(data?.length);
+}
+
 /**
  * Makes the scheduled moves that are due: one turn each, however long it has been. A turn whose source
- * is short is skipped and said once. Claiming the turn first means two requests cannot both make it.
+ * is short is waited on until the next one is due, then counts as missed; after three in a row the
+ * schedule pauses. Claiming the turn first means two requests cannot both make it.
  */
 export async function applySchedules(user: { id: string; circle_wallet_id?: string | null }): Promise<number> {
-  const due = (await schedulesOf(user.id)).filter((s) => Date.parse(s.next_at) <= Date.now());
+  const due = (await schedulesOf(user.id)).filter((s) => !s.paused && Date.parse(s.next_at) <= Date.now());
   const admin = getSupabaseAdmin();
   let moved = 0;
-  for (const s of due) {
-    const step = SCHEDULE_EVERY.find((e) => e.id === s.every)!.seconds * 1000;
-    let next = Date.parse(s.next_at);
-    while (next <= Date.now()) next += step;
-    const { data: claimed, error: claim } = await admin
-      .from("account_schedules")
-      .update({ next_at: new Date(next).toISOString() })
-      .eq("account_id", s.account_id)
-      .eq("next_at", s.next_at)
-      .select("account_id");
-    if (claim) throw new Error(claim.message);
-    if (!claimed?.length) continue;
-
+  for (let s of due) {
+    const step = stepOf(s);
     const rows = await loadRows(user.id);
     if (!rows) return moved;
     const account = rows.accounts.find((a) => a.id === s.account_id);
     if (!account) continue;
-    const amount = micro(s.amount_usdc);
-    let free: number;
-    try {
-      free = s.from_account_id
-        ? balanceOf(rows.entries, s.from_account_id)
-        : (await walletMicro(user)) - rows.accounts.reduce((sum, a) => sum + balanceOf(rows.entries, a.id), 0);
-    } catch (e) {
-      // The wallet could not be read, so the turn is still due.
-      await admin.from("account_schedules").update({ next_at: s.next_at }).eq("account_id", s.account_id);
-      throw e;
+
+    // The turn waited on has run out: it is missed, and the one now due takes its place.
+    if (s.short && Date.now() >= Date.parse(s.next_at) + step) {
+      const misses = (s.misses ?? 0) + 1;
+      let slot = Date.parse(s.next_at);
+      while (slot + step <= Date.now()) slot += step;
+      const paused = misses >= MISSES_BEFORE_PAUSE;
+      const change = { next_at: new Date(slot).toISOString(), short: false, misses, paused };
+      if (!(await claim(s, change))) continue;
+      if (paused) {
+        await recordActivity([{ user_id: user.id, type: "auto_paused", amount_usdc: null, note: account.name }]);
+        continue;
+      }
+      s = { ...s, ...change };
     }
+
+    const amount = micro(s.amount_usdc);
+    const free = micro((await poolsOf(user, rows))[s.from_account_id ?? "main"] ?? 0);
     if (amount > free) {
-      await recordActivity([{ user_id: user.id, type: "auto_save_skipped", amount_usdc: usdc(amount), note: account.name }]);
+      // Said once for each turn, however often it is looked at.
+      await sendOnce([
+        { key: `short:add:${s.account_id}:${s.next_at}`, userId: user.id, type: "auto_save_skipped", name: account.name, amount: usdc(amount) },
+      ]);
+      if (!s.short) await claim(s, { short: true });
       continue;
     }
+
+    const next = new Date(after(Date.parse(s.next_at), step)).toISOString();
+    if (!(await claim(s, { next_at: next, short: false, misses: 0 }))) continue;
     const entry = (account_id: string, value: number) => ({
       user_id: user.id,
       account_id,
@@ -187,6 +230,55 @@ export async function applySchedules(user: { id: string; circle_wallet_id?: stri
     }
   }
   return moved;
+}
+
+/** The pools, and every account schedule as the forecast reads it. */
+export async function schedulePlans(user: { id: string; circle_wallet_id?: string | null }) {
+  const rows = await loadRows(user.id);
+  if (!rows) return { pools: { main: usdc(await walletMicro(user)) }, plans: [] as Omit<PlanView, "covered">[] };
+  const nameOf = (id: string | null) => (id ? (rows.accounts.find((a) => a.id === id)?.name ?? "an account") : "Main");
+  const plans = (await schedulesOf(user.id))
+    .filter((s) => rows.accounts.some((a) => a.id === s.account_id))
+    .map((s): Omit<PlanView, "covered"> => ({
+      key: `add:${s.account_id}`,
+      kind: "add",
+      id: s.account_id,
+      name: nameOf(s.account_id),
+      from: s.from_account_id ?? "main",
+      fromName: nameOf(s.from_account_id),
+      to: s.account_id,
+      amount: Number(s.amount_usdc),
+      next: Date.parse(s.next_at),
+      step: stepOf(s),
+      times: s.times_left,
+      paused: s.paused === true,
+      waiting: s.short === true,
+    }));
+  return { pools: await poolsOf(user, rows), plans };
+}
+
+/** Skip this turn, pause, resume, or change the amount. Nothing moves here. */
+export async function changeSchedule(userId: string, accountId: string, action: string, amountUsdc?: unknown): Promise<void> {
+  const s = (await schedulesOf(userId)).find((x) => x.account_id === accountId);
+  if (!s) throw new AccountError("That schedule is not there any more");
+  const clear = { misses: 0, short: false };
+  let change: Partial<ScheduleRow>;
+  if (action === "pause") change = { paused: true, short: false };
+  else if (action === "resume") change = { ...clear, paused: false, next_at: now() };
+  else if (action === "skip") {
+    // A turn being waited on gives way to the next one; otherwise the coming one is passed over.
+    const next = Date.parse(s.next_at);
+    change = { ...clear, next_at: new Date(next <= Date.now() ? after(next, stepOf(s)) : next + stepOf(s)).toISOString() };
+  } else if (action === "amount") {
+    const amount = micro(Number(amountUsdc));
+    if (!Number.isFinite(amount) || amount <= 0) throw new AccountError("Enter an amount above zero");
+    change = { ...clear, amount_usdc: usdc(amount) };
+  } else if (action === "stop") {
+    await setSchedule(userId, accountId, null);
+    return;
+  } else throw new AccountError("Unknown change");
+  const { error } = await getSupabaseAdmin().from("account_schedules").update(change).eq("account_id", accountId).eq("user_id", userId);
+  if (error) throw new AccountError(error.message);
 }
 
 /** The daily run: makes due moves for people who have not opened the app. */
@@ -289,7 +381,7 @@ function recentEntries(entries: EntryRow[], balance: number) {
 }
 
 const scheduleOf = (s: ScheduleRow | undefined): Schedule | null =>
-  s ? { amount: Number(s.amount_usdc), every: s.every, fromId: s.from_account_id, times: s.times_left } : null;
+  s ? { amount: Number(s.amount_usdc), every: s.every, fromId: s.from_account_id, times: s.times_left, paused: s.paused === true } : null;
 
 export async function summarizeAccounts(user: { id: string; circle_wallet_id?: string | null }): Promise<AccountsSummary> {
   await applyAutoFunding(user.id);

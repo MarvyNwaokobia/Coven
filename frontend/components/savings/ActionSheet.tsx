@@ -1,5 +1,6 @@
 "use client";
 
+import Coverage from "@/components/Coverage";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { FormEvent, useState } from "react";
 import { Alert, Button, Input } from "@/components/ui";
@@ -277,8 +278,11 @@ export default function ActionSheet({
                 ) : (
                   <>The first one moves as soon as you turn it on.</>
                 )}{" "}
-                If Main is short, that turn is skipped. You can stop any time.
+                If Main is short, it waits and tells you. You can stop any time.
               </p>
+              {!badTimes && (
+                <Coverage draft={{ key: `save:${position!.id}`, from: "main", to: null, amount: Number(amount), step: rhythm.seconds * 1000, times }} />
+              )}
             </>
           )}
 

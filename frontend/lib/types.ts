@@ -192,7 +192,9 @@ export type ActivityType =
   | "money_due"
   | "auto_saved"
   | "auto_save_skipped"
-  | "auto_save_ended";
+  | "auto_save_ended"
+  | "auto_short_soon"
+  | "auto_paused";
 
 export interface ActivityItem {
   id: string;

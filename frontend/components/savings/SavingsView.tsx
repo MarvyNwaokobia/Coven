@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useDisplayMoney } from "@/lib/useDisplayMoney";
 import CurrencySwitch from "@/components/CurrencySwitch";
 import Loader from "@/components/Loader";
@@ -99,7 +100,8 @@ function PlanCard({ p, busy, open, auto }: { p: SavingsPosition; busy: boolean; 
             <span className="block font-bold text-ink">
               Auto-save {hidden ? "" : money.format(p.autoSave.amount)} {p.autoSave.every}
             </span>
-            {p.autoSave.turnsLeft} more to go
+            {p.autoSave.paused ? "Paused · " : ""}{p.autoSave.turnsLeft} more to go ·{" "}
+            <Link href="/plans" className="font-bold text-accent">Manage</Link>
           </p>
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => open({ type: "stop-auto", position: p })}>
             Stop

@@ -6,13 +6,14 @@ import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import Private, { EyeToggle } from "@/components/Private";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import Coverage from "@/components/Coverage";
 import Sheet, { Chip } from "@/components/Sheet";
 import AccountPicker from "@/components/accounts/AccountPicker";
 import AccountOptions from "@/components/accounts/AccountOptions";
 import { Alert, Button, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { formatUSDC } from "@/lib/format";
-import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, isSavingsAccount, ruleLabel, scheduleChoices, type Account, type AccountsSummary, type AutoType, type Schedule, type ScheduleEvery } from "@/lib/accounts";
+import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, isSavingsAccount, ruleLabel, scheduleChoices, SCHEDULE_EVERY, type Account, type AccountsSummary, type AutoType, type Schedule, type ScheduleEvery } from "@/lib/accounts";
 
 const amountOnly = (v: string) => v.replace(/[^0-9.]/g, "");
 
@@ -83,7 +84,10 @@ function RuleFields({
   filling,
   onChange,
   sources,
+  accountId,
 }: {
+  /** The account being filled; "" while it is being made. */
+  accountId: string;
   filling: Filling;
   onChange: (next: Filling) => void;
   /** Where a scheduled move can come from, Main first. */
@@ -154,7 +158,17 @@ function RuleFields({
               />
             )}
           </div>
-          <p className="text-xs text-ink-mute">The first one moves as soon as you save. A turn is skipped if there is not enough.</p>
+          <Coverage
+            draft={{
+              key: `add:${accountId}`,
+              from: filling.fromId || "main",
+              to: accountId || null,
+              amount: Number(filling.amount),
+              step: SCHEDULE_EVERY.find((e) => e.id === filling.every)!.seconds * 1000,
+              times: filling.times ? Number(filling.times) : null,
+            }}
+          />
+          <p className="text-xs text-ink-mute">The first one moves as soon as you save. If there is not enough, it waits and tells you.</p>
         </div>
       )}
       {mode === "none" && <p className="text-xs text-ink-mute">You add money yourself, whenever you like.</p>}
@@ -222,6 +236,7 @@ export function NewAccountSheet({
           )}
         </fieldset>
         <RuleFields
+          accountId=""
           filling={filling}
           onChange={setFilling}
           sources={[{ id: "", name: "Main", balance: Math.max(0, summary.unassigned) }, ...summary.accounts]}
@@ -301,6 +316,12 @@ export function AccountSheet({
 
         {view === "home" && (
           <>
+            {account.schedule && (
+              <Link href="/plans" className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-surface-2 px-3.5 py-2 text-xs text-ink-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                <span className="font-bold text-ink">{account.schedule.paused ? "Auto-add is paused" : "How far your balance goes"}</span>
+                <span className="font-bold text-accent">Manage</span>
+              </Link>
+            )}
             <div className="grid grid-cols-2 gap-2">
               <Button type="button" onClick={() => go("add")}>Add money</Button>
               <Button type="button" variant="secondary" disabled={account.balance <= 0} onClick={() => go("take")}>Move out</Button>
@@ -401,6 +422,7 @@ export function AccountSheet({
 
         {view === "rule" && (
           <RuleFields
+            accountId={account.id}
             filling={filling}
             onChange={setFilling}
             sources={[{ id: "", name: "Main", balance: Math.max(0, summary.unassigned) }, ...others]}

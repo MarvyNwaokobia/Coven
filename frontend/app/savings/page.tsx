@@ -39,7 +39,11 @@ function doneMessage(action: SavingsAction, panel: Panel, to: string): string {
 
 function Savings() {
   const { user } = useAuth();
-  const wanted = useSearchParams().get("new");
+  const params = useSearchParams();
+  const wanted = params.get("new");
+  // From the plans page: change or stop one plan's auto-save, both of which need a PIN here.
+  const changing = params.get("change");
+  const stopping = params.get("stop");
   const [data, setData] = useCached<{ available: boolean; positions: SavingsPosition[]; autoSaveOn?: boolean } | null>("savings", null);
   const [wallet, setWallet] = useCached<number | null>("wallet", null);
   const [accounts, setAccounts] = useCached<AccountsSummary | null>("accounts", null);
@@ -106,6 +110,14 @@ function Savings() {
     // Once per visit: later refreshes must not reopen the form.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, fresh]);
+
+  useEffect(() => {
+    if (!fresh || !data) return;
+    const position = data.positions.find((p) => String(p.id) === (changing ?? stopping));
+    if (position) setPanel({ type: changing ? "auto" : "stop-auto", position });
+    // Once per visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changing, stopping, fresh]);
 
   // Refresh when a lock reaches its date, so its buttons change without a reload.
   useEffect(() => {

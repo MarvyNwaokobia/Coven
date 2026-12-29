@@ -17,7 +17,7 @@ export interface SavingsPosition {
   /** When it was opened, if Coven recorded it. */
   openedAt?: string | null;
   /** The standing instruction to save into this plan, if there is one. */
-  autoSave?: { amount: number; every: string; turnsLeft: number } | null;
+  autoSave?: { amount: number; every: string; turnsLeft: number; paused?: boolean } | null;
 }
 
 /** How often auto-save can run, and how many times it can be set up for. */

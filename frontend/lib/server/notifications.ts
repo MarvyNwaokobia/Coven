@@ -113,8 +113,16 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
       body: `${amount ?? "Money"} went into “${a.note ?? "your plan"}”`,
     },
     auto_save_skipped: {
-      title: "Auto-save skipped",
-      body: `There wasn't ${amount ?? "enough"} to move into “${a.note ?? "your plan"}”. It will try again.`,
+      title: "Waiting for money",
+      body: `There isn't ${amount ?? "enough"} for “${a.note ?? "your plan"}” yet. Add money, change the amount, skip it or pause.`,
+    },
+    auto_short_soon: {
+      title: "Not enough for the next one",
+      body: `“${a.note ?? "Your plan"}” needs ${amount ?? "more money"}${amount ? " more" : ""} before its next turn`,
+    },
+    auto_paused: {
+      title: "Paused",
+      body: `“${a.note ?? "Your plan"}” missed 3 turns in a row, so it is paused. Resume, lower the amount or stop it.`,
     },
     auto_save_ended: {
       title: "Auto-save finished",
@@ -147,9 +155,12 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
     case "savings_unlocked":
     case "savings_goal_reached":
     case "auto_saved":
-    case "auto_save_skipped":
     case "auto_save_ended":
       return "/savings";
+    case "auto_save_skipped":
+    case "auto_short_soon":
+    case "auto_paused":
+      return "/plans";
     case "money_due":
       return "/scheduled";
     case "circle_invited":

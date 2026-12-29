@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { applyAllSchedules } from "@/lib/server/accounts";
 import { runAutoSaves } from "@/lib/server/auto-save";
 import { dailyAlerts } from "@/lib/server/alerts";
+import { warnEveryone } from "@/lib/server/plans";
 
 export const maxDuration = 60;
 
@@ -24,7 +25,12 @@ export async function GET(req: Request) {
       console.error("[auto-add-failed]", e);
       return null;
     });
-    return NextResponse.json({ autoAdds, ...(await dailyAlerts(new Date().toISOString().slice(0, 10))), autoSaves });
+    // After the moves, so the warning is about what is still to come.
+    const warnings = await warnEveryone().catch((e) => {
+      console.error("[warn-failed]", e);
+      return null;
+    });
+    return NextResponse.json({ warnings, autoAdds, ...(await dailyAlerts(new Date().toISOString().slice(0, 10))), autoSaves });
   } catch (e) {
     console.error("[alerts-failed]", e);
     return NextResponse.json({ error: "Could not send alerts" }, { status: 500 });

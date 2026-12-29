@@ -7,7 +7,8 @@ import { getArcProvider, getUsdcContract, fromUsdcUnits, toUsdcUnits } from "@/l
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { AccountError, assertCanFund } from "@/lib/server/accounts";
 import { recordActivity } from "@/lib/server/activity";
-import { savingsAlerts } from "@/lib/server/alerts";
+import { savingsAlerts, sendOnce } from "@/lib/server/alerts";
+import { MISSES_BEFORE_PAUSE, type PlanView } from "@/lib/plans";
 import { missingTable } from "@/lib/server/categories";
 import { chainNow, movementFromTx, readPosition, savingsVaultAddress, vaultContract } from "@/lib/server/savings";
 import { AUTO_SAVE_EVERY, autoSaveChoices, autoSaveRuleOf, timesAllowed } from "@/lib/savings";
@@ -23,6 +24,10 @@ interface Row {
   period_seconds: number;
   turns_left: number;
   updated_at: string;
+  misses?: number;
+  paused?: boolean;
+  short_turn?: number | string | null;
+  skip_turn?: number | string | null;
 }
 
 function keeper(): ethers.Wallet | null {
@@ -45,7 +50,7 @@ export async function autoSaveReady(): Promise<boolean> {
 async function rowsOf(vault: string, only?: { userId?: string; positionId?: number }): Promise<Row[]> {
   let query = getSupabaseAdmin()
     .from("auto_saves")
-    .select("user_id, position_id, amount_usdc, period_seconds, turns_left, updated_at")
+    .select("*")
     .eq("vault", vault);
   if (only?.userId) query = query.eq("user_id", only.userId);
   if (only?.positionId !== undefined) query = query.eq("position_id", only.positionId);
@@ -69,7 +74,10 @@ export async function rulesOf(userId: string, vault: string) {
   return new Map(
     rows
       .filter((r) => r.turns_left > 0)
-      .map((r) => [Number(r.position_id), { amount: Number(r.amount_usdc), every: describe(r.period_seconds), turnsLeft: r.turns_left }])
+      .map((r) => [
+        Number(r.position_id),
+        { amount: Number(r.amount_usdc), every: describe(r.period_seconds), turnsLeft: r.turns_left, ...(r.paused ? { paused: true } : {}) },
+      ])
   );
 }
 
@@ -139,12 +147,33 @@ async function remove(row: Row, vault: string) {
   await getSupabaseAdmin().from("auto_saves").delete().eq("user_id", row.user_id).eq("vault", vault).eq("position_id", row.position_id);
 }
 
+const change = (row: Row, vault: string, values: Partial<Row>) =>
+  getSupabaseAdmin().from("auto_saves").update(values).eq("user_id", row.user_id).eq("vault", vault).eq("position_id", row.position_id);
+
+/**
+ * Which turn it is now, and when the coming one falls due. A real turn is a period counted by the
+ * vault; a testing one is a stretch of the clock.
+ */
+function turnOf(row: Row, rule: { periodStart: bigint; period: bigint; saved: bigint }, chainSeconds: number) {
+  const gap = quickGap(row.period_seconds);
+  if (gap !== null) {
+    const last = Date.parse(row.updated_at);
+    return { turn: Math.floor(Date.now() / 1000 / gap), next: Math.max(last + gap * 1000, Date.now()), step: gap * 1000 };
+  }
+  const period = Number(rule.period);
+  const start = Number(rule.periodStart);
+  const turn = Math.floor((chainSeconds - start) / period);
+  const done = chainSeconds - start < period && rule.saved !== ZERO;
+  // Counted from now, so a chain clock that differs from this one does not shift the date.
+  return { turn, next: Date.now() + (done ? (start + period - chainSeconds) * 1000 : 0), step: period * 1000 };
+}
+
 type Outcome = "saved" | "skipped" | "ended" | "waiting";
 
 async function runOne(row: Row, vault: string, signer: ethers.Wallet, now: number): Promise<Outcome> {
   const admin = getSupabaseAdmin();
   const { data: user } = await admin.from("users").select("id, wallet_address, circle_wallet_id").eq("id", row.user_id).maybeSingle();
-  if (!user?.wallet_address || row.turns_left <= 0) return "waiting";
+  if (!user?.wallet_address || row.turns_left <= 0 || row.paused) return "waiting";
   const id = Number(row.position_id);
   const contract = vaultContract();
   const [rule, position] = await Promise.all([contract.getAutoSave(user.wallet_address, id), readPosition(user.wallet_address, id)]);
@@ -160,6 +189,20 @@ async function runOne(row: Row, vault: string, signer: ethers.Wallet, now: numbe
     return "ended";
   }
 
+  const { turn } = turnOf(row, rule, now);
+  // The turn waited on has run out: it is missed. Three in a row and it pauses.
+  if (row.short_turn != null && turn > Number(row.short_turn)) {
+    const misses = (row.misses ?? 0) + 1;
+    const paused = misses >= MISSES_BEFORE_PAUSE;
+    await change(row, vault, { misses, paused, short_turn: null });
+    row = { ...row, misses, short_turn: null };
+    if (paused) {
+      await tell(row.user_id, "auto_paused", await nameOf(row.user_id, vault, id), null);
+      return "skipped";
+    }
+  }
+  if (row.skip_turn != null && turn <= Number(row.skip_turn)) return "waiting";
+
   // The vault counts periods from when the rule was set, one turn in each.
   const elapsed = now - Number(rule.periodStart);
   const period = Number(rule.period);
@@ -168,13 +211,6 @@ async function runOne(row: Row, vault: string, signer: ethers.Wallet, now: numbe
     if (elapsed < period && rule.saved !== ZERO) return "waiting";
   } else {
     if (Date.now() - Date.parse(row.updated_at) < gap * 1000) return "waiting";
-    // Claimed before sending: the contract would allow a second one straight away.
-    await admin
-      .from("auto_saves")
-      .update({ updated_at: new Date().toISOString() })
-      .eq("user_id", row.user_id)
-      .eq("vault", vault)
-      .eq("position_id", id);
   }
 
   const set = toUsdcUnits(String(row.amount_usdc));
@@ -193,21 +229,22 @@ async function runOne(row: Row, vault: string, signer: ethers.Wallet, now: numbe
   }
   const name = await nameOf(row.user_id, vault, id);
   if (short) {
-    // Said once per period, however many times it is tried.
-    const turn = Math.floor(elapsed / period);
-    const { error } = await admin
-      .from("alerts_sent")
-      .insert({ key: `skip:${vault}:${row.user_id}:${id}:${rule.periodStart}:${turn}`, user_id: row.user_id });
-    if (!error) await tell(row.user_id, "auto_save_skipped", name, fromUsdcUnits(units));
+    // Said once per turn, however many times it is tried.
+    await sendOnce([
+      { key: `skip:${vault}:${row.user_id}:${id}:${rule.periodStart}:${turn}`, userId: row.user_id, type: "auto_save_skipped", name, amount: Number(fromUsdcUnits(units)) },
+    ]);
+    await change(row, vault, { short_turn: turn });
     return "skipped";
   }
+  // Claimed before sending: for a testing turn the contract would allow a second one straight away.
+  if (gap !== null) await change(row, vault, { updated_at: new Date().toISOString() });
 
   const tx = await (contract.connect(signer) as ethers.Contract).autoSave(user.wallet_address, id, units);
   await tx.wait();
   // Count the turn first: the money has moved, whatever happens to the records.
   const { error: counted } = await admin
     .from("auto_saves")
-    .update({ turns_left: row.turns_left - 1, updated_at: new Date().toISOString() })
+    .update({ turns_left: row.turns_left - 1, updated_at: new Date().toISOString(), ...(row.short_turn != null || row.misses ? { short_turn: null, misses: 0 } : {}) })
     .eq("user_id", row.user_id)
     .eq("vault", vault)
     .eq("position_id", id);
@@ -253,4 +290,56 @@ export async function runAutoSaves(only?: { userId: string; positionId?: number 
     }
   }
   return result;
+}
+
+/** Every running auto-save as the forecast reads it. They all come out of Main. */
+export async function autoSavePlans(user: { id: string; wallet_address?: string | null }): Promise<Omit<PlanView, "covered">[]> {
+  const vault = savingsVaultAddress();
+  if (!vault || !user.wallet_address) return [];
+  const rows = (await rowsOf(vault, { userId: user.id })).filter((r) => r.turns_left > 0);
+  if (rows.length === 0) return [];
+  const chainSeconds = await chainNow();
+  return Promise.all(
+    rows.map(async (row) => {
+      const id = Number(row.position_id);
+      const rule = await vaultContract().getAutoSave(user.wallet_address, id);
+      const { turn, next, step } = turnOf(row, rule, chainSeconds);
+      const skipping = row.skip_turn != null && turn <= Number(row.skip_turn);
+      return {
+        key: `save:${id}`,
+        kind: "save" as const,
+        id: String(id),
+        name: await nameOf(user.id, vault, id),
+        from: "main",
+        fromName: "Main",
+        to: null,
+        amount: Number(row.amount_usdc),
+        next: skipping ? Math.max(next, Date.now() + step) : next,
+        step,
+        times: row.turns_left,
+        paused: row.paused === true,
+        waiting: row.short_turn != null,
+      };
+    })
+  );
+}
+
+/** Skip this turn, pause or resume. Changing the amount or stopping needs a PIN, so is done elsewhere. */
+export async function changeAutoSave(user: { id: string; wallet_address?: string | null }, positionId: number, action: string): Promise<void> {
+  const vault = savingsVaultAddress();
+  const row = vault ? (await rowsOf(vault, { userId: user.id, positionId }))[0] : undefined;
+  if (!vault || !row || !user.wallet_address) throw new AccountError("That auto-save is not there any more");
+  const clear = { misses: 0, short_turn: null };
+  let values: Partial<Row>;
+  if (action === "pause") values = { paused: true, short_turn: null };
+  else if (action === "resume") values = { ...clear, paused: false };
+  else if (action === "skip") {
+    const rule = await vaultContract().getAutoSave(user.wallet_address, positionId);
+    const { turn, next } = turnOf(row, rule, await chainNow());
+    // Already saved this period: the one passed over is the next.
+    const done = quickGap(row.period_seconds) === null && next > Date.now();
+    values = { ...clear, skip_turn: done ? turn + 1 : turn };
+  } else throw new AccountError("Unknown change");
+  const { error } = await change(row, vault, values);
+  if (error) throw new AccountError(error.message);
 }

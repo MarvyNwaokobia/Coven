@@ -8,6 +8,7 @@ import Private from "@/components/Private";
 import MainSheet from "@/components/accounts/MainSheet";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import AccountTiles from "@/components/accounts/AccountTiles";
 import OldFlex from "@/components/accounts/OldFlex";
@@ -78,6 +79,12 @@ function Accounts() {
             <div className="space-y-4">
             <OldFlex onMoved={load} />
             <WalletSummary summary={summary} />
+            {scheduled && (
+              <Link href="/plans" className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-accent-line bg-accent-soft px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                <span className="font-bold text-ink">Automatic plans</span>
+                <span className="font-bold text-accent">Manage</span>
+              </Link>
+            )}
             {summary.unassigned < 0 && (
               <Alert tone="info">
                 Your accounts add up to <Private>{money.format(-summary.unassigned)}</Private> more than your wallet holds, because money was

@@ -53,3 +53,11 @@ Nothing left from this round. It is live; see Check by hand.
 
 - Live on testnet. `021_payment_reminders.sql` is run there; mainnet still needs it.
 - Run `022_blocks.sql` on testnet, then mainnet, so people can block scam requests.
+
+
+## Generatinf revenue
+
+## Protection
+
+- Run `023_circle_invites.sql` on testnet, then mainnet. Until then circles cannot invite anyone.
+- Not done: leaving a circle, inviting someone after a circle is made.

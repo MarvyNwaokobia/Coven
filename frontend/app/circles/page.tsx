@@ -5,6 +5,7 @@ import { useCached } from "@/lib/useCached";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import CircleInvites from "@/components/CircleInvites";
 import { EmptyState, Button } from "@/components/ui";
 import { UserGroupIcon, PlusIcon, ChevronRightIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
@@ -42,6 +43,9 @@ export default function CirclesPage() {
       >
         Who owes what
       </Link>
+      <div className="mx-auto mb-4 max-w-lg empty:hidden">
+        <CircleInvites userId={user?.id} />
+      </div>
       {circles === null ? (
         <PageLoader />
       ) : circles.length === 0 ? (

@@ -15,6 +15,7 @@ export interface Owed {
   remindedAt: string | null;
   /** Whether you have paid each other before. */
   known: boolean;
+  warnings: { text: string; strong: boolean }[];
 }
 
 export interface OwedSummary {

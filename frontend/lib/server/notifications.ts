@@ -44,6 +44,14 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
       title: "Request declined",
       body: `You declined @${who ?? "their"} request${amount ? ` for ${amount}` : ""}`,
     },
+    circle_invited: {
+      title: "Circle invitation",
+      body: `@${who ?? "Someone"} invited you to join ${a.note ?? "a circle"}`,
+    },
+    circle_accepted: {
+      title: "Invitation accepted",
+      body: `@${who ?? "Someone"} joined ${a.note ?? "your circle"}`,
+    },
     payment_reminder: {
       title: "Reminder",
       body: `@${who ?? "Someone"} is reminding you about ${amount ?? "a payment"}${a.note ? ` - “${a.note}”` : ""}`,
@@ -108,6 +116,10 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
       return "/history";
     case "request_received":
       return "/home";
+    case "circle_invited":
+      return "/circles";
+    case "circle_accepted":
+      return a.reference_id ? `/circles/${a.reference_id}` : "/circles";
     case "payment_reminder":
       return "/owed?you";
     case "offramp_completed":

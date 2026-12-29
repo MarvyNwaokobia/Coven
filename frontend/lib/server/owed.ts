@@ -5,7 +5,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { recordActivity } from "@/lib/server/activity";
 import { TrackingError } from "@/lib/server/categories";
-import { knownPeople } from "@/lib/server/safety";
+import { safetyFor } from "@/lib/server/safety";
 import type { Owed, OwedSummary } from "@/lib/owed";
 
 /** One reminder a day for each thing owed. */
@@ -59,7 +59,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
     ? await rows<Share>(admin.from("split_members").select("*").in("split_id", mine.map((s) => s.id)).eq("paid", false))
     : [];
 
-  type Draft = Omit<Owed, "username" | "avatar" | "remindedAt" | "known">;
+  type Draft = Omit<Owed, "username" | "avatar" | "remindedAt" | "known" | "warnings">;
   const fromRequest = (r: Request, personId: string): Draft => ({
     kind: "request",
     id: r.id,
@@ -105,7 +105,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
       )
     : [];
 
-  const known = await knownPeople(userId, ids);
+  const safety = await safetyFor(userId, ids);
 
   const finish = (list: Draft[]): Owed[] =>
     list
@@ -114,7 +114,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
         // A deleted account cannot pay or be paid.
         if (!person || person.username.startsWith("deleted_")) return [];
         const reminded = reminders.find((r) => r.reference_id === o.id && r.user_id === o.personId);
-        return [{ ...o, username: person.username, avatar: person.avatar_url ?? null, remindedAt: reminded?.created_at ?? null, known: known.has(o.personId) }];
+        return [{ ...o, username: person.username, avatar: person.avatar_url ?? null, remindedAt: reminded?.created_at ?? null, ...safety.get(o.personId)! }];
       })
       .sort((a, b) => b.at.localeCompare(a.at));
 

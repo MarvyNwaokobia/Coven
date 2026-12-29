@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import RequestSafety from "@/components/RequestSafety";
+import SafetyNotes from "@/components/SafetyNotes";
 import { PageLoader } from "@/components/Loader";
 import { Alert, Avatar, Button, Card, EmptyState } from "@/components/ui";
 import { SwapIcon } from "@/components/Icons";
@@ -138,7 +139,8 @@ export default function OwedPage() {
                               </Button>
                               <OpenButton href="/home#requests" label={`Pay ${formatUSDC(o.amount)}`} />
                             </div>
-                            <RequestSafety requestId={o.id} username={o.username} known={o.known} onBlocked={load} />
+                            <SafetyNotes known={o.known} warnings={o.warnings} first="First request from them" />
+                            <RequestSafety from={{ requestId: o.id }} username={o.username} onBlocked={load} />
                           </div>
                         ) : (
                           <OpenButton href={o.circleId ? `/circles/${o.circleId}` : "/circles"} label={o.late ? "Open the split" : `Pay ${formatUSDC(o.amount)}`} />

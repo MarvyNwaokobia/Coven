@@ -18,6 +18,8 @@ import { checkAmount, type Source } from "@/lib/sendFrom";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { SendIcon } from "@/components/Icons";
+import SafetyNotes from "@/components/SafetyNotes";
+import type { Safety } from "@/lib/safety";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
 import { useAuth } from "@/lib/useAuth";
@@ -55,6 +57,20 @@ function SendFlow() {
   const [tracking, setTracking] = useState<(Suggestions & { to: string }) | null>(null);
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
+  // Money sent cannot be taken back, so someone new to you has to be checked first.
+  const [checked, setChecked] = useState<(Safety & { to: string }) | null>(null);
+  const [sure, setSure] = useState("");
+  useEffect(() => {
+    if (!user || !recipient) return;
+    let stale = false;
+    api<Safety>(`/api/users/check?username=${encodeURIComponent(recipient)}`)
+      .then((s) => !stale && setChecked({ ...s, to: recipient }))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [user, recipient]);
+  const stranger = checked && checked.to === recipient && checked.known === false ? checked : null;
   useEffect(() => {
     if (!user) return;
     api<{ budgets?: Budget[] }>(`/api/tracking?${thisMonth().query}`).then((m) => setBudgets(m.budgets ?? [])).catch(() => {});
@@ -302,6 +318,18 @@ function SendFlow() {
               </p>
             )}
 
+            {stranger && (
+              <section aria-label="Check before sending" className="space-y-2 rounded-2xl border border-warn-line bg-warn-soft/40 p-3.5">
+                <p className="text-sm font-bold text-ink">First time paying @{recipient}</p>
+                <p className="text-xs text-ink-soft">Money you send cannot be taken back. Check this is the right person.</p>
+                <SafetyNotes known={false} warnings={stranger.warnings} first="" />
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold text-ink">
+                  <input type="checkbox" className="h-5 w-5 accent-[var(--color-accent)]" checked={sure === recipient} onChange={(e) => setSure(e.target.checked ? recipient : "")} />
+                  I have checked, this is who I mean
+                </label>
+              </section>
+            )}
+
             {busy && <PaymentSteps confirming={confirming} />}
             {(error || check.stop) && <Alert>{error || check.stop}</Alert>}
 
@@ -319,7 +347,7 @@ function SendFlow() {
                 size="lg"
                 icon={<SendIcon className="h-4 w-4" />}
                 loading={busy}
-                disabled={Boolean(check.stop)}
+                disabled={Boolean(check.stop) || Boolean(stranger && sure !== recipient)}
                 onClick={confirm}
               >
                 {busy ? (confirming ? "Confirming…" : "Waiting for PIN…") : `Send ${formatUSDC(amt)}`}

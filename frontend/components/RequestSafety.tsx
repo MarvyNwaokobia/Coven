@@ -6,9 +6,9 @@ import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api-client";
 
 /**
- * Under a money request: a warning when the person is new to you, and a way to report and block them.
+ * Under a money request or circle invitation: a way to report and block the person behind it.
  */
-export default function RequestSafety({ requestId, username, known, onBlocked }: { requestId: string; username: string; known?: boolean; onBlocked: () => void }) {
+export default function RequestSafety({ from, username, onBlocked }: { from: { requestId: string } | { circleId: string }; username: string; onBlocked: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -17,7 +17,7 @@ export default function RequestSafety({ requestId, username, known, onBlocked }:
     setBusy(true);
     setError("");
     try {
-      await api("/api/blocks", { json: { requestId } });
+      await api("/api/blocks", { json: from });
       setOpen(false);
       onBlocked();
     } catch (e) {
@@ -29,11 +29,6 @@ export default function RequestSafety({ requestId, username, known, onBlocked }:
 
   return (
     <div className="w-full space-y-2">
-      {known === false && (
-        <p role="note" className="rounded-2xl bg-warn-soft px-3 py-2 text-xs font-semibold text-warn">
-          You and @{username} have never paid each other. Pay only if you know them and why they are asking.
-        </p>
-      )}
       <button
         type="button"
         onClick={() => setOpen(true)}
@@ -46,8 +41,8 @@ export default function RequestSafety({ requestId, username, known, onBlocked }:
           <div className="space-y-4 p-5">
             <p className="text-base font-bold text-ink">Report and block @{username}?</p>
             <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
-              <li>Their request is declined. No money moves.</li>
-              <li>They cannot request money from you again, and they are not told.</li>
+              <li>What they asked or invited you to is declined. No money moves.</li>
+              <li>They cannot ask you for money or invite you again, and they are not told.</li>
               <li>We can see that you reported them.</li>
               <li>Unblock them any time in Settings, under Privacy.</li>
             </ul>

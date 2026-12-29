@@ -34,6 +34,7 @@ export interface Payment {
 export interface PaymentRequest {
   /** Whether you and the requester have paid each other before. */
   known?: boolean;
+  warnings?: { text: string; strong: boolean }[];
   id: string;
   from_user_id: string;
   to_user_id: string;
@@ -167,6 +168,8 @@ export interface OfframpPayout {
 
 export type ActivityType =
   | "payment_reminder"
+  | "circle_invited"
+  | "circle_accepted"
   | "payment_sent"
   | "payment_received"
   | "request_received"

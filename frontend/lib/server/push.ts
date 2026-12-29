@@ -11,6 +11,7 @@ export const PUSH_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "request_rejected",
   "split_created",
   "payment_reminder",
+  "circle_invited",
   "goal_withdrawal_requested",
   "offramp_completed",
   "offramp_failed",

@@ -44,3 +44,51 @@ test("says so before the database is ready, and leaves the request", async () =>
   assert.match((await callRoute(blocks, "ada", { requestId: "r2" })).body.error, /not switched on/);
   assert.equal(db.payment_requests[1].status, "pending");
 });
+
+const { safetyFor } = await load("lib/server/safety.ts");
+const { imitates } = await load("lib/safety.ts");
+const create = await load("app/api/circles/create/route.ts");
+const invites = await load("app/api/circles/invites/route.ts");
+
+test("spots names made to look like someone you pay", () => {
+  assert.equal(imitates("bay0", ["bayo"]), "bayo");
+  assert.equal(imitates("chinleo", ["chinelo"]), "chinelo");
+  assert.equal(imitates("ada_", ["ada"]), "ada");
+  assert.equal(imitates("bayo", ["bayo"]), null);
+  assert.equal(imitates("tunde", ["bayo", "chinelo"]), null);
+});
+
+test("warns only for a reason", async () => {
+  db.users.push({ id: "fake", username: "b0b", created_at: new Date().toISOString() });
+  db.blocks = [{ user_id: "bob", blocked_id: "fake" }];
+  const map = await safetyFor("ada", ["bob", "mal", "fake"]);
+  assert.deepEqual(map.get("bob"), { known: true, warnings: [] });
+  assert.deepEqual(map.get("mal"), { known: false, warnings: [] });
+  assert.equal(map.get("fake").warnings.length, 3);
+});
+
+test("a stranger gets one waiting request at a time", async () => {
+  const { status, body } = await callRoute(requests, "mal", { toUsername: "ada", amountUsdc: 2 });
+  assert.equal(status, 429);
+  assert.match(body.error, /already have a request waiting/);
+});
+
+test("nobody joins a circle until they accept", async () => {
+  await callRoute(create, "mal", { name: "Trip", memberUsernames: ["ada", "bob"] });
+  const [circle] = db.circles;
+  assert.deepEqual(db.circle_members.map((m) => m.user_id), ["mal"]);
+  assert.equal(db.circle_invites.length, 2);
+  assert.equal((await callRoute(invites, "ada", { circleId: circle.id, accept: true })).status, 200);
+  await callRoute(invites, "bob", { circleId: circle.id, accept: false });
+  assert.deepEqual(db.circle_members.map((m) => m.user_id), ["mal", "ada"]);
+  assert.equal(db.circle_invites.length, 0);
+});
+
+test("someone you blocked cannot invite you, and no one is added while invitations are off", async () => {
+  db.blocks = [{ user_id: "ada", blocked_id: "mal" }];
+  await callRoute(create, "mal", { name: "Trip", memberUsernames: ["ada"] });
+  assert.equal((db.circle_invites ?? []).length, 0);
+  world.missingTables = ["circle_invites"];
+  assert.equal((await callRoute(create, "mal", { name: "Two", memberUsernames: ["bob"] })).status, 503);
+  assert.equal(db.circles.length, 1);
+});

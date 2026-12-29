@@ -20,6 +20,7 @@ const UNIQUE = {
   savings_movements: "tx_hash",
   accounts: ["user_id", "name"],
   blocks: ["user_id", "blocked_id"],
+  circle_members: ["circle_id", "user_id"],
   account_entries: ["account_id", "payment_id", "type"],
 };
 

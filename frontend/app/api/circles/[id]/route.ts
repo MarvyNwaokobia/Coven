@@ -50,7 +50,12 @@ export async function GET(
       .limit(10),
   ]);
 
+  // Who has been asked and not yet answered.
+  const { data: invites } = await admin.from("circle_invites").select("user_id").eq("circle_id", id);
+  const asked = invites?.length ? await admin.from("users").select("username").in("id", invites.map((i) => i.user_id)) : { data: [] };
+
   return NextResponse.json({
+    invited: (asked.data ?? []).map((u) => u.username),
     circle: {
       ...circle,
       members: (circle.members ?? []).map((m: { user: unknown }) => m.user),

@@ -9,6 +9,8 @@ import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
 import OwedCard from "@/components/OwedCard";
 import RequestSafety from "@/components/RequestSafety";
+import SafetyNotes from "@/components/SafetyNotes";
+import CircleInvites from "@/components/CircleInvites";
 import ScheduledDue from "@/components/ScheduledDue";
 import PaymentSteps from "@/components/PaymentSteps";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
@@ -78,6 +80,8 @@ export default function HomePage() {
   const [payFrom, setPayFrom] = useState<Record<string, string>>({});
   // What you chose to pay on a request, when it is not what was asked.
   const [paying, setPaying] = useState<Record<string, string>>({});
+  // Requests from people new to you that you have said you know.
+  const [trusted, setTrusted] = useState<Record<string, boolean>>({});
   const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
   const [hidden] = useBalanceHidden("main");
   const [plansHidden] = useBalanceHidden("plans");
@@ -403,6 +407,10 @@ export default function HomePage() {
         </div>
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <div className="order-4 empty:hidden">
+            <CircleInvites userId={user?.id} />
+          </div>
+
           {/* Requests waiting on you */}
           {requests.length > 0 && (
             <section id="requests" aria-label="Payment requests" className="order-4">
@@ -412,6 +420,32 @@ export default function HomePage() {
                   const typed = paying[r.id] ?? String(Number(r.amount_usdc));
                   const pay = Number(typed) || 0;
                   const difference = Math.round((pay - Number(r.amount_usdc)) * 100) / 100;
+                  if (r.known === false && !trusted[r.id]) {
+                    return (
+                      <li key={r.id}>
+                        <Card className="space-y-3 border-warn-line">
+                          <div className="flex items-center gap-3">
+                            <Avatar username={r.from_user?.username ?? "?"} avatarUrl={r.from_user?.avatar_url} />
+                            <p className="min-w-0 flex-1 text-sm font-semibold text-ink">
+                              <span className="font-bold">@{r.from_user?.username}</span>, who you have never paid, asks for{" "}
+                              <span className="amount font-bold">{formatUSDC(r.amount_usdc)}</span>
+                              {r.note && <span className="block truncate text-xs font-normal text-ink-soft">“{r.note}”</span>}
+                            </p>
+                          </div>
+                          <SafetyNotes known={r.known} warnings={r.warnings} first="Only continue if you know who this is." />
+                          <div className="grid grid-cols-2 gap-2">
+                            <Button variant="secondary" size="md" loading={pendingId === r.id} onClick={() => rejectRequest(r.id)}>
+                              Decline
+                            </Button>
+                            <Button size="md" onClick={() => setTrusted((t) => ({ ...t, [r.id]: true }))}>
+                              I know them
+                            </Button>
+                          </div>
+                          <RequestSafety from={{ requestId: r.id }} username={r.from_user?.username ?? "them"} onBlocked={loadRequests} />
+                        </Card>
+                      </li>
+                    );
+                  }
                   return (
                   <li key={r.id} style={{ ["--i" as string]: i }}>
                     <Card className="border-warn-line bg-warn-soft/40">
@@ -453,7 +487,8 @@ export default function HomePage() {
                         )}
                         {pendingId === r.id && stage && <div className="w-full"><PaymentSteps confirming={stage === "confirming"} /></div>}
                         <PaidFor value={chosenCategory(paidFor[r.id], r.note)} onChange={(c) => setPaidFor((now) => ({ ...now, [r.id]: c }))} />
-                        <RequestSafety requestId={r.id} username={r.from_user?.username ?? "them"} known={r.known} onBlocked={loadRequests} />
+                        <SafetyNotes known={r.known} warnings={r.warnings} first="First request from them" />
+                        <RequestSafety from={{ requestId: r.id }} username={r.from_user?.username ?? "them"} onBlocked={loadRequests} />
                         <div className="flex w-full gap-2 sm:w-auto">
                           <Button
                             variant="secondary"

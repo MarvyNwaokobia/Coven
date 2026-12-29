@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
-import { recordActivity } from "@/lib/server/activity";
+import { invite, invitesReady } from "@/lib/server/invites";
 
 /** POST /api/circles/create - body: { name, emoji?, memberUsernames?: string[] } */
 export async function POST(req: Request) {
@@ -11,6 +11,11 @@ export async function POST(req: Request) {
   if (!name?.trim()) return NextResponse.json({ error: "name required" }, { status: 400 });
 
   const admin = getSupabaseAdmin();
+  const wanted = Array.isArray(memberUsernames) ? memberUsernames.map((u: string) => u.replace(/^@/, "").toLowerCase()) : [];
+  // Rather than add people without asking, refuse until invitations can be kept.
+  if (wanted.length > 0 && !(await invitesReady())) {
+    return NextResponse.json({ error: "Circle invitations are not switched on yet" }, { status: 503 });
+  }
 
   const { data: circle, error } = await admin
     .from("circles")
@@ -20,33 +25,13 @@ export async function POST(req: Request) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  const memberIds = [creator.id];
-  if (Array.isArray(memberUsernames) && memberUsernames.length > 0) {
-    const cleaned = memberUsernames.map((u: string) => u.replace(/^@/, "").toLowerCase());
-    const { data: members } = await admin
-      .from("users")
-      .select("id")
-      .in("username", cleaned);
-    for (const m of members ?? []) {
-      if (!memberIds.includes(m.id)) memberIds.push(m.id);
-    }
+  await admin.from("circle_members").insert({ circle_id: circle.id, user_id: creator.id });
+
+  if (wanted.length > 0) {
+    const { data: people } = await admin.from("users").select("id").in("username", wanted);
+    const ids = [...new Set((people ?? []).map((m) => m.id as string))].filter((id) => id !== creator.id);
+    if (ids.length > 0) await invite(circle, creator.id, ids);
   }
-
-  await admin
-    .from("circle_members")
-    .insert(memberIds.map((user_id) => ({ circle_id: circle.id, user_id })));
-
-  await recordActivity(
-    memberIds
-      .filter((id) => id !== creator.id)
-      .map((user_id) => ({
-        user_id,
-        type: "circle_joined" as const,
-        reference_id: circle.id,
-        actor_id: creator.id,
-        note: circle.name,
-      }))
-  );
 
   return NextResponse.json({ circle });
 }

@@ -104,7 +104,7 @@ export default function TermsPage() {
         <Sec n={4} title="Payments are final">
           <p>
             A payment on Arc cannot be reversed by Coven or by anyone else. Check the @username and the amount before you
-            confirm. If you send money to the wrong person, we cannot get it back.
+            confirm. If you send money to the wrong person, we cannot get it back, though you can ask them to return it. Warnings about people new to you help, but do not promise that anyone is safe.
           </p>
         </Sec>
 

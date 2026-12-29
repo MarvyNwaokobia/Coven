@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { recordActivity } from "@/lib/server/activity";
 import { ownsAccount } from "@/lib/server/accounts";
-import { hasBlocked, knownPeople } from "@/lib/server/safety";
+import { hasBlocked, requestRefusal, safetyFor } from "@/lib/server/safety";
 
 /**
  * POST /api/payments/request - body: { toUsername, amountUsdc, note?, intoAccountId? }
@@ -33,6 +33,9 @@ export async function POST(req: Request) {
   if (await hasBlocked(payer.id, requester.id)) {
     return NextResponse.json({ error: "You can't request money from this person" }, { status: 403 });
   }
+
+  const refusal = await requestRefusal(requester.id, payer.id);
+  if (refusal) return NextResponse.json({ error: refusal }, { status: 429 });
 
   const row = { from_user_id: requester.id, to_user_id: payer.id, amount_usdc: amount, note: note ?? null };
   const into = intoAccountId && (await ownsAccount(requester.id, intoAccountId)) ? intoAccountId : null;
@@ -82,6 +85,6 @@ export async function GET(req: Request) {
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  const known = await knownPeople(user.id, (data ?? []).map((r) => r.from_user_id));
-  return NextResponse.json({ requests: (data ?? []).map((r) => ({ ...r, known: known.has(r.from_user_id) })) });
+  const safety = await safetyFor(user.id, (data ?? []).map((r) => r.from_user_id));
+  return NextResponse.json({ requests: (data ?? []).map((r) => ({ ...r, ...safety.get(r.from_user_id) })) });
 }

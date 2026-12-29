@@ -17,6 +17,8 @@ import {
 } from "./Icons";
 
 export const ACTIVITY_LABELS: Record<ActivityItem["type"], (a: ActivityItem) => string> = {
+  circle_invited: (a) => `@${a.actor?.username ?? "someone"} invited you to a circle`,
+  circle_accepted: (a) => `@${a.actor?.username ?? "someone"} joined your circle`,
   payment_reminder: (a) => `@${a.actor?.username ?? "someone"} is reminding you`,
   payment_sent: (a) => `You sent @${a.actor ? a.actor.username : "someone"}`,
   payment_received: (a) => (a.actor ? `@${a.actor.username} sent you` : a.note?.startsWith("Back from") ? "Back from savings" : "External deposit"),
@@ -49,6 +51,8 @@ const OUTGOING = new Set<ActivityItem["type"]>([
 
 const NEUTRAL = new Set<ActivityItem["type"]>([
   "payment_reminder",
+  "circle_invited",
+  "circle_accepted",
   "request_sent",
   "request_rejected",
   "request_declined",
@@ -65,6 +69,8 @@ export function activityDirection(type: ActivityItem["type"]): "in" | "out" | "n
 }
 
 const ACTIVITY_ICONS: Partial<Record<ActivityItem["type"], ReactNode>> = {
+  circle_invited: <UserGroupIcon className="h-4 w-4" />,
+  circle_accepted: <UserGroupIcon className="h-4 w-4" />,
   payment_reminder: <AlertCircleIcon className="h-4 w-4" />,
   payment_sent: <SendIcon className="h-4 w-4" />,
   payment_received: <ReceiveIcon className="h-4 w-4" />,

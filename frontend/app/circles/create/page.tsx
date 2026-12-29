@@ -50,7 +50,7 @@ export default function CreateCirclePage() {
               {name.trim() || "Untitled circle"}
             </p>
             <p className="text-xs text-ink-mute">
-              {members.length + 1} member{members.length === 0 ? "" : "s"} · you're the creator
+              You're the creator{members.length > 0 && ` · ${members.length} to invite`}
             </p>
           </div>
         </Card>
@@ -93,6 +93,7 @@ export default function CreateCirclePage() {
 
         <div>
           <SectionHeading title="Invite members" count={members.length} />
+          <p className="mb-3 text-xs text-ink-mute">They join once they accept.</p>
 
           {members.length > 0 && (
             <ul className="mb-3 flex flex-wrap gap-2">

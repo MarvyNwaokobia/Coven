@@ -114,6 +114,7 @@ const PRIVATE = [
   "push_subscriptions",
   "circle_members",
   "blocks",
+  "circle_invites",
   "activity",
 ];
 

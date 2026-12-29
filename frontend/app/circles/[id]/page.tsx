@@ -40,6 +40,7 @@ interface CircleDetail {
   circle: Circle & { members: User[] };
   splits: Split[];
   goals: Goal[];
+  invited?: string[];
   payments: (Payment & {
     from_user?: { username: string };
     to_user?: { username: string };
@@ -249,7 +250,7 @@ export default function CircleDetailPage() {
     );
   }
 
-  const { circle, splits, goals, payments } = data;
+  const { circle, splits, goals, payments, invited = [] } = data;
   const creatorName = (s: Split) => circle.members.find((m) => m.id === s.creator_id)?.username ?? "the creator";
   const openSplits = splits.filter((s) => s.status === "open");
   // A cancelled or expired escrow split where this member paid and has not yet claimed their refund.
@@ -295,6 +296,10 @@ export default function CircleDetailPage() {
             </Button>
           </div>
         </Card>
+
+        {invited.length > 0 && (
+          <p className="text-xs font-semibold text-ink-mute">Waiting for {invited.map((n) => `@${n}`).join(", ")} to accept.</p>
+        )}
 
         {error && <Alert>{error}</Alert>}
 

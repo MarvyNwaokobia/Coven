@@ -3,15 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
+import ContactButtons from "@/components/ContactButtons";
 import HelpChat from "@/components/HelpChat";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { NETWORK_LABEL } from "@/lib/network";
-import { TELEGRAM_URL, X_URL } from "@/lib/community";
-
-const LINK =
-  "inline-flex items-center rounded-lg border border-line px-3.5 py-2 text-sm font-bold text-ink transition-colors duration-200 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 export default function HelpPage() {
   const { user } = useAuth();
@@ -63,15 +60,7 @@ export default function HelpPage() {
             <Button size="sm" variant="secondary" onClick={copyDebugInfo}>
               {debugCopied ? "Debug info copied" : "Copy debug info"}
             </Button>
-            <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-              Telegram <span aria-hidden="true" className="ml-1">↗</span>
-            </a>
-            <a href="mailto:kobialtd@gmail.com" className={LINK}>
-              Email
-            </a>
-            <a href={X_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-              X <span aria-hidden="true" className="ml-1">↗</span>
-            </a>
+            <ContactButtons />
           </div>
         </Card>
         <p className="px-1 text-xs leading-relaxed text-ink-mute">

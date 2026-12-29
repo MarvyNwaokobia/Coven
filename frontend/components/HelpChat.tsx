@@ -1,107 +1,173 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Button, Card, Input } from "@/components/ui";
-import { findAnswer, looksSecret, STARTERS } from "@/lib/help";
-import { HELP_ANSWERS } from "@/lib/help-answers";
+import ContactButtons from "@/components/ContactButtons";
+import { CovenMark } from "@/components/Icons";
+import { Card, Input } from "@/components/ui";
+import { findAnswer, looksSecret, smallTalk, STARTERS } from "@/lib/help";
+import { HELP_ANSWERS, LINKS, NEEDS_PERSON, TOPICS } from "@/lib/help-answers";
 import { NETWORK } from "@/lib/network";
 
-type Turn = { you: string; reply: string; related: string[]; unsure: boolean };
+type Turn = { you: string; reply: string; related: string[]; link?: [string, string]; person: boolean };
 
-const NO_ANSWER = "I don't have an answer for that yet. You can reach a person below.";
 const UNSURE = "I'm not sure which you mean. Is it one of these?";
+const NO_ANSWER = "I don't have an answer for that. Try other words, pick a topic below, or ask a person.";
 const SECRET = "Please don't type your PIN or codes anywhere but the PIN screen. Nobody at Coven will ask for them. If you shared one, change your PIN under Settings, then Wallet and PIN.";
+
+const CHIP =
+  "min-h-10 cursor-pointer rounded-full border border-line bg-surface px-4 py-2 text-left text-[0.8125rem] font-semibold text-ink transition-colors duration-200 hover:border-accent active:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+
+const BOT = "w-fit max-w-[90%] whitespace-pre-line rounded-2xl rounded-tl-md bg-surface-2 px-4 py-3 text-sm leading-relaxed text-ink";
 
 /** The help bot: written answers in the shape of a chat. Nothing typed here is sent or saved. */
 export default function HelpChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [question, setQuestion] = useState("");
-  const [all, setAll] = useState(false);
-  const end = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const latest = useRef<HTMLLIElement>(null);
+  const testnet = NETWORK === "testnet";
 
+  // Show a new answer from its question down.
   useEffect(() => {
-    if (turns.length) end.current?.scrollIntoView({ block: "nearest" });
+    latest.current?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [turns]);
 
   function ask(text: string) {
     const you = text.trim();
     if (!you) return;
     const secret = looksSecret(you);
-    const found = findAnswer(you, NETWORK === "testnet");
+    const hello = secret ? null : smallTalk(you);
+    const found = secret || hello ? null : findAnswer(you, testnet);
+    const id = found?.answer?.id;
+    const related = found?.related.map((r) => r.q) ?? [];
     setTurns((t) => [
       ...t,
       {
         // A secret is not echoed back onto the screen.
         you: secret ? "••••" : you,
-        reply: secret ? SECRET : (found.answer?.a ?? (found.related.length ? UNSURE : NO_ANSWER)),
-        unsure: !secret && !found.answer,
-        related: secret ? [] : found.related.map((r) => r.q),
+        reply: secret ? SECRET : (hello ?? found?.answer?.a ?? (related.length ? UNSURE : NO_ANSWER)),
+        related,
+        link: id ? LINKS[id] : undefined,
+        person: Boolean(found && (id ? NEEDS_PERSON.has(id) : true)),
       },
     ]);
     setQuestion("");
-    setAll(false);
+    setOpen(null);
     // Put the keyboard away so the answer can be read.
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
-  const every = HELP_ANSWERS.filter((h) => !h.only || NETWORK === "testnet").map((h) => h.q);
-  const chips = all ? every : turns.length ? turns[turns.length - 1].related : STARTERS;
+  const last = turns[turns.length - 1];
+  const chips = last ? last.related : STARTERS;
 
   return (
-    <Card className="space-y-3">
-      <div>
-        <p className="text-sm font-bold text-ink">Ask a question</p>
-        <p className="text-xs text-ink-mute">An automatic helper with ready answers. It cannot see your account or move money.</p>
-      </div>
+    <>
+      <Card className="space-y-4">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2">
+            <CovenMark className="h-6 w-6 text-accent" />
+          </span>
+          <div>
+            <p className="text-base font-bold text-ink">Coven helper</p>
+            <p className="text-xs text-ink-mute">Ready answers. It cannot see your account or move money.</p>
+          </div>
+        </div>
 
-      {turns.length > 0 && (
-        <ul className="space-y-2.5" aria-live="polite">
+        <ul className="space-y-3" aria-live="polite">
+          <li className={BOT}>Hi, what do you need help with?</li>
           {turns.map((t, i) => (
-            <li key={i} className="space-y-2">
-              <p className="ml-auto w-fit max-w-[88%] break-words rounded-2xl rounded-br-md bg-accent px-3.5 py-2.5 text-sm text-white">{t.you}</p>
-              <p className="w-fit max-w-[88%] whitespace-pre-line rounded-2xl rounded-bl-md bg-surface-2 px-3.5 py-2.5 text-sm text-ink">{t.reply}</p>
+            <li key={i} ref={i === turns.length - 1 ? latest : undefined} className="animate-fade-in scroll-mt-20 space-y-2.5">
+              <p className="ml-auto w-fit max-w-[88%] break-words rounded-2xl rounded-br-md bg-accent px-4 py-3 text-sm text-[color:var(--on-accent,#fff)]">{t.you}</p>
+              <p className={BOT}>{t.reply}</p>
+              {(t.link || t.person) && (
+                <div className="space-y-2">
+                  {t.link && (
+                    <Link href={t.link[0]} className="inline-flex min-h-10 items-center rounded-full bg-accent px-4 py-2 text-sm font-bold text-[color:var(--on-accent,#fff)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+                      {t.link[1]}
+                    </Link>
+                  )}
+                  {t.person && (
+                    <div className="flex flex-wrap gap-2">
+                      <ContactButtons />
+                    </div>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
-      )}
 
-      {chips.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {!all && turns.length > 0 && !turns[turns.length - 1].unsure && <span className="w-full text-xs font-semibold text-ink-mute">You might also mean</span>}
-          {chips.map((c) => (
-            <button
-              key={c}
-              type="button"
-              onClick={() => ask(c)}
-              className="min-h-9 cursor-pointer rounded-full border border-line px-3.5 py-1.5 text-left text-xs font-semibold text-ink-soft hover:border-line-strong hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      )}
-      <button
-        type="button"
-        onClick={() => setAll((v) => !v)}
-        aria-expanded={all}
-        className="min-h-9 cursor-pointer text-xs font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-      >
-        {all ? "Show fewer" : `See all ${every.length} questions`}
-      </button>
-      <div ref={end} />
+        {chips.length > 0 && (
+          <div>
+            {last && <p className="mb-2 text-xs font-semibold text-ink-mute">{last.reply === UNSURE ? "Tap the one you mean" : "Related"}</p>}
+            <div className="flex flex-wrap gap-2">
+              {chips.map((c) => (
+                <button key={c} type="button" onClick={() => ask(c)} className={CHIP}>
+                  {c}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
-      <form
-        className="space-y-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          ask(question);
-        }}
-      >
-        <Input data-enter="submit" aria-label="Your question" placeholder="Type your question" value={question} maxLength={200} onChange={(e) => setQuestion(e.target.value)} />
-        <Button type="submit" size="md" fullWidth disabled={!question.trim()}>
-          {question.trim() ? "Ask" : "Type or tap a question"}
-        </Button>
-      </form>
-    </Card>
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(question);
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <Input data-enter="submit" aria-label="Your question" placeholder="Type your question" value={question} maxLength={200} onChange={(e) => setQuestion(e.target.value)} />
+          </div>
+          <button
+            type="submit"
+            aria-label="Ask"
+            disabled={!question.trim()}
+            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-[color:var(--on-accent,#fff)] transition-[opacity,scale] duration-200 active:scale-90 disabled:cursor-default disabled:border disabled:border-line disabled:bg-surface-2 disabled:text-ink-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
+              <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.1 14 12 3.4 13.9z" />
+            </svg>
+          </button>
+        </form>
+      </Card>
+
+      <Card className="space-y-2">
+        <p className="text-sm font-bold text-ink">Browse by topic</p>
+        {TOPICS.map((topic) => {
+          const list = topic.ids.map((id) => HELP_ANSWERS.find((h) => h.id === id)!).filter((h) => !h.only || testnet);
+          const shown = open === topic.name;
+          return (
+            <div key={topic.name} className="rounded-2xl bg-surface-2">
+              <button
+                type="button"
+                aria-expanded={shown}
+                onClick={() => setOpen(shown ? null : topic.name)}
+                className="flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-ink">{topic.name}</span>
+                  <span className="block text-xs text-ink-mute">{list.length} questions</span>
+                </span>
+                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-lg font-bold text-accent">
+                  {shown ? "−" : "+"}
+                </span>
+              </button>
+              {shown && (
+                <div className="animate-fade-in flex flex-wrap gap-2 px-3 pb-3">
+                  {list.map((h) => (
+                    <button key={h.id} type="button" onClick={() => ask(h.q)} className={CHIP}>
+                      {h.q}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </Card>
+    </>
   );
 }

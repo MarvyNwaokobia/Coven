@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./helpers/fakes.mjs";
 
-const { findAnswer, looksSecret, STARTERS } = await load("lib/help.ts");
-const { HELP_ANSWERS } = await load("lib/help-answers.ts");
+const { findAnswer, looksSecret, smallTalk, STARTERS } = await load("lib/help.ts");
+const { HELP_ANSWERS, TOPICS, LINKS } = await load("lib/help-answers.ts");
 
 const CASES = {
+  scammed: ["someone scammed me, what do I do?", "i have been scamed", "I paid a fraudster"],
+  "lost-phone": ["my phone was stolen"],
+  signin: ["i cant log in"],
+  external: ["can i send to binance"],
   request: ["how does request work?", "how do i send a request?", "ask someone to pay me"],
   decline: ["how do i pay a request", "decline a request"],
   receive: ["how can someone send me money"],
@@ -22,7 +26,7 @@ const CASES = {
   split: ["split the dinner bill", "how to split bills", "share a restaurant bill"],
   budget: ["set a monthly limit", "track my spending"],
   notifications: ["notifications not working"],
-  hacked: ["someone hacked my account", "my phone was stolen"],
+  hacked: ["someone hacked my account"],
   fees: ["how much do you charge"],
   lock: ["what happens if I break a lock early"],
 };
@@ -38,10 +42,22 @@ test("every answer is found by its own question, and nonsense finds none", () =>
   for (const h of HELP_ANSWERS) assert.equal(findAnswer(h.q, true).answer?.id, h.id);
   for (const q of ["what is the weather in london", "tell me a joke", "hello"]) assert.equal(findAnswer(q, true).answer, null, q);
   assert.equal(findAnswer("break a lock early", false).answer?.id === "lock", false);
-  assert.equal(STARTERS.length, 4);
+  assert.equal(STARTERS.length, 5);
 });
 
 test("notices a PIN typed into the chat", () => {
   assert.equal(looksSecret("my pin is 123456"), true);
   assert.equal(looksSecret("I forgot my PIN"), false);
+});
+
+test("every answer can be browsed, and every link belongs to an answer", () => {
+  const listed = TOPICS.flatMap((t) => t.ids);
+  assert.deepEqual([...listed].sort(), HELP_ANSWERS.map((h) => h.id).sort());
+  assert.deepEqual(Object.keys(LINKS).filter((id) => !listed.includes(id)), []);
+});
+
+test("greets back instead of saying it has no answer", () => {
+  assert.match(smallTalk("Hello!"), /Hello/);
+  assert.match(smallTalk("thank you"), /welcome/);
+  assert.equal(smallTalk("hello I was scammed"), null);
 });

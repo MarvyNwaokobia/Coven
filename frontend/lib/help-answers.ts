@@ -5,11 +5,11 @@
 export type HelpAnswer = { id: string; q: string; words: string; a: string; asks?: string[]; only?: "testnet" };
 
 export const HELP_ANSWERS: HelpAnswer[] = [
-  { id: "wrong-person", q: "I sent money to the wrong person", asks: ["sent to the wrong username", "can I cancel a payment", "can I get a refund", "reverse a payment", "I made a mistake in a payment", "sent money to wrong account", "how do I get my money back"], words: "mistake wrong username recipient reverse refund cancel undo recall payment back get my money returned",
+  { id: "wrong-person", q: "I sent money to the wrong person", asks: ["sent to the wrong username", "can I cancel a payment", "can I get a refund", "reverse a payment", "I made a mistake in a payment", "sent money to wrong account", "how do I get my money back", "sent the wrong amount", "I sent too much money"], words: "mistake wrong username recipient reverse refund cancel undo recall payment back get my money returned",
     a: "A payment can't be reversed, by you or by us. You can only ask the person to send it back.\n1. Open History and find the payment to see their @username.\n2. Tap Request on Home and ask them for the same amount." },
-  { id: "pin", q: "I forgot my PIN", asks: ["change my PIN", "reset my PIN", "I cannot remember my password", "I have forgotten my password"], words: "reset recover change lost pin password security questions locked out",
+  { id: "pin", q: "I forgot my PIN", asks: ["change my PIN", "reset my PIN", "I cannot remember my password", "I have forgotten my password", "forgot password"], words: "reset recover change lost pin password security questions locked out",
     a: "Go to Settings, then Wallet and PIN. To reset a forgotten PIN you answer the security questions you chose. You can change your PIN there too.\nWe never see your PIN, and we will never ask for it." },
-  { id: "failed", q: "My payment failed or is stuck", asks: ["my money did not go", "transfer not working", "payment is pending", "money did not arrive", "transaction failed", "why did my payment fail"], words: "not working error pending processing did not arrive missing money deducted transaction send fail",
+  { id: "failed", q: "My payment failed or is stuck", asks: ["my money did not go", "transfer not working", "payment is pending", "money did not arrive", "transaction failed", "why did my payment fail", "money was deducted but not received", "how long has my payment been pending", "why is my transfer taking long"], words: "not working error pending processing did not arrive missing money deducted transaction send fail",
     a: "First check History, so you don't pay twice.\n1. If it's there, it was sent.\n2. If it isn't, close the app fully, open it and try again.\nYou also need a little USDC left for the network fee. If money seems to be missing, contact us below." },
   { id: "send", q: "How do I send money?", asks: ["how does send work", "send money to a friend", "how to pay someone", "scan a QR code to pay", "give someone money", "make a payment"], words: "pay someone transfer send usdc username scan qr",
     a: "Tap Send on Home, choose a person by @username, enter the amount and confirm with your PIN. You can also tap Scan to read someone's QR code.\nCheck the name and amount first: payments are final." },
@@ -21,7 +21,7 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     a: "Tap Request on Home, choose the person, enter the amount and say what it is for. No money moves until they pay. A request expires after 7 days, and you can remind them from Who owes what." },
   { id: "decline", q: "How do I pay or decline a request?", asks: ["pay a request", "decline a request", "reject a request", "pay less than requested", "someone requested money from me how do I pay", "refuse a request", "I don't want to pay this request", "I got a request what do I do", "say no to a request"], words: "reject refuse part payment pay less different amount someone asking me",
     a: "Open Who owes what on Home and tap You owe. Tap Pay (you can change the amount) or Decline. You can add a reason when you decline, if you like." },
-  { id: "stranger", q: "Someone I don't know is asking me for money", asks: ["is this a scam request", "I got a weird request", "a scammer is asking for money", "block someone", "report someone", "a scammer is requesting money", "someone is trying to scam me"], words: "scam scammer fraud fake suspicious stranger phishing report block spam harass",
+  { id: "stranger", q: "Someone I don't know is asking me for money", asks: ["is this a scam request", "I got a weird request", "a scammer is asking for money", "block someone", "report someone", "a scammer is requesting money", "someone is trying to scam me", "someone wants to scam me", "is this a fraud"], words: "scam scammer fraud fake suspicious stranger phishing report block spam harass",
     a: "A request never takes money on its own, so don't pay it. Tap Block or report under it. They can't ask you again, and our team sees the report.\nNever share your PIN with anyone." },
   { id: "unblock", q: "How do I unblock someone?", asks: ["I blocked my friend by mistake"], words: "blocked people remove block list undo",
     a: "Go to Settings, then Blocked people, and unblock them." },
@@ -69,6 +69,64 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     a: "Go to Settings, then Delete account. First move your money out and settle anything shared with others. Your profile and private records are removed." },
   { id: "suspended", q: "Why is my account limited?", words: "suspended restricted banned cannot request invite blocked account",
     a: "A limited account can't ask others for money or invite them, but can still move its own money. Contact us below to ask about it." },
-  { id: "hacked", q: "I think someone got into my account", asks: ["someone hacked my account", "my phone was stolen"], words: "hacked stolen compromised unauthorised unauthorized google login lost phone",
+  { id: "hacked", q: "I think someone got into my account", asks: ["someone hacked my account", "someone else is using my account", "money is missing and I did not send it"], words: "hacked stolen compromised unauthorised unauthorized google login",
     a: "1. Secure your Google account: change its password and sign out other devices.\n2. Change your PIN under Settings, then Wallet and PIN.\n3. Contact us below straight away." },
+  { id: "scammed", q: "Someone scammed me", asks: ["I have been scammed", "I paid a scammer", "I was defrauded", "someone took my money and disappeared", "I fell for a fraud", "how do I report a scammer", "I paid a fraudster", "I got duped", "collected my money and blocked me"], words: "scam fraud cheated duped stolen",
+    a: "I'm sorry. A payment can't be reversed, but act now:\n1. Send them nothing else, even if they promise a refund.\n2. Open History and note their @username, the amount and the date.\n3. Send those to us using the buttons below. We can limit accounts that scam, though we can't take the money back.\n4. If it's a lot of money, report it to the police too.\nIf you told anyone your PIN, change it now under Wallet and PIN." },
+  { id: "lost-phone", q: "I lost my phone", asks: ["my phone was stolen", "I got a new phone", "use Coven on another phone", "move my account to a new phone"], words: "device missing switch",
+    a: "Sign in on the new phone with the same Google account. If the old one is lost or stolen, change your Google password and then your PIN. Payments still need your PIN." },
+  { id: "signin", q: "I can't sign in", asks: ["cannot log in", "login not working", "sign in problem", "it asks me to choose a username again", "my account is gone"], words: "login google access",
+    a: "Coven signs you in with Google. Use the same Google account as before. If you're asked to pick a new username, you're probably on a different one. Close the app fully and try again, and contact us below if it still fails." },
+  { id: "signup", q: "How do I sign up?", asks: ["create an account", "open an account", "how do I register", "join Coven", "can a child use Coven", "what age", "can my child use this", "can my 12 year old use this"], words: "new start register age parent",
+    a: "Sign in with Google, choose a username, then set a PIN and security questions. If you're under 18, you need a parent's or guardian's consent." },
+  { id: "questions", q: "I forgot my security answers", asks: ["forgot security questions", "I cannot answer my security questions"], words: "recovery answers",
+    a: "Contact us below. We never see your PIN or your answers, so we may not be able to get them back for you." },
+  { id: "username", q: "Can I change my username?", asks: ["edit my username", "pick a new username"], words: "rename handle",
+    a: "No, a username can't be changed. You can change your name, picture and other details in your profile." },
+  { id: "external", q: "Can I send to another wallet or exchange?", asks: ["send to an external wallet address", "send to Binance", "move USDC to MetaMask", "send outside Coven", "send to another blockchain", "withdraw to MetaMask"], words: "external address exchange outside crypto chain network",
+    a: "Send goes to Coven @usernames. You can receive USDC from another wallet on Arc, but sending out to an outside address isn't offered in the app." },
+  { id: "time", q: "How long does a payment take?", asks: ["how fast is a transfer", "when will they get the money"], words: "speed seconds delay",
+    a: "Usually a few seconds. If you don't see it, pull down to refresh and check History before sending again." },
+  { id: "limit", q: "Is there a limit on sending?", asks: ["maximum I can send", "daily sending limit", "minimum amount", "what is the limit"], words: "cap max much",
+    a: "You can send what's in your wallet, leaving a little for the network fee. Monthly limits you set yourself only warn you." },
+  { id: "nearby", q: "How do I pay someone near me?", asks: ["use nearby", "find people close to me", "pay the person next to me", "is my location shared"], words: "nearby location gps",
+    a: "Tap Send, then Find under Nearby, and ask them to do the same. Your location is used only while it's on. Check the name before you pay." },
+  { id: "business", q: "I sell things. Can Coven help?", asks: ["use Coven for my business", "I am a vendor", "see my sales", "accept payments as a shop"], words: "merchant seller trader shop sales customers",
+    a: "Go to Settings, then Sell with Coven. Say what you sell, and you'll see your sales. Customers can pay your @username or QR code." },
+  { id: "invite", q: "How do I invite friends?", asks: ["share Coven with a friend", "refer someone", "referral link"], words: "invite share link refer",
+    a: "Go to Settings, then Invite friends, and share your link so they can pay you." },
+  { id: "signout", q: "How do I sign out?", asks: ["log out", "sign out of my account", "how to logout", "log out"], words: "logout exit session",
+    a: "Go to Settings and tap Sign out. You can sign back in with the same Google account." },
+  { id: "earn", q: "Can I earn interest on my money?", asks: ["do I get yield", "does my savings grow", "make money from saving"], words: "interest yield profit returns invest investment",
+    a: "No. Any earnings shown on locks and goals are examples only: nothing is earned or paid." },
+  { id: "privacy", q: "What do you keep about me?", asks: ["is my data private", "who can see my balance", "what information do you store", "privacy policy", "terms and conditions"], words: "data privacy personal information",
+    a: "Your profile, payments and the records you make in the app. Other people can't see your balance. Payments on the blockchain are public. The full list is in Terms and privacy." },
+  { id: "company", q: "Who runs Coven?", asks: ["who owns Coven", "what company is behind this", "who made this app"], words: "company owner kobia orbis",
+    a: "Coven is run by Kobia Orbis Limited. You can reach the team using the buttons below." },
+  { id: "contact", q: "How do I contact support?", asks: ["talk to a human", "customer care", "speak to an agent", "I have a complaint", "contact the team", "I need help from a person", "customer service", "how do I reach support"], words: "support email telegram human agent complain",
+    a: "Use the buttons below: Telegram is usually quickest. Say what you did, what you expected and what happened. Never send your PIN." },
 ];
+
+/** Every answer sits under one topic, so it can be browsed without typing. */
+export const TOPICS: { name: string; ids: string[] }[] = [
+  { name: "Sending and receiving", ids: ["send", "receive", "faucet", "external", "time", "limit", "fees", "nearby", "failed", "wrong-person", "cashout"] },
+  { name: "Requests, splits and circles", ids: ["request", "decline", "owed", "split", "circles", "leave", "invite"] },
+  { name: "Safety and scams", ids: ["scammed", "stranger", "unblock", "hacked", "lost-phone", "pin", "questions", "safe"] },
+  { name: "Saving and budgeting", ids: ["accounts", "lock", "earn", "loans", "budget", "cash", "scheduled", "statement", "business"] },
+  { name: "Your account and the app", ids: ["signup", "signin", "signout", "username", "profile", "currency", "hide", "notifications", "install", "stuck", "suspended", "delete", "privacy", "company", "contact"] },
+];
+
+/** Where to go to do what an answer describes. */
+export const LINKS: Record<string, [href: string, label: string]> = {
+  send: ["/send", "Send money"], nearby: ["/send", "Send money"], receive: ["/receive", "Show my QR code"], request: ["/request", "Request money"],
+  decline: ["/owed", "Who owes what"], owed: ["/owed", "Who owes what"], failed: ["/history", "Open History"], "wrong-person": ["/history", "Open History"],
+  scammed: ["/history", "Open History"], statement: ["/history", "Open History"], circles: ["/circles", "Open Circles"], leave: ["/circles", "Open Circles"],
+  split: ["/circles", "Open Circles"], unblock: ["/settings/blocked", "Blocked people"], pin: ["/settings/wallet", "Wallet and PIN"],
+  accounts: ["/accounts", "Open Accounts"], budget: ["/tracking", "Your month"], cash: ["/tracking", "Your month"], scheduled: ["/scheduled", "Scheduled money"],
+  currency: ["/settings/currency", "Balance and currency"], notifications: ["/settings/notifications", "Notifications"], install: ["/settings/install", "Install Coven"],
+  profile: ["/settings/profile", "My profile"], delete: ["/settings/delete-account", "Delete account"], faucet: ["/settings/network", "Free test USDC"],
+  business: ["/settings/business", "Sell with Coven"], invite: ["/settings/invite", "Invite friends"], privacy: ["/terms", "Terms and privacy"],
+};
+
+/** Answers that usually need a person as well. */
+export const NEEDS_PERSON = new Set(["scammed", "hacked", "suspended", "questions", "signin", "company", "contact"]);

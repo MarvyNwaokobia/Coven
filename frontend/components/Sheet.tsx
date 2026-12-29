@@ -48,7 +48,7 @@ export default function Sheet({
 
   // Rendered on the body: inside the page it would sit underneath the bottom tab bar on phones.
   return createPortal(
-    <div className="fixed inset-x-0 top-0 bottom-[var(--keyboard,0px)] z-[60] flex items-end justify-center sm:items-center" role="presentation">
+    <div className="fixed inset-x-0 top-[var(--keyboard-top,0px)] bottom-[var(--keyboard,0px)] z-[60] flex items-end justify-center sm:items-center" role="presentation">
       <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={busy ? undefined : onClose} />
       <div
         role="dialog"

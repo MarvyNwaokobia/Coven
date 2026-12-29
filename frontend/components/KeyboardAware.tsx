@@ -18,35 +18,43 @@ export default function KeyboardAware() {
 
     const typing = () => Boolean(document.activeElement?.matches(TYPED));
     const measure = () => {
-      if (!view) return;
+      // The number pad is not the phone's keyboard, and reports its own height.
+      if (!view || document.activeElement?.hasAttribute("data-pad")) return;
       // Pinch-zoom also shrinks the visual viewport, and is not a keyboard.
       const covered = view.scale > 1.01 || !typing() ? 0 : Math.max(0, window.innerHeight - view.height - view.offsetTop);
       root.style.setProperty("--keyboard", `${Math.round(covered)}px`);
+      // iPhone slides the screen up behind the keyboard; pop-ups start below what has gone off the top.
+      root.style.setProperty("--keyboard-top", `${covered ? Math.round(view.offsetTop) : 0}px`);
+    };
+    // Only when the keyboard opens or closes. Doing this on scroll would drag you back to the field.
+    const resized = () => {
+      measure();
       // Inside a pop-up, keep the field being typed in on screen once the pop-up has shrunk.
       const field = document.activeElement as HTMLElement | null;
-      if (covered && field?.closest('[role="dialog"]')) requestAnimationFrame(() => field.scrollIntoView({ block: "nearest" }));
+      if (typing() && field?.closest('[role="dialog"]')) requestAnimationFrame(() => field.scrollIntoView({ block: "nearest" }));
     };
     const update = () => {
       clearTimeout(timer);
       // A moment's wait, so moving between two fields does not flash the bar back.
       timer = window.setTimeout(() => {
         root.toggleAttribute("data-typing", typing());
-        measure();
+        resized();
       }, 60);
     };
 
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", update);
-    view?.addEventListener("resize", measure);
+    view?.addEventListener("resize", resized);
     view?.addEventListener("scroll", measure);
     return () => {
       clearTimeout(timer);
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", update);
-      view?.removeEventListener("resize", measure);
+      view?.removeEventListener("resize", resized);
       view?.removeEventListener("scroll", measure);
       root.removeAttribute("data-typing");
       root.style.removeProperty("--keyboard");
+      root.style.removeProperty("--keyboard-top");
     };
   }, []);
   return null;

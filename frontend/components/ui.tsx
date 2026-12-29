@@ -1,6 +1,7 @@
 "use client";
 
 import Loader from "@/components/Loader";
+import { useTouch } from "@/lib/useTouch";
 import {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -192,6 +193,8 @@ export const Input = forwardRef<
 >(function Input({ className = "", label, hint, error, prefix, id, ...props }, ref) {
   const autoId = useId();
   const inputId = id ?? autoId;
+  // On phones, amounts are typed on Coven's own pad.
+  const pad = useTouch() && props.inputMode === "decimal";
 
   const control = (
     <div className="relative">
@@ -219,6 +222,7 @@ export const Input = forwardRef<
           ${className}
         `}
         {...props}
+        {...(pad ? { inputMode: "none" as const, "data-pad": true } : {})}
       />
     </div>
   );
@@ -302,6 +306,7 @@ export function AmountInput({
   secondary?: ReactNode;
 }) {
   const id = useId();
+  const touch = useTouch();
   return (
     <div className="rounded-xl border border-line/40 bg-surface px-5 py-8 text-center shadow-e1 transition-shadow duration-200 focus-within:border-accent focus-within:shadow-e2">
       <label htmlFor={id} className="sr-only">
@@ -318,7 +323,8 @@ export function AmountInput({
         </span>
         <input
           id={id}
-          inputMode="decimal"
+          inputMode={touch ? "none" : "decimal"}
+          data-pad={touch || undefined}
           enterKeyHint="done"
           autoComplete="off"
           placeholder="0.00"

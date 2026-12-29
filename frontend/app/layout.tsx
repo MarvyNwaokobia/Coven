@@ -1,5 +1,6 @@
 import RefreshBoundary from "@/components/RefreshBoundary";
 import KeyboardAware from "@/components/KeyboardAware";
+import NumberPad from "@/components/NumberPad";
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -57,6 +58,7 @@ export default function RootLayout({
         <InstallCapture />
         <UpdatePrompt />
         <KeyboardAware />
+        <NumberPad />
         <RefreshBoundary>{children}</RefreshBoundary>
         <SiteFooter />
       </body>

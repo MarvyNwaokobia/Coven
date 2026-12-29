@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Sheet from "@/components/Sheet";
+import { useTouch } from "@/lib/useTouch";
 
 export interface PickOption {
   value: string;
@@ -91,11 +92,19 @@ function Results({
 }) {
   const [query, setQuery] = useState("");
   const found = searchOptions(options, query);
+  const touch = useTouch();
+  const list = useRef<HTMLUListElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  // New results start at the top, wherever the list had been scrolled to.
+  useEffect(() => {
+    list.current?.scrollTo({ top: 0 });
+  }, [query]);
 
   return (
     <Sheet label={label} busy={false} onClose={onClose}>
       {/* A fixed height, so the pop-up does not jump about as the list narrows. */}
-      <div className="flex h-[75dvh] flex-col">
+      {/* It may shrink to fit above the keyboard: the search box stays put and only the list scrolls. */}
+      <div className="flex h-[75dvh] min-h-0 flex-col overflow-hidden">
         <div className="space-y-3 p-4 pb-2">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-extrabold text-ink">{label}</h2>
@@ -108,7 +117,9 @@ function Results({
             enterKeyHint="search"
             aria-label={searchLabel}
             placeholder={searchLabel}
-            autoFocus
+            ref={field}
+            // On a phone the whole list shows first; the keyboard waits until the box is tapped.
+            autoFocus={!touch}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -119,7 +130,12 @@ function Results({
             className="h-12 w-full rounded-lg border border-line bg-surface-2 px-4 text-base text-ink placeholder:text-ink-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           />
         </div>
-        <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+        <ul
+          ref={list}
+          // Scrolling the results puts the keyboard away, to show more of them.
+          onTouchMove={() => field.current?.blur()}
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-4"
+        >
           {found.map((o) => (
             <li key={o.value}>
               <button
@@ -145,11 +161,17 @@ function Results({
   );
 }
 
-/** Every word typed must appear somewhere; names that start with what was typed come first. */
+/** Every word typed must appear somewhere. A full name or code comes first, then names starting that way. */
 function searchOptions(options: PickOption[], query: string): PickOption[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = query.trim().toLowerCase();
+  const words = typed.split(/\s+/).filter(Boolean);
   if (words.length === 0) return options;
-  const text = (o: PickOption) => `${o.label} ${o.detail ?? ""}`.toLowerCase();
-  const starts = (o: PickOption) => Number(o.label.toLowerCase().startsWith(words[0]));
-  return options.filter((o) => words.every((w) => text(o).includes(w))).sort((a, b) => starts(b) - starts(a));
+  const text = (o: PickOption) => `${o.label} ${o.value} ${o.detail ?? ""}`.toLowerCase();
+  const rank = (o: PickOption) => {
+    const names = [o.label, o.value, o.detail ?? ""].map((n) => n.toLowerCase());
+    if (names.includes(typed)) return 3;
+    if (names[0].startsWith(typed)) return 2;
+    return names[0].split(/[\s(]+/).some((w) => w.startsWith(words[0])) ? 1 : 0;
+  };
+  return options.filter((o) => words.every((w) => text(o).includes(w))).sort((a, b) => rank(b) - rank(a));
 }

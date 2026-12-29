@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
+import { useSearchPad } from "@/lib/useSearchPad";
 import { Avatar, Input, Spinner, EmptyState } from "./ui";
 import { SearchIcon } from "./Icons";
 import type { User } from "@/lib/types";
@@ -21,6 +22,7 @@ export default function UserSearch({
   const [q, setQ] = useState("");
   const [results, setResults] = useState<SearchUser[]>([]);
   const [loading, setLoading] = useState(false);
+  const pad = useSearchPad();
   const [searched, setSearched] = useState(false);
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export default function UserSearch({
           autoComplete="off"
           autoFocus
           className="pl-11"
+          {...pad}
         />
         <SearchIcon
           aria-hidden="true"

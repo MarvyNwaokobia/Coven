@@ -22,3 +22,13 @@ export function pressKey(value: string, key: string, start = value.length, end =
   if ((next.split(".")[1]?.length ?? 0) > 6) return same;
   return { value: next, caret };
 }
+
+/** The same for ordinary text, as typed on the search keyboard. */
+export function typeKey(value: string, key: string, start = value.length, end = value.length): { value: string; caret: number } {
+  if (key === "clear") return { value: "", caret: 0 };
+  if (key === "back") {
+    const from = start === end ? Math.max(0, start - 1) : start;
+    return { value: value.slice(0, from) + value.slice(end), caret: from };
+  }
+  return { value: value.slice(0, start) + key + value.slice(end), caret: start + key.length };
+}

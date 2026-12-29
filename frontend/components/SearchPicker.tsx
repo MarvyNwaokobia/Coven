@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Sheet from "@/components/Sheet";
-import { useTouch } from "@/lib/useTouch";
+import { useSearchPad } from "@/lib/useSearchPad";
 
 export interface PickOption {
   value: string;
@@ -92,7 +92,7 @@ function Results({
 }) {
   const [query, setQuery] = useState("");
   const found = searchOptions(options, query);
-  const touch = useTouch();
+  const pad = useSearchPad();
   const list = useRef<HTMLUListElement>(null);
   const field = useRef<HTMLInputElement>(null);
   // New results start at the top, wherever the list had been scrolled to.
@@ -118,8 +118,11 @@ function Results({
             aria-label={searchLabel}
             placeholder={searchLabel}
             ref={field}
-            // On a phone the whole list shows first; the keyboard waits until the box is tapped.
-            autoFocus={!touch}
+            // Ready to type at once. Scrolling the list puts the keyboard away.
+            autoFocus
+            autoComplete="off"
+            autoCorrect="off"
+            {...pad}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {

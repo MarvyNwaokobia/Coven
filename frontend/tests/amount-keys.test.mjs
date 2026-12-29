@@ -21,3 +21,10 @@ test("deletes at the cursor and clears", () => {
   assert.equal(pressKey("125", "back", 0, 3).value, "");
   assert.equal(pressKey("125", "clear").value, "");
 });
+
+test("types and deletes text for the search keyboard", async () => {
+  const { typeKey } = await load("lib/amountKeys.ts");
+  assert.deepEqual(typeKey("yn", "e", 1, 1), { value: "yen", caret: 2 });
+  assert.equal(typeKey("yen", "back").value, "ye");
+  assert.equal(typeKey("yen", " ", 0, 3).value, " ");
+});

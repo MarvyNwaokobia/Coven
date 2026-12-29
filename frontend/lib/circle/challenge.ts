@@ -1,5 +1,6 @@
 "use client";
 
+import { themePinScreen } from "@/lib/circle/pinTheme";
 import { W3SSdk } from "@circle-fin/w3s-pw-web-sdk";
 
 export interface ChallengeCredentials {
@@ -18,6 +19,7 @@ export function runChallenge(creds: ChallengeCredentials): Promise<void> {
     const sdk = new W3SSdk({
       appSettings: { appId: process.env.NEXT_PUBLIC_CIRCLE_APP_ID! },
     });
+    themePinScreen(sdk);
     sdk.setAuthentication({ userToken: creds.userToken, encryptionKey: creds.encryptionKey });
     sdk.execute(creds.challengeId, (error) => {
       if (error) {

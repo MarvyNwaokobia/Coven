@@ -1,5 +1,6 @@
 "use client";
 
+import { useTouch } from "@/lib/useTouch";
 import { useCached } from "@/lib/useCached";
 import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
@@ -34,6 +35,7 @@ function likelyCountry(): string {
 
 export default function ProfileSettingsPage() {
   const { user, setUser } = useAuth();
+  const touch = useTouch();
   const [avatarBusy, setAvatarBusy] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<ProfileDetails>(EMPTY_DETAILS);
@@ -234,7 +236,7 @@ export default function ProfileSettingsPage() {
           Fields marked <span className="font-bold text-accent">required</span> are needed. Fill the optional ones now or later.
         </p>
         <Group title="What others see" note="Shown on your public profile. All optional.">
-          <Input label="Name" value={displayName} maxLength={50} onChange={(e) => { setDisplayName(e.target.value); setSaved(false); }} />
+          <Input label="Name" autoCapitalize="words" value={displayName} maxLength={50} onChange={(e) => { setDisplayName(e.target.value); setSaved(false); }} />
           <Input label="About" value={bio} maxLength={160} placeholder="A line about you" onChange={(e) => { setBio(e.target.value); setSaved(false); }} />
         </Group>
 
@@ -243,7 +245,7 @@ export default function ProfileSettingsPage() {
         ) : (
           <>
             <Group title="Personal details" note="Only you can see these.">
-              <Input label="Full name (required)" value={form.fullName} maxLength={80} autoComplete="name" onChange={(e) => set("fullName", e.target.value)} />
+              <Input label="Full name (required)" autoCapitalize="words" value={form.fullName} maxLength={80} autoComplete="name" onChange={(e) => set("fullName", e.target.value)} />
               <Input label="Email (from your sign-in)" value={user?.email ?? ""} readOnly disabled />
               <div>
                 <span className="mb-1.5 block text-xs font-semibold text-ink-soft">Phone number (required)</span>
@@ -260,7 +262,8 @@ export default function ProfileSettingsPage() {
                   <input
                     aria-label="Phone number"
                     type="tel"
-                    inputMode="numeric"
+                    inputMode={touch ? "none" : "numeric"}
+                    data-pad={touch ? "digits" : undefined}
                     autoComplete="tel-national"
                     value={number}
                     maxLength={15}

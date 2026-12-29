@@ -7,7 +7,7 @@ import { useTouch } from "@/lib/useTouch";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
 const LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-const SYMBOLS = ["1234567890", "@_.-+()?!", "&'/,:;#"];
+const SYMBOLS = ["1234567890", "@#_.-+()?!", "'\"/,:;$%&"];
 
 /** One key design for letters and numbers, so the two keyboards line up and look alike. */
 const KEY =
@@ -30,15 +30,28 @@ function useHold(onHeld: () => void) {
   return { onPointerDown: () => (hold.current = window.setTimeout(onHeld, 600)), onPointerUp: release, onPointerLeave: release };
 }
 
-/** Coven's letters, for search boxes. Shift capitalises one letter; tapped twice it stays on. */
-function Letters({ onKey, onSearch }: { onKey: (key: string) => void; onSearch: () => void }) {
+/** Whether the next letter typed into `field` should start as a capital, the way phones do it. */
+function wantsCapital(field: HTMLInputElement) {
+  const mode = field.getAttribute("autocapitalize");
+  if (field.dataset.pad !== "text" || mode === "none" || mode === "off") return false;
+  return field.value === "" || (mode === "words" ? /\s$/ : /[.!?]\s$/).test(field.value);
+}
+
+/** Coven's letters. Shift capitalises one letter; tapped twice it stays on. */
+function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (key: string) => void; onEnter: () => void }) {
+  const search = field.dataset.pad === "search";
   const [symbols, setSymbols] = useState(false);
   const [shift, setShift] = useState<"off" | "once" | "lock">("off");
   const holding = useHold(() => onKey("clear"));
   const rows = symbols ? SYMBOLS : LETTERS;
+  useEffect(() => {
+    setSymbols(false);
+    setShift(wantsCapital(field) ? "once" : "off");
+  }, [field]);
   const type = (k: string) => {
     onKey(shift === "off" || symbols ? k : k.toUpperCase());
-    if (shift === "once") setShift("off");
+    // The field already holds the new letter, so this looks at what comes next.
+    if (shift !== "lock") setShift(wantsCapital(field) ? "once" : "off");
   };
   return (
     <div className="touch-manipulation select-none space-y-2.5">
@@ -74,22 +87,29 @@ function Letters({ onKey, onSearch }: { onKey: (key: string) => void; onSearch: 
         <button type="button" onClick={() => setSymbols((s) => !s)} className={`${KEY} w-[18%] text-base`}>
           {symbols ? "abc" : "123"}
         </button>
-        <button type="button" aria-label="Space" onClick={() => onKey(" ")} className={`${KEY} flex-1 text-sm text-ink-mute`}>
+        <button type="button" aria-label="Space" onClick={() => type(" ")} className={`${KEY} flex-1 text-sm text-ink-mute`}>
           space
         </button>
-        <button type="button" onClick={onSearch} className={`${KEY} w-[26%] !bg-accent text-base !text-[color:var(--on-accent,#fff)]`}>
-          Search
+        {!search && (
+          <button type="button" aria-label="Full stop" onClick={() => type(".")} className={`${KEY} w-[11%] text-[1.375rem]`}>
+            .
+          </button>
+        )}
+        <button type="button" onClick={onEnter} className={`${KEY} w-[26%] !bg-accent text-base !text-[color:var(--on-accent,#fff)]`}>
+          {search ? "Search" : "Done"}
         </button>
       </div>
     </div>
   );
 }
 
-function Keys({ onKey }: { onKey: (key: string) => void }) {
+function Keys({ onKey, decimal = true }: { onKey: (key: string) => void; decimal?: boolean }) {
   const holding = useHold(() => onKey("clear"));
   return (
     <div className="grid touch-manipulation select-none grid-cols-3 gap-1.5">
-      {KEYS.map((k) => (
+      {KEYS.map((k) => (k === "." && !decimal ? (
+        <span key={k} />
+      ) : (
         <button
           key={k}
           type="button"
@@ -100,7 +120,7 @@ function Keys({ onKey }: { onKey: (key: string) => void }) {
         >
           {k === "back" ? <BackIcon /> : k}
         </button>
-      ))}
+      )))}
     </div>
   );
 }
@@ -186,7 +206,8 @@ export function AmountPad({ value, onChange, children }: { value: string; onChan
 function press(field: HTMLInputElement, key: string) {
   if (field.disabled || field.readOnly) return;
   const length = field.value.length;
-  const apply = field.dataset.pad === "search" ? typeKey : pressKey;
+  // Account and phone numbers are digits kept as typed: a leading zero matters.
+  const apply = field.dataset.pad === "search" || field.dataset.pad === "text" || field.dataset.pad === "digits" ? typeKey : pressKey;
   const next = apply(field.value, key, field.selectionStart ?? length, field.selectionEnd ?? length);
   if (next.value === field.value) return;
   if (field.maxLength > 0 && next.value.length > field.maxLength) return;
@@ -197,7 +218,7 @@ function press(field: HTMLInputElement, key: string) {
 
 /**
  * Coven's keyboard for any input marked data-pad, which also asks the phone not to show its own:
- * letters for data-pad="search", otherwise the number keys for amounts in pop-ups and forms. The pad reports its height in --keyboard, so pop-ups and
+ * letters for data-pad="search" or "text", otherwise the number keys for amounts in pop-ups and forms. The pad reports its height in --keyboard, so pop-ups and
  * pages make room for it instead of being covered.
  */
 export default function NumberPad() {
@@ -263,16 +284,17 @@ export default function NumberPad() {
 
   if (!shown) return null;
   const search = shown.dataset.pad === "search";
+  const letters = search || shown.dataset.pad === "text";
   // What the phone's Search key would do: act on the first result, then put the keyboard away.
   const submit = () => {
-    shown.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    if (search) shown.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     shown.blur();
   };
   return createPortal(
     <div
       ref={pad}
       role="group"
-      aria-label={search ? "Keyboard" : "Number pad"}
+      aria-label={letters ? "Keyboard" : "Number pad"}
       // Touching the pad must not take focus from the field being filled.
       onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
@@ -282,8 +304,8 @@ export default function NumberPad() {
       }`}
     >
       <div className="mx-auto max-w-md">
-        {search ? (
-          <Letters onKey={(k) => press(shown, k)} onSearch={submit} />
+        {letters ? (
+          <Letters field={shown} onKey={(k) => press(shown, k)} onEnter={submit} />
         ) : (
           <>
             <div className="-mt-2 flex justify-end">
@@ -291,7 +313,7 @@ export default function NumberPad() {
                 Done
               </button>
             </div>
-            <Keys onKey={(k) => press(shown, k)} />
+            <Keys decimal={shown.dataset.pad !== "digits"} onKey={(k) => press(shown, k)} />
           </>
         )}
       </div>

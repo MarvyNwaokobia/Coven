@@ -194,8 +194,15 @@ export const Input = forwardRef<
 >(function Input({ className = "", label, hint, error, prefix, id, ...props }, ref) {
   const autoId = useId();
   const inputId = id ?? autoId;
-  // On phones, amounts are typed on Coven's own pad.
-  const pad = useTouch() && props.inputMode === "decimal";
+  // On phones, everything is typed on Coven's own keyboard. Emails, passwords and dates keep the
+  // phone's, which is what fills them in.
+  const touch = useTouch();
+  const { type = "text", inputMode, readOnly, disabled } = props;
+  const asked = (props as { "data-pad"?: string })["data-pad"];
+  const pad =
+    !touch || readOnly || disabled || !["text", "search"].includes(type)
+      ? undefined
+      : asked ?? (inputMode === "decimal" ? "decimal" : inputMode === "numeric" ? "digits" : !inputMode || inputMode === "text" ? "text" : undefined);
 
   const control = (
     <div className="relative">
@@ -223,7 +230,7 @@ export const Input = forwardRef<
           ${className}
         `}
         {...props}
-        {...(pad ? { inputMode: "none" as const, "data-pad": true } : {})}
+        {...(pad ? { inputMode: "none" as const, "data-pad": pad } : {})}
       />
     </div>
   );

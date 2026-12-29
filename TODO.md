@@ -42,3 +42,9 @@ Nothing left from this round. It is live; see Check by hand.
 
 ## Customer service
 - [ ] Help page with a chat assistant for problems and questions (later)
+
+## Account deletion
+
+- Run `020_account_deletion.sql` on testnet, then mainnet.
+- Terms still need the company's registered address and a lawyer's check.
+- The app does not check age or record a parent's consent.

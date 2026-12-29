@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import SignOutSheet from "@/components/SignOutSheet";
 import AppShell from "@/components/AppShell";
 import { SettingsGroup, SettingsRow } from "@/components/SettingsList";
 import { Avatar, Card } from "@/components/ui";
@@ -22,7 +24,8 @@ import { NETWORK, NETWORK_LABEL } from "@/lib/network";
 
 /** The Settings home: a short list of sections, each opening its own page. */
 export default function SettingsPage() {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
+  const [leaving, setLeaving] = useState(false);
   const { mode: installMode, install } = useInstall();
   const { preference: theme } = useTheme();
 
@@ -78,9 +81,11 @@ export default function SettingsPage() {
         </SettingsGroup>
 
         <SettingsGroup title="Session" tone="danger">
-          <SettingsRow tone="danger" icon={<LogoutIcon className="h-4 w-4" />} label="Sign out" hint="You can sign back in with Google" onClick={signOut} />
+          <SettingsRow tone="danger" icon={<LogoutIcon className="h-4 w-4" />} label="Sign out" hint="You can sign back in with Google" onClick={() => setLeaving(true)} />
+          <SettingsRow tone="danger" href="/settings/delete-account" icon={<ShieldIcon className="h-4 w-4" />} label="Delete account" hint="Remove your account for good" />
         </SettingsGroup>
       </div>
+      {leaving && <SignOutSheet onClose={() => setLeaving(false)} />}
     </AppShell>
   );
 }

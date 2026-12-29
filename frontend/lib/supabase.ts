@@ -40,5 +40,6 @@ export async function getAuthedUser(req: Request) {
     .eq("id", authData.user.id)
     .single();
 
-  return user;
+  // A deleted account stays signed out, even on a device still holding its token.
+  return user?.deleted_at ? null : user;
 }

@@ -137,12 +137,19 @@ export function installFakes() {
         ...(email ? { email, email_confirmed_at: row.email_unconfirmed ? null : "2026-01-01T00:00:00Z" } : {}),
       });
     }
+    if ((m = u.pathname.match(/^\/auth\/v1\/admin\/users\/(.+)$/)) && method === "DELETE") {
+      table("deletedSignIns").push(m[1]);
+      return json({});
+    }
+    if (u.pathname.startsWith("/storage/v1/object/list/")) return json([]);
     if ((m = u.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/))) {
       table("rpc").push({ fn: m[1], args: JSON.parse(init.body) });
       return json(null, 204);
     }
     if ((m = u.pathname.match(/^\/rest\/v1\/(\w+)$/))) {
       const name = m[1];
+      // A migration that has not been run: PostgREST answers that the table is not there.
+      if (world.missingTables?.includes(name)) return json({ code: "PGRST205", message: "no such table" }, 404);
       const rows = table(name);
       if (method === "GET") {
         let found = rows.filter((r) => matches(r, u.searchParams));

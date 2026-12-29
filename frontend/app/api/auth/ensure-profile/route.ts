@@ -25,9 +25,15 @@ export async function POST(req: Request) {
 
   const { data: existing } = await admin
     .from("users")
-    .select("id, username")
+    .select("*")
     .eq("id", userId)
     .maybeSingle();
+
+  if (existing?.deleted_at) {
+    // Deletion did not finish removing the sign-in. Finish it, so the next one starts fresh.
+    await admin.auth.admin.deleteUser(userId);
+    return NextResponse.json({ error: "That account was deleted. Sign in again to start a new one." }, { status: 401 });
+  }
 
   if (existing) {
     // The placeholder username is only ever replaced by a real claim in

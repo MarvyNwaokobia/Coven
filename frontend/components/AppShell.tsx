@@ -6,7 +6,8 @@ import { ReactNode, useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell";
 import InstallPill from "./InstallPill";
 import { Avatar, Skeleton } from "./ui";
-import { useAuth, signOut } from "@/lib/useAuth";
+import { useAuth } from "@/lib/useAuth";
+import SignOutSheet from "@/components/SignOutSheet";
 import {
   HomeIcon,
   CirclesIcon,
@@ -35,6 +36,7 @@ function useActiveTab() {
 /* ------------------------------------------------------------- Desktop nav */
 
 function Sidebar() {
+  const [leaving, setLeaving] = useState(false);
   const isActive = useActiveTab();
   const { user } = useAuth({ optional: true });
 
@@ -109,13 +111,14 @@ function Sidebar() {
             <p className="mt-0.5 truncate text-xs text-ink-mute">Arc · USDC</p>
           </div>
           <button
-            onClick={signOut}
+            onClick={() => setLeaving(true)}
             aria-label="Sign out"
             title="Sign out"
             className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-ink-mute transition-colors duration-200 hover:bg-neg-soft hover:text-neg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <LogoutIcon className="h-4 w-4" />
           </button>
+          {leaving && <SignOutSheet onClose={() => setLeaving(false)} />}
         </div>
       </div>
     </aside>

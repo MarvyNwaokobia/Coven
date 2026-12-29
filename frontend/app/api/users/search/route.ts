@@ -26,5 +26,6 @@ export async function GET(req: Request) {
     .limit(10);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ users: data });
+  // Deleted accounts keep a placeholder row that nobody should be able to pay.
+  return NextResponse.json({ users: (data ?? []).filter((u) => !u.username.startsWith("deleted_")) });
 }

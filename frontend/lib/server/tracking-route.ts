@@ -13,7 +13,7 @@ export async function trackingRoute(req: Request, run: (user: User, body: Record
     return NextResponse.json(await run(user, body ?? {}));
   } catch (e) {
     if (e instanceof TrackingError) return NextResponse.json({ error: e.message }, { status: 400 });
-    console.error("Tracking request failed:", e);
-    return NextResponse.json({ error: "Something went wrong with your tracking" }, { status: 500 });
+    console.error("Request failed:", e);
+    return NextResponse.json({ error: "Something went wrong. Try again." }, { status: 500 });
   }
 }

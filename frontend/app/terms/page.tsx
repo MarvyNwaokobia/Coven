@@ -93,7 +93,7 @@ export default function TermsPage() {
         <Sec n={3} title="Your account">
           <Bullets
             items={[
-              "You sign in with Google and choose an @username. You must be 18 or older.",
+              "You sign in with Google and choose an @username. If you are under 18, you may use Coven only with your parent or guardian's consent.",
               "You are responsible for your Google account, your device and your PIN.",
               "Coven will never ask for your PIN, a one-time code or a seed phrase. Anyone who does is not Coven.",
               "Keep your details accurate, and do not use someone else's account.",
@@ -232,7 +232,20 @@ export default function TermsPage() {
             complain to the Nigeria Data Protection Commission.
           </p>
           <p>
-            To use any of these rights, message us on{" "}
+            <strong className="text-ink">Deleting your account.</strong> Go to Settings, then Delete account. Money has
+            to be moved out and anything shared with others settled first. Your profile and private records are removed;
+            payments other people also see stay, without your name.
+          </p>
+          <p>
+            <strong className="text-ink">Children.</strong> Under 18s need a parent or guardian&apos;s consent. A parent or
+            guardian can ask us to see or delete their child&apos;s data.
+          </p>
+          <p>
+            To use any of these rights, email{" "}
+            <a href="mailto:kobialtd@gmail.com" className="font-semibold text-accent hover:underline">
+              kobialtd@gmail.com
+            </a>{" "}
+            or message us on{" "}
             <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
               Telegram
             </a>

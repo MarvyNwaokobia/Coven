@@ -30,6 +30,6 @@ export async function GET(req: Request) {
   const { data: people, error: peopleError } = await admin.from("users").select("id, username, display_name, avatar_url").in("id", ids);
   if (peopleError) return NextResponse.json({ error: peopleError.message }, { status: 400 });
 
-  const byId = new Map((people ?? []).map((p) => [p.id, p]));
+  const byId = new Map((people ?? []).filter((p) => !String(p.username).startsWith("deleted_")).map((p) => [p.id, p]));
   return NextResponse.json({ users: recent.map((id) => byId.get(id)).filter(Boolean), usual: usual.map((id) => byId.get(id)).filter(Boolean) });
 }

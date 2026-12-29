@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { validateUsername } from "@/lib/format";
+import { isRetired } from "@/lib/server/delete-account";
 
 /**
  * POST /api/users/create - body: { username, displayName? }
@@ -13,7 +14,8 @@ export async function POST(req: Request) {
   const { username, displayName } = await req.json();
   const clean = String(username ?? "").replace(/^@/, "").toLowerCase();
 
-  const invalid = validateUsername(clean);
+  // "deleted_" marks accounts that were removed.
+  const invalid = clean.startsWith("deleted_") ? "Pick a different username" : validateUsername(clean);
   if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
 
   const admin = getSupabaseAdmin();
@@ -24,7 +26,7 @@ export async function POST(req: Request) {
     .eq("username", clean)
     .neq("id", user.id)
     .maybeSingle();
-  if (taken) return NextResponse.json({ error: "Username is taken" }, { status: 409 });
+  if (taken || (await isRetired(clean))) return NextResponse.json({ error: "Username is taken" }, { status: 409 });
 
   // Wallet setup is a separate PIN-challenge step (see /api/circle/init) -
   // not something we can provision inline here.

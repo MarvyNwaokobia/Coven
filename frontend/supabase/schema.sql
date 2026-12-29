@@ -415,3 +415,81 @@ create table if not exists nearby_presence (
   seen_at timestamptz not null default now()
 );
 alter table nearby_presence enable row level security;
+
+-- Tracking: what payments were for, monthly limits, and business profiles.
+-- Only the server (service role) reads or writes these; nothing is open to the public key.
+
+-- What the payer said a payment was for. `ref` is the id of the payment or cash out.
+create table if not exists payment_categories (
+  user_id uuid not null references users(id) on delete cascade,
+  ref text not null,
+  category text not null,
+  -- Who was paid, so the next payment to them can suggest the same.
+  to_user_id uuid references users(id) on delete cascade,
+  updated_at timestamptz default now(),
+  primary key (user_id, ref)
+);
+create index if not exists payment_categories_to_idx on payment_categories (to_user_id, category);
+alter table payment_categories enable row level security;
+
+-- A monthly limit per category. It warns; it never blocks a payment.
+create table if not exists budgets (
+  user_id uuid not null references users(id) on delete cascade,
+  category text not null,
+  limit_usdc numeric(20,6) not null check (limit_usdc > 0),
+  updated_at timestamptz default now(),
+  primary key (user_id, category)
+);
+alter table budgets enable row level security;
+
+-- Room added to one category for one month ('2026-12').
+create table if not exists budget_extras (
+  user_id uuid not null references users(id) on delete cascade,
+  category text not null,
+  month text not null,
+  amount_usdc numeric(20,6) not null check (amount_usdc > 0),
+  updated_at timestamptz default now(),
+  primary key (user_id, category, month)
+);
+alter table budget_extras enable row level security;
+
+-- People who sell something. With no category, what their customers choose decides the suggestion.
+create table if not exists business_profiles (
+  user_id uuid primary key references users(id) on delete cascade,
+  business_name text not null,
+  category text,
+  updated_at timestamptz default now()
+);
+alter table business_profiles enable row level security;
+
+-- Cash spending people write down themselves, so their month covers more than what moved in Coven.
+-- No money moves. Only the server (service role) reads or writes this; nothing is open to the public key.
+create table if not exists cash_expenses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  -- What was typed, and in which currency.
+  amount numeric(20,2) not null check (amount > 0),
+  currency text not null,
+  -- The same in dollars at the rate when it was written down, which is what charts add up.
+  amount_usdc numeric(20,6) not null check (amount_usdc > 0),
+  category text,
+  note text,
+  spent_at timestamptz not null default now(),
+  created_at timestamptz default now()
+);
+create index if not exists cash_expenses_user_idx on cash_expenses (user_id, spent_at);
+alter table cash_expenses enable row level security;
+
+-- Deleting an account. The row in users stays as an unnamed placeholder, because other people's
+-- payment records point at it; the sign-in itself is removed. So users.id can no longer be tied to
+-- auth.users, or removing the sign-in would try to remove the row and everything that points at it.
+alter table users drop constraint if exists users_id_fkey;
+alter table users add column if not exists deleted_at timestamptz;
+
+-- Old usernames are never handed to someone else, who would otherwise receive payments meant for
+-- the person who left. Only a hash is kept.
+create table if not exists retired_usernames (
+  hash text primary key,
+  retired_at timestamptz default now()
+);
+alter table retired_usernames enable row level security;

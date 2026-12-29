@@ -344,6 +344,13 @@ export default function HomePage() {
                       <span className="block text-xs text-ink-mute">{o.detail}</span>
                     </Link>
                   ))}
+                  <Link href="/savings?new=auto" className="col-span-2 flex items-center gap-3 rounded-2xl bg-surface p-4 shadow-e1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <SwapIcon className="h-5 w-5 shrink-0 text-accent" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold text-ink">Auto-save</span>
+                      <span className="block text-xs text-ink-mute">Money goes into a lock or goal by itself</span>
+                    </span>
+                  </Link>
                   <Link href="/savings" className="col-span-2 flex items-center justify-between gap-3 text-xs text-ink-soft">
                     <span>
                       Already put away: <strong className="text-ink"><Private scope="plans">{money.format(saved)}</Private></strong>

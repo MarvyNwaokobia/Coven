@@ -49,6 +49,9 @@ function Savings() {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [hint, setHint] = useState("");
+  // True once this visit has its own answer, not only what was shown last time.
+  const [fresh, setFresh] = useState(false);
 
   const load = useCallback(async () => {
     // The wallet balance is a nicety: the page still works if it cannot be read.
@@ -62,6 +65,7 @@ function Savings() {
     try {
       setData(await api<{ available: boolean; positions: SavingsPosition[]; autoSaveOn?: boolean }>("/api/savings"));
       setLoadError("");
+      setFresh(true);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Could not load your savings");
     }
@@ -84,6 +88,24 @@ function Savings() {
     if (wanted === "lock") setPanel({ type: "new-lock" });
     if (wanted === "target") setPanel({ type: "new-target" });
   }, [wanted]);
+
+  // "Auto-save" from elsewhere: straight into the form when only one plan can take it.
+  useEffect(() => {
+    if (wanted !== "auto" || !fresh || !data) return;
+    const ready = data.positions.filter((p) => !p.autoSave && (p.kind === "target" || p.locked));
+    if (!data.autoSaveOn) setHint("Auto-save is not switched on yet.");
+    else if (ready.length === 1) setPanel({ type: "auto", position: ready[0] });
+    else if (ready.length > 1) {
+      setHint("Tap Auto-save on the plan you want to fill.");
+      requestAnimationFrame(() => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth" }));
+    } else if (data.positions.some((p) => p.autoSave)) setHint("Auto-save is already on for your plans.");
+    else {
+      setHint("Auto-save fills a lock or a goal, so make one first.");
+      setPanel({ type: "new-target" });
+    }
+    // Once per visit: later refreshes must not reopen the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, fresh]);
 
   // Refresh when a lock reaches its date, so its buttons change without a reload.
   useEffect(() => {
@@ -140,6 +162,7 @@ function Savings() {
           </div>
         )}
         {done && <Alert tone="pos">{done}</Alert>}
+        {hint && !done && <Alert tone="info">{hint}</Alert>}
         {!panel && error && <Alert>{error}</Alert>}
 
         {!data ? (

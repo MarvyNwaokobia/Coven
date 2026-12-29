@@ -222,7 +222,7 @@ export default function SavingsView({
       </section>
 
       {locks.length + targets.length > 0 && (
-        <section aria-label="Your plans">
+        <section id="plans" aria-label="Your plans" className="scroll-mt-20">
           <SectionHeading title="Your plans" count={locks.length + targets.length} />
           <div className="grid gap-3 sm:grid-cols-2">
             {[...locks, ...targets].map((p) => (

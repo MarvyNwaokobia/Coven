@@ -1,5 +1,6 @@
 "use client";
 
+import { SAVINGS_ON } from "@/lib/network";
 import { useDisplayMoney } from "@/lib/useDisplayMoney";
 import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import Private, { EyeToggle } from "@/components/Private";
@@ -253,9 +254,16 @@ export function AccountSheet({
             </div>
 
             {isSavingsAccount(account) && (
-              <Link href="/savings" className="block text-center text-sm font-bold text-accent">
-                Lock money or set a goal
-              </Link>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { href: "/savings", label: "Lock or set a goal" },
+                  ...(SAVINGS_ON ? [{ href: "/savings?new=auto", label: "Auto-save" }] : []),
+                ].map((o) => (
+                  <Link key={o.href} href={o.href} className="flex min-h-11 items-center justify-center rounded-full border border-accent-line bg-accent-soft px-3 text-center text-sm font-bold text-accent only:col-span-2">
+                    {o.label}
+                  </Link>
+                ))}
+              </div>
             )}
 
             <AccountOptions account={account} onPick={go} />
@@ -317,8 +325,8 @@ export function AccountSheet({
         ) : (
           <div className="flex gap-2">
             <Button type="button" variant="secondary" disabled={busy} onClick={() => go("home")}>Back</Button>
-            <Button type="submit" fullWidth loading={busy} disabled={(tooMuch && (view === "add" || view === "take")) || (view === "rename" && !name.trim())} variant={view === "delete" ? "danger" : "primary"}>
-              {view === "add" ? "Add money" : view === "take" ? "Move" : view === "rule" || view === "rename" ? "Save" : "Delete"}
+            <Button type="submit" fullWidth loading={busy} disabled={((tooMuch || !Number(amount)) && (view === "add" || view === "take")) || (view === "rename" && !name.trim())} variant={view === "delete" ? "danger" : "primary"}>
+              {(view === "add" || view === "take") && !Number(amount) ? "Enter an amount" : view === "add" ? "Add money" : view === "take" ? "Move" : view === "rule" || view === "rename" ? "Save" : "Delete"}
             </Button>
           </div>
         )}

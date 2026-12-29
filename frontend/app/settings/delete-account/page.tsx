@@ -46,7 +46,7 @@ export default function DeleteAccountPage() {
     setError("");
     try {
       await api("/api/account/delete", { json: { username: typed } });
-      await signOut();
+      await signOut("global");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not delete your account");
       setBusy(false);

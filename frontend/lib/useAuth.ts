@@ -98,10 +98,11 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
-export async function signOut() {
+/** Signs out this device, or with "global" every device that is signed in to the account. */
+export async function signOut(scope: "local" | "global" = "local") {
   clearAuthCache();
   clearHome();
   clearCache(); // balances, history and profile kept for opening pages quickly
-  await getSupabaseBrowser().auth.signOut();
+  await getSupabaseBrowser().auth.signOut({ scope });
   window.location.href = "/";
 }

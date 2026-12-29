@@ -15,7 +15,7 @@ export default function SignOutSheet({ onClose }: { onClose: () => void }) {
         <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
           <li>Your money and history stay in your account.</li>
           <li>Balances saved on this device are removed.</li>
-          <li>You will need to sign in with Google again.</li>
+          <li>You will need to sign in with Google again, on this device only.</li>
         </ul>
         <div className="flex gap-2.5">
           <Button variant="secondary" size="lg" className="flex-1" disabled={busy} onClick={onClose}>
@@ -33,6 +33,17 @@ export default function SignOutSheet({ onClose }: { onClose: () => void }) {
             Sign out
           </Button>
         </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            setBusy(true);
+            signOut("global").catch(() => setBusy(false));
+          }}
+          className="min-h-11 w-full cursor-pointer text-sm font-semibold text-ink-soft underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          Lost a phone? Sign out of all devices
+        </button>
       </div>
     </Sheet>
   );

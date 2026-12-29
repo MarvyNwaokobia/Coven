@@ -19,7 +19,9 @@ export default function SignupPage() {
 
   // An invite link lands here as /signup?ref=<username>; keep it through the Google redirect.
   useEffect(() => {
-    stashRef(new URLSearchParams(window.location.search).get("ref"));
+    const query = new URLSearchParams(window.location.search);
+    stashRef(query.get("ref"));
+    if (query.has("ended")) setError("Your sign-in on this device ended. Sign in again to carry on.");
   }, []);
 
   async function handleGoogleLogin() {

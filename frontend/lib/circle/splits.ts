@@ -22,17 +22,17 @@ export async function createSplit(params: {
  * caller sees one call. `complete` is true when yours was the last share and the escrow has
  * released the total to the creator.
  */
-export async function paySplitShare(splitId: string): Promise<{ complete: boolean }> {
+export async function paySplitShare(splitId: string): Promise<{ complete: boolean; paymentId?: string }> {
   for (let i = 0; i < 2; i++) {
     const creds = await api<ChallengeCredentials & { step: "approve" | "pay" }>(
       `/api/splits/${splitId}/pay-challenge`,
       { json: {} }
     );
     await runChallenge(creds);
-    const result = await api<{ approved?: boolean; complete?: boolean }>(`/api/splits/${splitId}/pay-confirm`, {
+    const result = await api<{ approved?: boolean; complete?: boolean; payment?: { id: string } }>(`/api/splits/${splitId}/pay-confirm`, {
       json: { step: creds.step },
     });
-    if (creds.step === "pay") return { complete: result.complete === true };
+    if (creds.step === "pay") return { complete: result.complete === true, paymentId: result.payment?.id };
   }
   throw new Error("Your payment could not be completed. Please try again.");
 }

@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
+import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import {
   createGoal,
   contributeToGoal,
@@ -57,6 +58,7 @@ export default function CircleDetailPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [payingSplit, setPayingSplit] = useState<string | null>(null);
+  const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
 
   const [showGoal, setShowGoal] = useState(false);
   const [goalDescription, setGoalDescription] = useState("");
@@ -105,12 +107,15 @@ export default function CircleDetailPage() {
     setPayingSplit(splitId);
     setError("");
     try {
-      if (data?.splits.find((s) => s.id === splitId)?.contract_split_id) {
-        await paySplitShare(splitId); // held in escrow: approve if needed, then pay into the contract
+      const split = data?.splits.find((s) => s.id === splitId);
+      let paymentId: string | undefined;
+      if (split?.contract_split_id) {
+        ({ paymentId } = await paySplitShare(splitId)); // held in escrow: approve if needed, then pay into the contract
       } else {
         await approveTransfer({ kind: "split", splitId }); // legacy split: a direct transfer to the creator
-        await api(`/api/splits/${splitId}/pay`, { json: {} });
+        paymentId = (await api<{ payment?: { id: string } }>(`/api/splits/${splitId}/pay`, { json: {} })).payment?.id;
       }
+      await saveCategory(paymentId, chosenCategory(paidFor[splitId], split?.description));
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Payment failed");
@@ -410,6 +415,10 @@ export default function CircleDetailPage() {
                         .map((m) => `@${m.user?.username} ${formatUSDC(m.amount_owed_usdc)}`)
                         .join(" · ")}
                     </p>
+                  )}
+
+                  {mine && !mine.paid && (
+                    <PaidFor value={chosenCategory(paidFor[s.id], s.description)} onChange={(c) => setPaidFor((now) => ({ ...now, [s.id]: c }))} />
                   )}
 
                   {mine && !mine.paid && (

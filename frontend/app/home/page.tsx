@@ -7,6 +7,7 @@ import Private, { EyeToggle } from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
+import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import SalesCard from "@/components/SalesCard";
 import AppShell from "@/components/AppShell";
 import AccountOptions, { type AccountOption } from "@/components/accounts/AccountOptions";
@@ -70,6 +71,7 @@ export default function HomePage() {
   const [selected, setSelected] = useState("all");
   const [savings, setSavings] = useState<SavingsPosition[]>([]);
   const [payFrom, setPayFrom] = useState<Record<string, string>>({});
+  const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
   const [hidden] = useBalanceHidden("main");
   const [plansHidden] = useBalanceHidden("plans");
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -223,6 +225,7 @@ export default function HomePage() {
     try {
       await approveTransfer({ kind: "request", requestId: id });
       const { payment } = await api<{ payment: Payment }>(`/api/payments/${id}/pay`, { json: {} });
+      await saveCategory(payment.id, chosenCategory(paidFor[id], requests.find((r) => r.id === id)?.note));
       setRequests((rs) => rs.filter((r) => r.id !== id));
       if (fromAccount) {
         await api("/api/accounts/spend", { json: { accountId: fromAccount, paymentId: payment.id } }).catch(() =>
@@ -415,6 +418,7 @@ export default function HomePage() {
                             />
                           </div>
                         )}
+                        <PaidFor value={chosenCategory(paidFor[r.id], r.note)} onChange={(c) => setPaidFor((now) => ({ ...now, [r.id]: c }))} />
                         <div className="flex w-full gap-2 sm:w-auto">
                           <Button
                             variant="secondary"

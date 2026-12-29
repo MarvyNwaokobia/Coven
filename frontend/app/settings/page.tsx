@@ -91,7 +91,7 @@ export default function SettingsPage() {
         )}
 
         <SettingsGroup title="Support and legal">
-          <SettingsRow href="/settings/help" icon={<CreditCardIcon className="h-4 w-4" />} label="Help and bug reports" hint="Contact us, copy debug info" />
+          <SettingsRow href="/help" icon={<CreditCardIcon className="h-4 w-4" />} label="Help" hint="Find answers or reach a person" />
           <SettingsRow href="/terms" icon={<ShieldIcon className="h-4 w-4" />} label="Terms and privacy" hint="How Coven works and what we keep" />
         </SettingsGroup>
 

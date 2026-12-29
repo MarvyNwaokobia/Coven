@@ -369,6 +369,8 @@ export default function NumberPad() {
   const submit = () => {
     correct(shown);
     if (search) shown.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    // A field that is its whole form, like the help question, is sent by Done.
+    if (shown.dataset.enter === "submit") shown.form?.requestSubmit();
     shown.blur();
   };
   return createPortal(

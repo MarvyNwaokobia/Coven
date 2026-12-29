@@ -250,6 +250,15 @@ export default function AppShell({
             <div className="flex shrink-0 items-center gap-1.5">
               {action}
               <InstallPill />
+              {pathname !== "/help" && (
+                <Link
+                  href="/help"
+                  aria-label="Help"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-ink-soft transition-[background-color,color,scale] duration-200 hover:bg-surface-2 hover:text-ink active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <HelpIcon />
+                </Link>
+              )}
               <NotificationBell />
               <Link
                 href="/settings"
@@ -277,5 +286,14 @@ export default function AppShell({
 
       {!flow && <BottomTabs />}
     </div>
+  );
+}
+
+function HelpIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.25" />
+      <path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.2-2.6 3.9M12 17.3h.01" />
+    </svg>
   );
 }

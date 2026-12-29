@@ -4,7 +4,7 @@
 Nothing left from the last round; see Check by hand.
 
 ## Features
-- [ ] Help page with a chat assistant for problems and questions
+- [ ] Read through the help answers and tell me what people ask that they miss
 - [ ] Savings notifications
 - [ ] Auto-save: scheduled, on spend and on receive
 - [ ] Exchange quotes and invoices

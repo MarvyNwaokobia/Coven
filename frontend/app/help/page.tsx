@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
+import HelpChat from "@/components/HelpChat";
 import { Button, Card } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -12,7 +13,7 @@ import { TELEGRAM_URL, X_URL } from "@/lib/community";
 const LINK =
   "inline-flex items-center rounded-lg border border-line px-3.5 py-2 text-sm font-bold text-ink transition-colors duration-200 hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
-export default function HelpSettingsPage() {
+export default function HelpPage() {
   const { user } = useAuth();
   const [wallet, setWallet] = useState<string | null>(null);
   const [debugCopied, setDebugCopied] = useState(false);
@@ -46,13 +47,15 @@ export default function HelpSettingsPage() {
   }
 
   return (
-    <AppShell title="Help and bug reports" subtitle="We read every report" back>
+    <AppShell title="Help" back>
       <div className="mx-auto max-w-xl space-y-5">
+        <HelpChat />
+
         <Card className="space-y-3">
           <div>
-            <p className="text-sm font-bold text-ink">Report a problem</p>
+            <p className="text-sm font-bold text-ink">Reach a person</p>
             <p className="text-xs text-ink-mute">
-              Copy your debug info and paste it into your report, with what you did, what you expected and what
+              Copy your debug info and paste it into your message, with what you did, what you expected and what
               happened. It has no email, phone or PIN.
             </p>
           </div>
@@ -62,6 +65,9 @@ export default function HelpSettingsPage() {
             </Button>
             <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
               Telegram <span aria-hidden="true" className="ml-1">↗</span>
+            </a>
+            <a href="mailto:kobialtd@gmail.com" className={LINK}>
+              Email
             </a>
             <a href={X_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
               X <span aria-hidden="true" className="ml-1">↗</span>

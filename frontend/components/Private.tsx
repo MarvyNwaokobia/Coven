@@ -22,11 +22,11 @@ export default function Private({ children, scope }: { children: ReactNode; scop
 }
 
 /**
- * The button itself: Hide or Show in words. The picture is of what tapping does. `compact` drops the
- * word where there is no room for it.
+ * The button itself. The eye matches the figures: open while they can be seen, closed while they are
+ * hidden. The word says what tapping does. `compact` drops the word where there is no room for it.
  */
 export function HideButton({ hidden, onClick, label, className = "", compact = false }: { hidden: boolean; onClick: () => void; label: string; className?: string; compact?: boolean }) {
-  const Icon = hidden ? EyeIcon : EyeOffIcon;
+  const Icon = hidden ? EyeOffIcon : EyeIcon;
   return (
     <button
       type="button"

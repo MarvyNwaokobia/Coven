@@ -194,8 +194,9 @@ export default function TermsPage() {
             payments to you, others may be offered the most common category, without names or amounts. Your profile
             details, accounts, limits, categories, reminders and cash entries are shown, in the app, only to you. Blockchain
             transactions are public by design: anyone can see wallet addresses, amounts and counterparties on the
-            explorer. On the testnet, a public tracker lists testers&apos; usernames, wallet addresses and activity. That
-            tracker does not exist on mainnet. We never publish your email or phone number.
+            explorer. On the testnet, a tracker that only the Coven team can open lists testers&apos; usernames, wallet
+            addresses and activity, and you can see your own progress in Settings. That tracker does not exist on
+            mainnet. We never publish your email or phone number.
           </p>
           <p>
             <strong className="text-ink">Who helps us run it.</strong> Google (sign-in), Circle (wallets and your PIN),

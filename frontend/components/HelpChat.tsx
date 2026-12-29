@@ -58,6 +58,14 @@ export default function HelpChat() {
     (document.activeElement as HTMLElement | null)?.blur();
   }
 
+  /** Back to the greeting and the starter questions. Nothing was saved, so there is nothing else to clear. */
+  function restart() {
+    setTurns([]);
+    setQuestion("");
+    setOpen(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const last = turns[turns.length - 1];
   const chips = last ? last.related : STARTERS;
 
@@ -68,10 +76,15 @@ export default function HelpChat() {
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2">
             <CovenMark className="h-6 w-6 text-accent" />
           </span>
-          <div>
+          <div className="min-w-0 flex-1">
             <p className="text-base font-bold text-ink">Coven helper</p>
             <p className="text-xs text-ink-mute">Ready answers. It cannot see your account or move money.</p>
           </div>
+          {turns.length > 0 && (
+            <button type="button" onClick={restart} className="min-h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full bg-surface-2 px-4 text-xs font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              New chat
+            </button>
+          )}
         </div>
 
         <ul className="space-y-3" aria-live="polite">

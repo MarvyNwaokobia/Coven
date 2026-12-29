@@ -20,8 +20,46 @@ const SETTLED_STATES = new Set(["COMPLETE", "CONFIRMED"]);
  * sender attached, so it is left alone: backfilling it here first would label
  * it an anonymous "External deposit" and make the sender's own record collide
  * with it on the unique tx_hash. One extra minute covers clock drift.
+ *
+ * Money from an ordinary outside address (the faucet, a personal wallet) has no
+ * confirm to wait for, so it is recorded at once: see outsideSenders.
  */
 const RECORDING_GRACE_MS = 6 * 60_000;
+
+/**
+ * The senders that no Coven flow can come from. Coven moves money from smart wallets and contracts,
+ * so an address with no code that is nobody's Coven wallet is outside. If the chain cannot be asked,
+ * none are treated as outside and they wait out the grace period.
+ */
+async function outsideSenders(addresses: string[]): Promise<Set<string>> {
+  const outside = new Set<string>();
+  const unique = [...new Set(addresses.map((a) => a.toLowerCase()))];
+  if (unique.length === 0) return outside;
+  // Stored as Circle wrote them, so match without regard to case.
+  const { data: users } = await getSupabaseAdmin()
+    .from("users")
+    .select("wallet_address")
+    .or(unique.map((a) => `wallet_address.ilike.${a.replace(/[^0-9a-fx]/g, "")}`).join(","));
+  const coven = new Set((users ?? []).map((u) => u.wallet_address?.toLowerCase()));
+  await Promise.all(
+    unique
+      .filter((address) => !coven.has(address))
+      .map(async (address) => {
+        try {
+          const res = await fetch(process.env.ARC_RPC_URL!, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getCode", params: [address, "latest"] }),
+            signal: AbortSignal.timeout(5000),
+          });
+          if ((await res.json()).result === "0x") outside.add(address);
+        } catch {
+          // Unknown: leave it to the grace period.
+        }
+      })
+  );
+  return outside;
+}
 
 /**
  * Backfills any inbound Circle transfers to this user's wallet that we
@@ -51,9 +89,10 @@ export async function syncInboundTransfers(userId: string, walletId: string): Pr
   const { data } = await res.json();
   const transactions: CircleTransaction[] = data?.transactions ?? [];
   const oldEnough = Date.now() - RECORDING_GRACE_MS;
-  const settled = transactions.filter(
-    (t) => t.txHash && SETTLED_STATES.has(t.state) && new Date(t.createDate).getTime() < oldEnough
-  );
+  const complete = transactions.filter((t) => t.txHash && SETTLED_STATES.has(t.state));
+  const isOld = (t: CircleTransaction) => new Date(t.createDate).getTime() < oldEnough;
+  const outside = await outsideSenders(complete.filter((t) => !isOld(t) && t.sourceAddress).map((t) => t.sourceAddress!));
+  const settled = complete.filter((t) => isOld(t) || outside.has(t.sourceAddress?.toLowerCase() ?? ""));
   if (settled.length === 0) return;
 
   const hashes = settled.map((t) => t.txHash!);

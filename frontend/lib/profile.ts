@@ -28,3 +28,13 @@ export const EMPTY_DETAILS: ProfileDetails = {
   salary: null,
   salaryOnly: false,
 };
+
+/** What a profile needs before it counts as filled in. Everything else is optional. */
+export const REQUIRED: { key: keyof ProfileDetails; label: string }[] = [
+  { key: "fullName", label: "Full name" },
+  { key: "phone", label: "Phone number" },
+  { key: "country", label: "Country" },
+  { key: "incomeSource", label: "Where your money comes from" },
+];
+
+export const missingRequired = (d: ProfileDetails) => REQUIRED.filter((r) => !d[r.key]).map((r) => r.label);

@@ -37,10 +37,16 @@ test("profile and salary rule", async (t) => {
     r = await save({ gender: "Robot" });
     check("gender comes from the list", r.status === 400, r);
 
-    r = await save({ fullName: "  Alice   A ", salary: "500", salaryOnly: true, displayName: "Ali", bio: "hi" });
+    r = await save({ fullName: "Alice" });
+    check("the necessary fields are asked for", r.status === 400 && /Phone number, Country/.test(r.body.error), r);
+    const needed = { phone: "+234 8012345678", country: "Nigeria", incomeSource: "Salary" };
+    r = await save({ ...needed, fullName: "Alice", phone: "08012345678" });
+    check("a phone number carries its country code", r.status === 400 && /country code/.test(r.body.error), r);
+
+    r = await save({ ...needed, fullName: "  Alice   A ", salary: "500", salaryOnly: true, displayName: "Ali", bio: "hi" });
     check("details are saved", r.status === 200 && db.profile_details[0].full_name === "Alice A", r);
     check("only the public fields reach the users table", db.users[0].display_name === "Ali" && !("full_name" in db.users[0]));
-    await save({ fullName: "Alice B", salary: "500", salaryOnly: true });
+    await save({ ...needed, fullName: "Alice B", salary: "500", salaryOnly: true });
     check("saving again changes the same row", db.profile_details.length === 1 && db.profile_details[0].full_name === "Alice B");
 
     await call(accounts.GET, "alice", "GET");
@@ -50,9 +56,21 @@ test("profile and salary rule", async (t) => {
     incoming("pay", 500);
     check("the salary is split", (await family()) === 50);
 
-    await save({ salary: "500", salaryOnly: false });
+    await save({ ...needed, fullName: "Alice B", salary: "500", salaryOnly: false });
     check("turning the rule off does not reach back to earlier payments", (await family()) === 50);
   } finally {
     await report(t);
   }
+});
+
+test("country codes join and split", async () => {
+  const { joinPhone, splitPhone, DIAL_CODES } = await load("lib/dialCodes.ts");
+  const { DISPLAY_CURRENCIES } = await load("lib/currency.ts");
+  const assert = (await import("node:assert/strict")).default;
+  assert.equal(joinPhone("NG", "0801 234 5678"), "+234 8012345678");
+  assert.equal(joinPhone("GB", ""), "");
+  assert.deepEqual(splitPhone("+44 7700900123"), { country: "GB", number: "7700900123" });
+  assert.deepEqual(splitPhone("+1 4155550100"), { country: "US", number: "4155550100" });
+  const have = new Set(DIAL_CODES.map((d) => d.country));
+  assert.deepEqual(DISPLAY_CURRENCIES.flatMap((c) => c.countries).filter((c) => !have.has(c)), []);
 });

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ethers } from "ethers";
 import { getAuthedUser } from "@/lib/supabase";
 import { createContractExecutionChallenge, getCircleUserToken, getUsdcAllowance } from "@/lib/circle/wallets";
 import { AccountError, assertCanFund } from "@/lib/server/accounts";
@@ -7,8 +8,9 @@ import { prepareCall, SavingsError, savingsVaultAddress } from "@/lib/server/sav
 /**
  * POST /api/savings/challenge - body: a SavingsAction
  * Starts the PIN approval for one savings action. When the vault needs to pull USDC and the allowance
- * is short, the first challenge is an approve() for exactly this amount (step "approve"); the client
- * confirms it and calls again for the action itself (step "action").
+ * is short, a smart-contract wallet does approve() and the action together through its own
+ * executeBatch: one PIN, both or neither, and no allowance left over (step "action", batched).
+ * An EOA wallet cannot batch, so it approves first (step "approve") and calls again for the action.
  */
 export async function POST(req: Request) {
   const user = await getAuthedUser(req);
@@ -22,19 +24,47 @@ export async function POST(req: Request) {
   try {
     const body = await req.json();
     const call = await prepareCall(user.wallet_address, body);
-    // The screens always say where the money comes from: an account, or null for Main.
-    if (call.pulls > BigInt(0) && body.accountId !== undefined) await assertCanFund(user, body.accountId, call.pulls);
-    const { userToken, encryptionKey } = await getCircleUserToken(user.id);
-    const approve =
-      call.pulls > BigInt(0) && (await getUsdcAllowance(user.wallet_address, vault)) < call.pulls;
-    const { challengeId } = await createContractExecutionChallenge({
-      userToken,
-      walletId: user.circle_wallet_id,
-      contractAddress: approve ? process.env.ARC_USDC_ADDRESS! : vault,
-      abiFunctionSignature: approve ? "approve(address,uint256)" : call.abiFunctionSignature,
-      abiParameters: approve ? [vault, call.pulls.toString()] : call.abiParameters,
-    });
-    return NextResponse.json({ step: approve ? "approve" : "action", userToken, encryptionKey, challengeId });
+    const pulls = call.pulls > BigInt(0);
+    // These do not depend on each other, so they are not waited for one at a time.
+    const [{ userToken, encryptionKey }, allowance] = await Promise.all([
+      getCircleUserToken(user.id),
+      pulls ? getUsdcAllowance(user.wallet_address, vault) : Promise.resolve(BigInt(0)),
+      // The screens always say where the money comes from: an account, or null for Main.
+      pulls && body.accountId !== undefined ? assertCanFund(user, body.accountId, call.pulls) : Promise.resolve(),
+    ]);
+
+    const challenge = (contractAddress: string, abiFunctionSignature: string, abiParameters: unknown[]) =>
+      createContractExecutionChallenge({
+        userToken,
+        walletId: user.circle_wallet_id!,
+        contractAddress,
+        abiFunctionSignature,
+        abiParameters,
+      });
+    const reply = (challengeId: string, step: "approve" | "action", batched = false) =>
+      NextResponse.json({ step, batched, userToken, encryptionKey, challengeId });
+
+    if (!pulls || allowance >= call.pulls) {
+      return reply((await challenge(vault, call.abiFunctionSignature, call.abiParameters)).challengeId, "action");
+    }
+
+    const approval = [vault, call.pulls.toString()];
+    if (process.env.CIRCLE_ACCOUNT_TYPE !== "EOA") {
+      const data = (signature: string, params: string[]) =>
+        new ethers.Interface([`function ${signature}`]).encodeFunctionData(signature, params);
+      const calls = [
+        [process.env.ARC_USDC_ADDRESS!, "0", data("approve(address,uint256)", approval)],
+        [vault, "0", data(call.abiFunctionSignature, call.abiParameters)],
+      ];
+      try {
+        const { challengeId } = await challenge(user.wallet_address, "executeBatch((address,uint256,bytes)[])", [calls]);
+        return reply(challengeId, "action", true);
+      } catch (e) {
+        // Two PINs still work if this wallet or Circle will not take the two calls together.
+        console.error("Could not batch the approval, asking for it separately:", e);
+      }
+    }
+    return reply((await challenge(process.env.ARC_USDC_ADDRESS!, "approve(address,uint256)", approval)).challengeId, "approve");
   } catch (e) {
     if (e instanceof SavingsError || e instanceof AccountError) return NextResponse.json({ error: e.message }, { status: 400 });
     console.error("Savings challenge failed:", e);

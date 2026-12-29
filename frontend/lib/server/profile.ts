@@ -1,6 +1,6 @@
 /** Server side of personal details. The table is private: only the server reads it. */
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { EMPTY_DETAILS, GENDERS, INCOME_SOURCES, type ProfileDetails } from "@/lib/profile";
+import { EMPTY_DETAILS, GENDERS, INCOME_SOURCES, type ProfileDetails, missingRequired } from "@/lib/profile";
 
 export class ProfileError extends Error {}
 
@@ -48,8 +48,10 @@ export function cleanDetails(input: Record<string, unknown>): ProfileDetails {
   const salaryOnly = Boolean(input.salaryOnly);
   if (salaryOnly && salary === null) throw new ProfileError("Enter your salary amount first");
   const phone = text(input.phone, "Phone number", 20);
-  if (phone && !/^\+?[0-9 ()-]{6,20}$/.test(phone)) throw new ProfileError("Enter a phone number, digits only");
-  return {
+  if (phone && !/^\+[0-9]{1,4} [0-9]{4,14}$/.test(phone)) {
+    throw new ProfileError("Choose your country code and enter your number");
+  }
+  const details = {
     fullName: text(input.fullName, "Full name", 80),
     gender: oneOf(input.gender, GENDERS, "gender"),
     phone,
@@ -60,6 +62,9 @@ export function cleanDetails(input: Record<string, unknown>): ProfileDetails {
     salary,
     salaryOnly,
   };
+  const missing = missingRequired(details);
+  if (missing.length) throw new ProfileError(`Please fill in: ${missing.join(", ")}`);
+  return details;
 }
 
 export async function saveDetails(userId: string, d: ProfileDetails): Promise<void> {

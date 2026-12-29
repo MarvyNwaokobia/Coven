@@ -11,7 +11,7 @@ async function movementRecorded(txHash: string): Promise<boolean> {
 }
 
 /**
- * POST /api/savings/confirm - body: { step: "approve" | "action", name?, accountId? }
+ * POST /api/savings/confirm - body: { step: "approve" | "action", batched?, name?, accountId? }
  * Call after the client approves the PIN challenge. What gets recorded (position, amount, penalty)
  * comes from the vault's events; only the name of a new lock or target, and which account the money
  * left or returns to, come from the request.
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Wallet not set up yet" }, { status: 400 });
   }
 
-  const { step, name, accountId } = await req.json();
+  const { step, batched, name, accountId } = await req.json();
   if (step !== "approve" && step !== "action") {
     return NextResponse.json({ error: "step must be approve or action" }, { status: 400 });
   }
@@ -43,7 +43,8 @@ export async function POST(req: Request) {
     const { txHash } = await resolveAndVerifyRecentContractExecution({
       userId: user.id,
       walletId: user.circle_wallet_id,
-      contractAddress: vault,
+      // A batched action is the wallet calling itself. What it did is still read from the vault below.
+      contractAddress: batched === true ? user.wallet_address : vault,
       requireHash: true,
       isRecorded: movementRecorded,
     });

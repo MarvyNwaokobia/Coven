@@ -99,7 +99,7 @@ export function installFakes() {
 
   // Routes retry while Circle indexes a new transaction (seconds apart). Skip the waiting.
   const realSetTimeout = globalThis.setTimeout;
-  globalThis.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, ms >= 1000 ? 0 : ms, ...args);
+  globalThis.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, ms >= 500 ? 0 : ms, ...args);
   // Routes log the failures they turn into 4xx/5xx; keep them for assertions instead of noise.
   console.error = (...args) => world.errors.push(args.map(String).join(" "));
 

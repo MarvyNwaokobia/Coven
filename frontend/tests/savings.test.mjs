@@ -37,9 +37,16 @@ test("savings routes follow the contract", { skip }, async (t) => {
   const approvePin = async (who) => {
     const c = world.challenges.at(-1);
     const signer = chain.signers[who === "alice" ? 1 : 2];
-    const iface = new ethers.Interface([`function ${c.abiFunctionSignature}`]);
-    const data = iface.encodeFunctionData(c.abiFunctionSignature, c.abiParameters);
-    const receipt = await (await signer.sendTransaction({ to: c.contractAddress, data })).wait();
+    // A test wallet is a plain key, so a batch is played out call by call, as the smart wallet would.
+    let calls;
+    if (c.abiFunctionSignature.startsWith("executeBatch")) {
+      calls = c.abiParameters[0].map(([to, , data]) => ({ to, data }));
+    } else {
+      const iface = new ethers.Interface([`function ${c.abiFunctionSignature}`]);
+      calls = [{ to: c.contractAddress, data: iface.encodeFunctionData(c.abiFunctionSignature, c.abiParameters) }];
+    }
+    let receipt;
+    for (const call of calls) receipt = await (await signer.sendTransaction(call)).wait();
     lastHash = receipt.hash;
     world.execTxs = [{ id: "s" + ++n, contractAddress: c.contractAddress, txHash: receipt.hash, createDate: new Date().toISOString() }];
   };
@@ -48,7 +55,7 @@ test("savings routes follow the contract", { skip }, async (t) => {
       const c = await callRoute(challenge, who, body);
       if (c.status !== 200) return c;
       await approvePin(who);
-      const r = await callRoute(confirm, who, { step: c.body.step, name: body.name });
+      const r = await callRoute(confirm, who, { step: c.body.step, batched: c.body.batched, name: body.name });
       if (r.status !== 200 || c.body.step === "action") return { ...r, steps: i + 1 };
     }
     return { status: 0, body: {} };
@@ -60,7 +67,15 @@ test("savings routes follow the contract", { skip }, async (t) => {
 
   try {
     let r = await act("alice", { action: "deposit", positionId: 0, amountUsdc: "100" });
-    check("first deposit takes an approval and then the move", r.status === 200 && r.steps === 2, r);
+    check("a first deposit takes one PIN", r.status === 200 && r.steps === 1, r);
+    const batch = world.challenges.at(-1);
+    const usdcView = new ethers.Contract(USDC, ["function allowance(address,address) view returns (uint256)"], chain.provider);
+    check(
+      "the wallet calls itself with the approval and the move together",
+      batch.contractAddress === A.alice && batch.abiParameters[0].map((x) => x[0]).join() === `${USDC},${VAULT}`,
+      batch
+    );
+    check("no allowance is left behind", (await usdcView.allowance(A.alice, VAULT)) === 0n);
     check("it is recorded from the chain", db.savings_movements[0]?.type === "deposit" && db.savings_movements[0]?.amount_usdc === 100, db.savings_movements);
     r = await callRoute(confirm, "alice", { step: "action" });
     check("replaying the confirm records nothing more", r.status !== 200 && db.savings_movements.length === 1, r);
@@ -120,7 +135,7 @@ test("savings routes follow the contract", { skip }, async (t) => {
         const c = await callRoute(challenge, "alice", body);
         if (c.status !== 200) return c;
         await approvePin("alice");
-        const done = await callRoute(confirm, "alice", { step: c.body.step, name: body.name, accountId: body.accountId });
+        const done = await callRoute(confirm, "alice", { step: c.body.step, batched: c.body.batched, name: body.name, accountId: body.accountId });
         if (done.status !== 200 || c.body.step === "action") return done;
       }
     };

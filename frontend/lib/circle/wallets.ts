@@ -77,7 +77,7 @@ export async function initializeUserWallet(
       headers: { "X-User-Token": userToken },
       body: JSON.stringify({
         idempotencyKey: crypto.randomUUID(),
-        accountType: "SCA",
+        accountType: process.env.CIRCLE_ACCOUNT_TYPE === "EOA" ? "EOA" : "SCA",
         blockchains: [CIRCLE_BLOCKCHAIN],
       }),
     });
@@ -355,7 +355,7 @@ export async function createContractExecutionChallenge(params: {
   contractAddress: string;
   abiFunctionSignature: string;
   // Nested arrays are how array-typed ABI params (e.g. address[]) are passed.
-  abiParameters: (string | number | string[])[];
+  abiParameters: unknown[];
 }): Promise<{ challengeId: string }> {
   return circleFetch(`/user/transactions/contractExecution`, {
     method: "POST",
@@ -429,8 +429,8 @@ export async function verifyCompletedContractExecution(params: {
   attempts?: number;
   delayMs?: number;
 }): Promise<{ txHash: string | null }> {
-  const attempts = params.attempts ?? 6;
-  const delayMs = params.delayMs ?? 1500;
+  const attempts = params.attempts ?? 13;
+  const delayMs = params.delayMs ?? 700;
 
   for (let i = 0; i < attempts; i++) {
     const { transaction } = await circleFetch<{
@@ -489,13 +489,13 @@ export async function resolveAndVerifyRecentContractExecution(params: {
   const { userToken } = await getCircleUserToken(params.userId);
 
   let candidates: { id: string }[] = [];
-  for (let i = 0; i < 5 && candidates.length === 0; i++) {
+  for (let i = 0; i < 10 && candidates.length === 0; i++) {
     candidates = await findRecentContractExecutions({
       userToken,
       walletId: params.walletId,
       contractAddress: params.contractAddress,
     });
-    if (candidates.length === 0 && i < 4) await new Promise((r) => setTimeout(r, 1500));
+    if (candidates.length === 0 && i < 9) await new Promise((r) => setTimeout(r, 700));
   }
   if (candidates.length === 0) {
     throw new Error("No matching completed transaction found - approve the PIN challenge first");

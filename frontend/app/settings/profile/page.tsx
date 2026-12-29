@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import SearchPicker from "@/components/SearchPicker";
 import { Chip } from "@/components/Sheet";
-import { Alert, Avatar, Button, Card, Input, Spinner } from "@/components/ui";
+import { Alert, Avatar, Button, Card, Input, Skeleton, Spinner } from "@/components/ui";
 import { CameraIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
-import { DISPLAY_CURRENCIES } from "@/lib/currency";
-import { EMPTY_DETAILS, GENDERS, INCOME_SOURCES, type ProfileDetails } from "@/lib/profile";
+import { DISPLAY_CURRENCIES, detectCurrency, getCurrency } from "@/lib/currency";
+import { DIAL_CODES, dialCodeOf, joinPhone, splitPhone } from "@/lib/dialCodes";
+import { EMPTY_DETAILS, GENDERS, INCOME_SOURCES, missingRequired, type ProfileDetails } from "@/lib/profile";
 import { useAuth } from "@/lib/useAuth";
 
 const COUNTRIES = (() => {
@@ -18,6 +19,17 @@ const COUNTRIES = (() => {
     .sort((a, b) => a.localeCompare(b))
     .map((name) => ({ value: name, label: name }));
 })();
+
+const REGIONS = new Intl.DisplayNames(["en"], { type: "region" });
+const DIAL_OPTIONS = DIAL_CODES.map((d) => ({ value: d.country, label: REGIONS.of(d.country) ?? d.country, detail: d.code })).sort(
+  (a, b) => a.label.localeCompare(b.label)
+);
+
+/** Where to start the country code, before one has been chosen. */
+function likelyCountry(): string {
+  const code = detectCurrency(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages);
+  return getCurrency(code)?.countries[0] ?? "NG";
+}
 
 export default function ProfileSettingsPage() {
   const { user, setUser } = useAuth();
@@ -32,17 +44,33 @@ export default function ProfileSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [dial, setDial] = useState("");
+  const [number, setNumber] = useState("");
+  // What was last saved, which is what the read-only view shows and Cancel goes back to.
+  const [stored, setStored] = useState<ProfileDetails>(EMPTY_DETAILS);
+
+  function fill(d: ProfileDetails) {
+    setForm(d);
+    setSalary(d.salary ? String(d.salary) : "");
+    const phone = splitPhone(d.phone);
+    setDial(phone.country || likelyCountry());
+    setNumber(phone.number);
+  }
 
   useEffect(() => {
     api<{ details: ProfileDetails | null }>("/api/profile")
       .then(({ details }) => {
         setAvailable(details !== null);
-        setForm(details ?? EMPTY_DETAILS);
-        setSalary(details?.salary ? String(details.salary) : "");
+        const d = details ?? EMPTY_DETAILS;
+        setStored(d);
+        fill(d);
+        // Someone who has not filled the necessary parts starts in the form.
+        setEditing(details !== null && missingRequired(d).length > 0);
         setLoaded(true);
       })
       .catch((e) => setError(e instanceof Error ? e.message : "Could not load your profile"));
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const userId = user?.id;
   useEffect(() => {
@@ -63,18 +91,40 @@ export default function ProfileSettingsPage() {
     setError("");
     setSaved(false);
     try {
-      const reply = await api<{ displayName: string | null; bio: string | null }>("/api/profile", {
+      const reply = await api<{ details: ProfileDetails; displayName: string | null; bio: string | null }>("/api/profile", {
         method: "PUT",
-        json: { ...form, salary, displayName, bio },
+        json: { ...form, phone: joinPhone(dial, number), salary, displayName, bio },
       });
       setUser((u) => (u ? { ...u, display_name: reply.displayName, bio: reply.bio } : u));
+      setStored(reply.details);
+      fill(reply.details);
+      setEditing(false);
       setSaved(true);
+      window.scrollTo({ top: 0 });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save");
     } finally {
       setSaving(false);
     }
   }
+
+  function edit() {
+    setSaved(false);
+    setEditing(true);
+  }
+
+  function cancel() {
+    fill(stored);
+    setDisplayName(user?.display_name ?? "");
+    setBio(user?.bio ?? "");
+    setError("");
+    setEditing(false);
+    window.scrollTo({ top: 0 });
+  }
+
+  // Nothing to edit privately until the table is there; the public fields still can be.
+  const viewing = loaded && !editing;
+  const complete = missingRequired(stored).length === 0;
 
   async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -123,7 +173,55 @@ export default function ProfileSettingsPage() {
           </div>
         </Card>
 
-        <Group title="What others see" note="Shown on your public profile.">
+        {saved && <Alert tone="pos">Saved.</Alert>}
+
+        {!loaded ? (
+          !error && <Skeleton className="h-64 w-full rounded-2xl" />
+        ) : viewing ? (
+          <>
+            <Details
+              title="What others see"
+              rows={[
+                ["Name", user?.display_name],
+                ["About", user?.bio],
+              ]}
+            />
+            {available ? (
+              <>
+                <Details
+                  title="Personal details"
+                  rows={[
+                    ["Full name", stored.fullName],
+                    ["Email", user?.email],
+                    ["Phone number", stored.phone],
+                    ["Country", stored.country],
+                    ["Gender", stored.gender],
+                  ]}
+                />
+                <Details
+                  title="Work and income"
+                  rows={[
+                    ["Money comes from", stored.incomeSource],
+                    ["Job", stored.jobTitle],
+                    ["Employer or business", stored.employer],
+                    ["Salary", stored.salary ? `$${stored.salary} USDC` : ""],
+                    ["Split only my salary", stored.salaryOnly ? "On" : "Off"],
+                  ]}
+                />
+              </>
+            ) : (
+              <Alert tone="info">Personal and income details are not switched on yet.</Alert>
+            )}
+            <Button type="button" onClick={edit} className="w-full">
+              {complete || !available ? "Edit profile" : "Finish your profile"}
+            </Button>
+          </>
+        ) : (
+          <>
+        <p className="text-xs text-ink-soft">
+          Fields marked <span className="font-bold text-accent">required</span> are needed. Fill the optional ones now or later.
+        </p>
+        <Group title="What others see" note="Shown on your public profile. All optional.">
           <Input label="Name" value={displayName} maxLength={50} onChange={(e) => { setDisplayName(e.target.value); setSaved(false); }} />
           <Input label="About" value={bio} maxLength={160} placeholder="A line about you" onChange={(e) => { setBio(e.target.value); setSaved(false); }} />
         </Group>
@@ -133,18 +231,42 @@ export default function ProfileSettingsPage() {
         ) : (
           <>
             <Group title="Personal details" note="Only you can see these.">
-              <Input label="Full name" value={form.fullName} maxLength={80} autoComplete="name" onChange={(e) => set("fullName", e.target.value)} />
+              <Input label="Full name (required)" value={form.fullName} maxLength={80} autoComplete="name" onChange={(e) => set("fullName", e.target.value)} />
               <Input label="Email (from your sign-in)" value={user?.email ?? ""} readOnly disabled />
-              <Input label="Phone number" type="tel" value={form.phone} maxLength={20} autoComplete="tel" onChange={(e) => set("phone", e.target.value)} />
-              <Choices label="Gender" choices={GENDERS} value={form.gender} onChange={(v) => set("gender", v)} />
-              <SearchPicker label="Country" searchLabel="Search countries" value={form.country} onChange={(v) => set("country", v)} options={COUNTRIES} />
+              <div>
+                <span className="mb-1.5 block text-xs font-semibold text-ink-soft">Phone number (required)</span>
+                <div className="flex gap-2">
+                  <SearchPicker
+                    label="Country code"
+                    searchLabel="Search country or code"
+                    value={dial}
+                    onChange={setDial}
+                    options={DIAL_OPTIONS}
+                    trigger={<>{dialCodeOf(dial) || "Code"} <span aria-hidden="true">▾</span></>}
+                    triggerClassName="flex h-12 shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-line bg-surface px-3 text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  />
+                  <input
+                    aria-label="Phone number"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={number}
+                    maxLength={15}
+                    placeholder="801 234 5678"
+                    onChange={(e) => setNumber(e.target.value.replace(/[^0-9 ]/g, ""))}
+                    className="h-12 min-w-0 flex-1 rounded-lg border border-line bg-surface px-4 text-base text-ink placeholder:text-ink-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  />
+                </div>
+              </div>
+              <Choices label="Gender (optional)" choices={GENDERS} value={form.gender} onChange={(v) => set("gender", v)} />
+              <SearchPicker label="Country (required)" searchLabel="Search countries" value={form.country} onChange={(v) => set("country", v)} options={COUNTRIES} />
             </Group>
 
             <Group title="Work and income" note="Only you can see these.">
-              <Choices label="Where your money comes from" choices={INCOME_SOURCES} value={form.incomeSource} onChange={(v) => set("incomeSource", v)} />
-              <Input label="Job" value={form.jobTitle} maxLength={80} placeholder="e.g. Designer" onChange={(e) => set("jobTitle", e.target.value)} />
-              <Input label="Employer or business" value={form.employer} maxLength={80} onChange={(e) => set("employer", e.target.value)} />
-              <Input label="Salary each time it is paid (USDC)" inputMode="decimal" value={salary} placeholder="e.g. 500" onChange={(e) => { setSalary(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
+              <Choices label="Where your money comes from (required)" choices={INCOME_SOURCES} value={form.incomeSource} onChange={(v) => set("incomeSource", v)} />
+              <Input label="Job (optional)" value={form.jobTitle} maxLength={80} placeholder="e.g. Designer" onChange={(e) => set("jobTitle", e.target.value)} />
+              <Input label="Employer or business (optional)" value={form.employer} maxLength={80} onChange={(e) => set("employer", e.target.value)} />
+              <Input label="Salary each time it is paid, in USDC (optional)" inputMode="decimal" value={salary} placeholder="e.g. 500" onChange={(e) => { setSalary(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />
               <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3">
                 <input type="checkbox" checked={form.salaryOnly} onChange={(e) => set("salaryOnly", e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--color-accent)]" />
                 <span>
@@ -159,12 +281,37 @@ export default function ProfileSettingsPage() {
         )}
 
         {error && <Alert>{error}</Alert>}
-        {saved && <Alert tone="pos">Saved.</Alert>}
-        <Button type="submit" loading={saving} disabled={!loaded || !user} className="w-full">
-          Save
-        </Button>
+        <div className="flex gap-2">
+          {complete && (
+            <Button type="button" variant="secondary" onClick={cancel} className="flex-1">
+              Cancel
+            </Button>
+          )}
+          <Button type="submit" loading={saving} disabled={!user} className="flex-1">
+            Save
+          </Button>
+        </div>
+          </>
+        )}
+        {(viewing || !loaded) && error && <Alert>{error}</Alert>}
       </form>
     </AppShell>
+  );
+}
+
+function Details({ title, rows }: { title: string; rows: [string, string | null | undefined][] }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="mb-2 text-sm font-bold text-ink">{title}</h2>
+      <Card className="divide-y divide-line py-1">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-4 py-3">
+            <span className="shrink-0 text-xs font-semibold text-ink-soft">{label}</span>
+            <span className={`min-w-0 break-words text-right text-sm ${value ? "font-bold text-ink" : "text-ink-mute"}`}>{value || "Not added"}</span>
+          </div>
+        ))}
+      </Card>
+    </section>
   );
 }
 

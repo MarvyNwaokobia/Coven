@@ -5,18 +5,18 @@ import type { SavingsAction } from "@/lib/savings";
 import { runChallenge, type ChallengeCredentials } from "./challenge";
 
 /**
- * Run one savings action. Adding money may need two PIN approvals: first to let the savings contract
- * take that amount, then the move itself.
+ * Run one savings action, normally with one PIN. A wallet that cannot combine the permission to take
+ * the amount with the move itself is asked for the two in turn.
  */
 export async function runSavingsAction(action: SavingsAction, onStep?: (step: "approve" | "action") => void): Promise<{ accountUpdated: boolean }> {
   for (let i = 0; i < 2; i++) {
-    const creds = await api<ChallengeCredentials & { step: "approve" | "action" }>("/api/savings/challenge", {
+    const creds = await api<ChallengeCredentials & { step: "approve" | "action"; batched: boolean }>("/api/savings/challenge", {
       json: action,
     });
     onStep?.(creds.step);
     await runChallenge(creds);
     const result = await api<{ accountUpdated?: boolean }>("/api/savings/confirm", {
-      json: { step: creds.step, name: "name" in action ? action.name : undefined, accountId: action.accountId },
+      json: { step: creds.step, batched: creds.batched, name: "name" in action ? action.name : undefined, accountId: action.accountId },
     });
     if (creds.step === "action") return { accountUpdated: result.accountUpdated !== false };
   }

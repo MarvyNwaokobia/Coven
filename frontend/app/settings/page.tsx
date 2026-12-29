@@ -40,12 +40,11 @@ export default function SettingsPage() {
           </Card>
         </Link>
 
-        <SettingsGroup title="Account">
-          <SettingsRow href="/settings/wallet" icon={<LockIcon className="h-4 w-4" />} label="Wallet and PIN" hint="Your address, change or reset your PIN" />
-          <SettingsRow href="/settings/invite" icon={<UserGroupIcon className="h-4 w-4" />} label="Invite friends" hint="Share your link so friends can pay you" />
-        </SettingsGroup>
-
         <SettingsGroup title="Money">
+          <SettingsRow href="/settings/wallet" icon={<LockIcon className="h-4 w-4" />} label="Wallet and PIN" hint="Your address, change or reset your PIN" />
+          {NETWORK === "testnet" && (
+            <SettingsRow href="/settings/network" icon={<CreditCardIcon className="h-4 w-4" />} label="Free test USDC" hint="Get it from Circle and see your testnet progress" />
+          )}
           <SettingsRow href="/settings/currency" icon={<GlobeIcon className="h-4 w-4" />} label="Balance and currency" hint="See your balance and choose what it is shown in" />
           <SettingsRow href="/settings/cashout" icon={<BanknoteIcon className="h-4 w-4" />} label="Cash out" hint="Bank accounts for payouts" />
         </SettingsGroup>
@@ -66,12 +65,10 @@ export default function SettingsPage() {
             hint={{ system: "System (matches your device)", light: "Light", dark: "Blue", green: "Green and gold", black: "Black and champagne", pink: "Pink" }[theme]}
           />
           <SettingsRow href="/settings/notifications" icon={<NotificationBellIcon className="h-4 w-4" />} label="Notifications" hint="Get alerts on this device" />
-          <SettingsRow
-            href="/settings/network"
-            icon={<GlobeIcon className="h-4 w-4" />}
-            label={NETWORK === "testnet" ? "Testnet and free USDC" : "Network"}
-            hint={NETWORK === "testnet" ? `${NETWORK_LABEL} · get free test USDC from Circle` : NETWORK_LABEL}
-          />
+          {NETWORK !== "testnet" && (
+            <SettingsRow href="/settings/network" icon={<GlobeIcon className="h-4 w-4" />} label="Network" hint={NETWORK_LABEL} />
+          )}
+          <SettingsRow href="/settings/invite" icon={<UserGroupIcon className="h-4 w-4" />} label="Invite friends" hint="Share your link so friends can pay you" />
         </SettingsGroup>
 
         <SettingsGroup title="Support and legal">

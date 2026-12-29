@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
 import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import Private, { EyeToggle } from "@/components/Private";
 import { FormEvent, useState } from "react";
@@ -185,6 +186,7 @@ export function AccountSheet({
     setView(next);
   }
 
+  const money = useDisplayMoney();
   async function submit(e: FormEvent) {
     e.preventDefault();
     let ok = false;
@@ -204,9 +206,9 @@ export function AccountSheet({
         <div className="relative pr-10">
           <EyeToggle className="absolute -right-2 -top-2 text-ink" />
           <h2 className="text-sm font-bold text-ink-soft">{account.name}</h2>
-          <p className="amount text-3xl font-extrabold text-ink"><Private>{formatUSDC(account.balance)}</Private></p>
+          <p className="amount text-3xl font-extrabold text-ink"><Private>{money.format(account.balance)}</Private></p>
           <p className="mt-1 text-xs text-ink-mute">
-            {ruleLabel(account, hidden)} · spent <Private>{formatUSDC(account.spentThisMonth)}</Private> this month
+            {ruleLabel(account, hidden)} · spent <Private>{money.format(account.spentThisMonth)}</Private> this month
           </p>
         </div>
 
@@ -238,10 +240,10 @@ export function AccountSheet({
                       <span className="text-right">
                         <span className={`amount block font-bold ${e.amount > 0 ? "text-pos" : "text-ink"}`}>
                           {e.amount > 0 ? "+" : "−"}
-                          <Private>{formatUSDC(Math.abs(e.amount))}</Private>
+                          <Private>{money.format(Math.abs(e.amount))}</Private>
                         </span>
                         <span className="block text-[0.6875rem] text-ink-mute">
-                          Left <span className="amount"><Private>{formatUSDC(e.after)}</Private></span>
+                          Left <span className="amount"><Private>{money.format(e.after)}</Private></span>
                         </span>
                       </span>
                     </li>
@@ -304,7 +306,7 @@ export function AccountSheet({
 
         {view === "delete" && (
           <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">
-            The account and its history are removed. The <Private>{formatUSDC(account.balance)}</Private> in it goes back to Main.
+            The account and its history are removed. The <Private>{money.format(account.balance)}</Private> in it goes back to Main.
           </p>
         )}
 

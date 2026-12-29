@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MONEY_CHANGED } from "@/lib/moneyChoice";
 import { detectCurrency, getCurrency, type DisplayCurrency } from "@/lib/currency";
 
 const STORAGE_KEY = "coven.currency";
@@ -30,8 +31,11 @@ export function useCurrency(): {
   const [detected, setDetected] = useState<string | null>(null);
 
   useEffect(() => {
-    setPref(readPreference());
+    const read = () => setPref(readPreference());
+    read();
     setDetected(detectCurrency());
+    window.addEventListener(MONEY_CHANGED, read);
+    return () => window.removeEventListener(MONEY_CHANGED, read);
   }, []);
 
   const setPreference = useCallback((p: string) => {

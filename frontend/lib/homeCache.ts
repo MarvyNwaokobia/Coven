@@ -6,10 +6,9 @@ import { clearCache } from "./useCached";
  */
 const KEY = "coven.home";
 
-export interface HomeSnapshot<Balance, Estimate, Accounts, Savings> {
+export interface HomeSnapshot<Balance, Accounts, Savings> {
   userId: string;
   balance: Balance;
-  estimate: Estimate;
   accounts: Accounts;
   savings: Savings;
 }

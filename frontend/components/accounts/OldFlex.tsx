@@ -1,15 +1,16 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
 import Private from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { runSavingsAction } from "@/lib/circle/savings";
-import { formatUSDC } from "@/lib/format";
 import type { SavingsPosition } from "@/lib/savings";
 
 /** Flex used to be a savings balance held on-chain. Shows only while money is still in it. */
 export default function OldFlex({ onMoved }: { onMoved: () => void }) {
+  const money = useDisplayMoney();
   const [balance, setBalance] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -44,7 +45,7 @@ export default function OldFlex({ onMoved }: { onMoved: () => void }) {
   return (
     <div className="space-y-2 rounded-xl border border-line/40 bg-surface p-4">
       <p className="text-sm text-ink">
-        You have <strong className="amount"><Private>{formatUSDC(balance)}</Private></strong> in the old Flex savings. Bring it back to
+        You have <strong className="amount"><Private>{money.format(balance)}</Private></strong> in the old Flex savings. Bring it back to
         Main to use it in your accounts.
       </p>
       {error && <Alert>{error}</Alert>}

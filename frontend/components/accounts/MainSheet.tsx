@@ -1,5 +1,6 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import Sheet, { Chip } from "@/components/Sheet";
@@ -27,6 +28,7 @@ export default function MainSheet({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
+  const money = useDisplayMoney();
   const free = Math.max(0, summary.unassigned);
   const [view, setView] = useState<"home" | "add" | "take">("home");
   const [other, setOther] = useState("");
@@ -78,7 +80,7 @@ export default function MainSheet({
             <EyeToggle className="absolute -right-2 -top-2 text-ink" />
             <h2 className="text-sm font-bold text-ink-soft">Main</h2>
             <p className="amount flex h-10 items-center text-3xl font-extrabold text-ink">
-              <Private>{formatUSDC(free)}</Private>
+              <Private>{money.format(free)}</Private>
             </p>
             <p className="mt-1 text-xs text-ink-mute">Money that is not in any account</p>
           </div>
@@ -106,7 +108,7 @@ export default function MainSheet({
                         </span>
                         <span className={`amount font-bold ${m.type === "take" ? "text-pos" : "text-ink"}`}>
                           {m.type === "take" ? "+" : "−"}
-                          <Private>{formatUSDC(Math.abs(m.amount))}</Private>
+                          <Private>{money.format(Math.abs(m.amount))}</Private>
                         </span>
                       </li>
                     ))}

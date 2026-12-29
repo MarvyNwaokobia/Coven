@@ -1,7 +1,7 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
 import Private, { EyeToggle } from "@/components/Private";
-import { formatUSDC } from "@/lib/format";
 import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import { ruleLabel, type Account, type AccountsSummary } from "@/lib/accounts";
 
@@ -10,12 +10,13 @@ const TILE =
 
 function Tile({ name, amount, note, onOpen }: { name: string; amount: number; note: (hidden: boolean) => string; onOpen: () => void }) {
   const [hidden] = useBalanceHidden();
+  const money = useDisplayMoney();
   return (
     <div className="relative">
       <button type="button" onClick={onOpen} className={`${TILE} border-line bg-surface`}>
         <span className="block truncate pr-7 text-sm font-bold text-ink">{name}</span>
         <span className="amount mt-1 flex h-7 items-center text-xl font-extrabold text-ink">
-          <Private>{formatUSDC(amount)}</Private>
+          <Private>{money.format(amount)}</Private>
         </span>
         <span className="mt-1 block truncate text-xs text-ink-mute">{note(hidden)}</span>
       </button>

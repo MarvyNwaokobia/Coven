@@ -1,5 +1,7 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
+import CurrencySwitch from "@/components/CurrencySwitch";
 import { PageLoader } from "@/components/Loader";
 import { useCached } from "@/lib/useCached";
 import Private from "@/components/Private";
@@ -14,7 +16,6 @@ import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { useActivityRealtime } from "@/lib/useActivityRealtime";
-import { formatUSDC } from "@/lib/format";
 import type { AccountsSummary } from "@/lib/accounts";
 
 function Accounts() {
@@ -23,6 +24,7 @@ function Accounts() {
   const params = useSearchParams();
   const [summary, setSummary] = useCached<AccountsSummary | null>("accounts", null);
   const [openId, setOpenId] = useState<string | null>(params.get("open"));
+  const money = useDisplayMoney();
   const [creating, setCreating] = useState(params.get("new") === "1");
   const [error, setError] = useState("");
 
@@ -65,14 +67,17 @@ function Accounts() {
         ) : (
           <>
             <OldFlex onMoved={load} />
+            <div className="flex justify-end empty:hidden">
+              <CurrencySwitch onPage />
+            </div>
             {summary.unassigned < 0 && (
               <Alert tone="info">
-                Your accounts add up to <Private>{formatUSDC(-summary.unassigned)}</Private> more than your wallet holds, because money was
+                Your accounts add up to <Private>{money.format(-summary.unassigned)}</Private> more than your wallet holds, because money was
                 spent from outside them. Open an account and move some out.
               </Alert>
             )}
             <p className="text-sm text-ink-soft">
-              Your wallet holds <strong className="amount text-ink"><Private>{formatUSDC(summary.wallet)}</Private></strong>. Accounts split it
+              Your wallet holds <strong className="amount text-ink"><Private>{money.format(summary.wallet)}</Private></strong>. Accounts split it
               up by purpose, and the rest is in Main. Tap one to add money, pay from it, or have it filled automatically.
             </p>
             <AccountTiles summary={summary} onOpenMain={() => setOpenId("main")} onOpen={(a) => setOpenId(a.id)} onNew={() => setCreating(true)} />

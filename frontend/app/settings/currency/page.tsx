@@ -1,5 +1,6 @@
 "use client";
 
+import { MONEY_CHANGED } from "@/lib/moneyChoice";
 import { useCached } from "@/lib/useCached";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
@@ -44,6 +45,7 @@ export default function CurrencySettingsPage() {
     if (value === "USDC") return setUnit("usdc");
     setPreference(value);
     setUnit("local");
+    window.dispatchEvent(new Event(MONEY_CHANGED));
   }
 
   // Only figures for the currency now chosen, never the previous one in the new symbol.

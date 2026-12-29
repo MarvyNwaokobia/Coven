@@ -1,81 +1,61 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
+import CurrencySwitch from "@/components/CurrencySwitch";
 import { ReactNode, useEffect, useRef } from "react";
-import Loader from "@/components/Loader";
 import Money from "@/components/Money";
 import Private, { EyeToggle } from "@/components/Private";
 import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
-import { formatUSDC } from "@/lib/format";
 import { ruleLabel, type Account } from "@/lib/accounts";
 
 const GAP = 12; // the gap-3 between cards
 
-function MainCard({ balance, className }: { balance: number | null; className: string }) {
-  return (
-    <article aria-label="Main" className={className}>
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] opacity-60">Main</p>
-        <EyeToggle className="-mr-1 -mt-3" />
-      </div>
-      <p className="mt-2 flex h-12 items-center text-4xl sm:text-5xl">
-        {balance === null ? (
-          <Loader />
-        ) : (
-          <Private>
-            <Money text={formatUSDC(balance)} />
-          </Private>
-        )}
-      </p>
-      <p className="mt-auto pt-4 text-xs font-semibold opacity-75">Money that is not in any account</p>
-    </article>
-  );
-}
-
 function AccountCard({ account: a, className }: { account: Account; className: string }) {
   const [hidden] = useBalanceHidden();
+  const money = useDisplayMoney();
   return (
     <article aria-label={a.name} className={className}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] opacity-60">{a.name}</p>
         <EyeToggle className="-mr-1 -mt-3" />
       </div>
-      <p className="mt-2 flex h-12 items-center text-4xl sm:text-5xl">
-        <Private>
-          <Money text={formatUSDC(a.balance)} />
-        </Private>
-      </p>
+      <div className="mt-2 flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1">
+        <p className="flex h-12 items-center text-4xl sm:text-5xl">
+          <Private>
+            <Money text={money.format(a.balance)} />
+          </Private>
+        </p>
+        <CurrencySwitch />
+      </div>
       <p className="mt-auto pt-4 text-xs font-semibold opacity-75">
         {ruleLabel(a, hidden)}
-        {a.spentThisMonth > 0 && !hidden && ` · spent ${formatUSDC(a.spentThisMonth)} this month`}
+        {a.spentThisMonth > 0 && !hidden && ` · spent ${money.format(a.spentThisMonth)} this month`}
       </p>
     </article>
   );
 }
 
 /**
- * The balances as cards side by side: everything first, then Main, one per account, and a new one. Swipe, or
+ * The balances as cards side by side: everything first, then one per account, and a new one. Swipe, or
  * tap a dot; the page shows whatever belongs to the chosen card underneath.
  */
 export default function BalanceCarousel({
   total,
-  main,
   accounts,
   selected,
   onSelect,
 }: {
   /** The card for everything you have. */
   total: ReactNode;
-  /** What is left in the wallet outside the accounts. */
-  main: number | null;
   accounts: Account[] | null;
-  /** "all", "main", "new" or an account id. */
+  /** "all", "new" or an account id. */
   selected: string;
   onSelect: (key: string) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const keys = accounts ? ["all", "main", ...accounts.map((a) => a.id), "new"] : ["all"];
-  const names = accounts ? ["Everything you have", "Main", ...accounts.map((a) => a.name), "New account"] : ["Everything you have"];
+  const keys = accounts ? ["all", ...accounts.map((a) => a.id), "new"] : ["all"];
+  const names = accounts ? ["Everything you have", ...accounts.map((a) => a.name), "New account"] : ["Everything you have"];
   const active = Math.max(0, keys.indexOf(selected));
 
   // Bring the chosen card into view, also when the choice was restored on arrival.
@@ -136,14 +116,6 @@ export default function BalanceCarousel({
     <section aria-label="Balances" className="space-y-1.5">
       <div ref={track} onScroll={onScroll} className="no-scrollbar relative flex snap-x snap-mandatory gap-3 overflow-x-auto">
         <div className={`${slide} grid`}>{total}</div>
-
-        {accounts && (
-          <div className={`${slide} grid`}>
-            <PrivacyScope.Provider value="main">
-              <MainCard balance={main} className={card} />
-            </PrivacyScope.Provider>
-          </div>
-        )}
 
         {accounts?.map((a) => (
           <div key={a.id} className={`${slide} grid`}>

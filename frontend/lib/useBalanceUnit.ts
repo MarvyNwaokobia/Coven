@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { MONEY_CHANGED } from "@/lib/moneyChoice";
 
 const KEY = "coven.balance-unit";
 
@@ -14,11 +15,16 @@ export function useBalanceUnit(): [unit: BalanceUnit, setUnit: (u: BalanceUnit) 
   const [unit, setUnitState] = useState<BalanceUnit>("usdc");
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(KEY) === "local") setUnitState("local");
-    } catch {
-      // Private mode: start in USDC.
-    }
+    const read = () => {
+      try {
+        setUnitState(localStorage.getItem(KEY) === "local" ? "local" : "usdc");
+      } catch {
+        // Private mode: start in USDC.
+      }
+    };
+    read();
+    window.addEventListener(MONEY_CHANGED, read);
+    return () => window.removeEventListener(MONEY_CHANGED, read);
   }, []);
 
   const setUnit = useCallback((u: BalanceUnit) => {

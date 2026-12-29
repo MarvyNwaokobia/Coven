@@ -1,12 +1,13 @@
 "use client";
 
+import { useDisplayMoney } from "@/lib/useDisplayMoney";
+import CurrencySwitch from "@/components/CurrencySwitch";
 import Loader from "@/components/Loader";
 import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import Private, { EyeToggle } from "@/components/Private";
 import { ReactNode } from "react";
 import { Button, Card, ProgressBar, SectionHeading } from "@/components/ui";
 import { LockIcon, TargetIcon } from "@/components/Icons";
-import { formatUSDC } from "@/lib/format";
 import { BREAK_PENALTY_PERCENT, DEMO_RATES, type SavingsPosition } from "@/lib/savings";
 import { FAUCET_URL } from "@/lib/testnet";
 import type { Panel } from "./types";
@@ -42,6 +43,7 @@ function TypeCard({
   saved: number;
   children: ReactNode;
 }) {
+  const money = useDisplayMoney();
   return (
     <Card as="article" className="flex flex-col">
       <div className="flex items-center gap-3">
@@ -51,7 +53,7 @@ function TypeCard({
       <p className="mt-3 text-sm font-semibold text-ink">{what}</p>
       <p className="mt-1 text-xs text-ink-mute">{goodFor}</p>
       <div className="mt-auto pt-4">
-        <p className="amount text-2xl font-extrabold text-ink"><Private>{formatUSDC(saved)}</Private></p>
+        <p className="amount text-2xl font-extrabold text-ink"><Private>{money.format(saved)}</Private></p>
         <p className="text-xs text-ink-mute">{rate}</p>
         <div className="mt-3 flex gap-2">{children}</div>
       </div>
@@ -61,6 +63,7 @@ function TypeCard({
 
 function PlanCard({ p, busy, open }: { p: SavingsPosition; busy: boolean; open: (panel: Panel) => void }) {
   const [hidden] = useBalanceHidden();
+  const money = useDisplayMoney();
   const lock = p.kind === "lock";
   const percent = p.goal ? Math.min(100, Math.floor((p.balance / p.goal) * 100)) : 0;
   return (
@@ -76,14 +79,14 @@ function PlanCard({ p, busy, open }: { p: SavingsPosition; busy: boolean; open: 
             {!lock ? `Goal date ${day(p.date!)}` : p.locked ? `Opens ${day(p.date!)} · ${timeLeft(p.date!)}` : "Ready to take out, no fee"}
           </p>
         </div>
-        <p className="amount shrink-0 text-lg font-extrabold text-ink"><Private>{formatUSDC(p.balance)}</Private></p>
+        <p className="amount shrink-0 text-lg font-extrabold text-ink"><Private>{money.format(p.balance)}</Private></p>
       </div>
 
       {p.goal !== null && (
         <div className="mt-3 space-y-1">
           <ProgressBar value={percent} tone={percent >= 100 ? "pos" : "accent"} label={`${p.name} progress`} />
           <p className="text-xs text-ink-mute">
-            {percent >= 100 ? "Goal reached" : hidden ? "Amounts hidden" : `${percent}% of ${formatUSDC(p.goal)} · ${formatUSDC(p.goal - p.balance)} to go`}
+            {percent >= 100 ? "Goal reached" : hidden ? "Amounts hidden" : `${percent}% of ${money.format(p.goal)} · ${money.format(p.goal - p.balance)} to go`}
           </p>
         </div>
       )}
@@ -125,6 +128,7 @@ export default function SavingsView({
   busy: boolean;
   open: (panel: Panel) => void;
 }) {
+  const money = useDisplayMoney();
   const locks = positions.filter((p) => p.kind === "lock");
   const targets = positions.filter((p) => p.kind === "target");
   // Flex is an account now; anything left in the old Flex savings is handled on the Accounts page.
@@ -134,20 +138,24 @@ export default function SavingsView({
     <PrivacyScope.Provider value="plans">
     <div className="space-y-6">
       <section aria-label="Your money" className="hero rounded-2xl p-6 shadow-e3">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="mb-3 flex justify-end">
+          <CurrencySwitch />
+        </div>
+        {/* Side by side only where there is room: a converted balance can be long. */}
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <div className="flex min-h-9 items-center justify-between gap-1">
               <p className="text-xs font-semibold text-white/60">Locked and in goals</p>
               <EyeToggle />
             </div>
-            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl"><Private>{formatUSDC(total)}</Private></p>
+            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl"><Private>{money.format(total)}</Private></p>
           </div>
-          <div className="border-l border-white/15 pl-4">
+          <div className="border-t border-white/15 pt-3 sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
             <div className="flex min-h-9 items-center justify-between gap-1">
               <p className="text-xs font-semibold text-white/60">{savingsBalance === null ? "In your wallet" : "In Savings, ready to use"}</p>
               <EyeToggle scope={savingsId ?? "main"} />
             </div>
-            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? <Loader variant="row" /> : <Private scope={savingsId ?? "main"}>{formatUSDC((savingsBalance ?? wallet)!)}</Private>}</p>
+            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? <Loader variant="row" /> : <Private scope={savingsId ?? "main"}>{money.format((savingsBalance ?? wallet)!)}</Private>}</p>
           </div>
         </div>
         {wallet === 0 && total === 0 && (

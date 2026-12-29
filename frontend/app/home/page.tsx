@@ -298,7 +298,7 @@ export default function HomePage() {
           <section aria-label="Everything you have" className="hero relative flex flex-col overflow-hidden rounded-3xl p-5 shadow-e3 lg:p-8">
             <div className="relative">
               <div>
-                <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55">
+                <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55 pr-20">
                   Main · everything you have
                 </p>
 
@@ -518,7 +518,7 @@ export default function HomePage() {
           <MonthCard userId={user?.id} />
           {goal && (
             <div className="relative">
-            <Link href="/savings" className="block rounded-2xl bg-surface p-4 pr-14 shadow-e1">
+            <Link href="/savings" className="block rounded-2xl bg-surface p-4 pr-24 shadow-e1">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-sm font-bold text-ink">{goal.name}</span>
                 <span className="shrink-0 text-xs text-ink-mute">

@@ -41,7 +41,7 @@ export default function BusinessPage() {
   const totals = data && salesTotals(data.sales);
 
   return (
-    <AppShell title={data?.business?.name ?? "Your sales"} back action={<EyeToggle scope="history" />}>
+    <AppShell title={data?.business?.name ?? "Your sales"} back action={<EyeToggle compact scope="history" />}>
       <div className="mx-auto max-w-lg space-y-4">
         {error && <Alert>{error}</Alert>}
         {!data || !totals ? (

@@ -151,3 +151,16 @@ test("the export is a CSV download of the chosen range", async () => {
   assert.equal(body.trim().split("\r\n").length, 3);
   assert.equal((await exporter.GET(new Request("http://t/api/history/export"))).status, 401);
 });
+
+test("money back from savings is one line, not also a deposit from outside", () => {
+  const rows = buildStatement({
+    userId: ME,
+    payments: [pay("p1", null, ME, 7, 2, { tx_hash: "0xABC" }), pay("p2", null, ME, 50, 3)],
+    splitPaymentIds: [],
+    contributions: [],
+    payouts: [],
+    savings: [{ id: "s1", user_id: ME, position_id: 0, type: "withdraw", amount_usdc: "7", fee_usdc: "0", tx_hash: "0xabc", created_at: at(2) }],
+  });
+  assert.deepEqual(rows.map((r) => [r.id, r.kind]), [["p2", "deposit"], ["s1", "savings_out"]]);
+  assert.equal(summarize(rows).moneyIn, 50);
+});

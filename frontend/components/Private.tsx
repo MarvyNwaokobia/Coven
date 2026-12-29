@@ -21,18 +21,30 @@ export default function Private({ children, scope }: { children: ReactNode; scop
   return <>{hidden ? <HiddenAmount /> : children}</>;
 }
 
-/** The eye button. It hides or shows the balances of the place it sits in, and no other. */
-export function EyeToggle({ className = "", scope }: { className?: string; scope?: string }) {
-  const [hidden, toggle] = useBalanceHidden(scope);
+/**
+ * The button itself: Hide or Show in words. The picture is of what tapping does. `compact` drops the
+ * word where there is no room for it.
+ */
+export function HideButton({ hidden, onClick, label, className = "", compact = false }: { hidden: boolean; onClick: () => void; label: string; className?: string; compact?: boolean }) {
+  const Icon = hidden ? EyeIcon : EyeOffIcon;
   return (
     <button
       type="button"
-      onClick={toggle}
-      aria-label={hidden ? "Show balances" : "Hide balances"}
+      onClick={onClick}
+      aria-label={label}
       aria-pressed={hidden}
-      className={`flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full opacity-70 transition-[background-color,opacity,scale] duration-200 hover:bg-current/10 hover:opacity-100 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current ${className}`}
+      className={`group flex h-10 min-w-10 shrink-0 cursor-pointer items-center justify-center focus-visible:outline-none ${className}`}
     >
-      {hidden ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+      <span className={`flex h-8 items-center justify-center gap-1.5 rounded-full bg-current/10 text-xs font-bold tracking-normal transition-[background-color,scale] duration-200 group-hover:bg-current/20 group-active:scale-90 group-focus-visible:ring-2 group-focus-visible:ring-current ${compact ? "w-8" : "px-3"}`}>
+        <Icon className="h-4 w-4" />
+        {!compact && <span aria-hidden>{hidden ? "Show" : "Hide"}</span>}
+      </span>
     </button>
   );
+}
+
+/** Hides or shows the balances of the place it sits in, and no other. */
+export function EyeToggle({ className = "", scope, compact = false }: { className?: string; scope?: string; compact?: boolean }) {
+  const [hidden, toggle] = useBalanceHidden(scope);
+  return <HideButton hidden={hidden} onClick={toggle} label={hidden ? "Show balances" : "Hide balances"} className={className} compact={compact} />;
 }

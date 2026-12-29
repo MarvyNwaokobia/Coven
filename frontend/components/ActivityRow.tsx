@@ -18,7 +18,7 @@ import {
 
 export const ACTIVITY_LABELS: Record<ActivityItem["type"], (a: ActivityItem) => string> = {
   payment_sent: (a) => `You sent @${a.actor ? a.actor.username : "someone"}`,
-  payment_received: (a) => (a.actor ? `@${a.actor.username} sent you` : "External deposit"),
+  payment_received: (a) => (a.actor ? `@${a.actor.username} sent you` : a.note?.startsWith("Back from") ? "Back from savings" : "External deposit"),
   request_received: (a) => `@${a.actor?.username ?? "someone"} is requesting`,
   request_sent: (a) => `You requested from @${a.actor?.username ?? "someone"}`,
   request_paid: (a) => `@${a.actor?.username ?? "someone"} paid your request`,

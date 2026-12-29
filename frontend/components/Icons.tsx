@@ -163,33 +163,21 @@ export function TargetIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/** An open eye: round and simple enough to read small. */
 export function EyeIcon(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.75}
-      stroke="currentColor"
-      className="h-5 w-5"
-      {...props}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
-      <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+    <svg fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" {...props}>
+      <path d="M2.5 12C4.8 7.700 8 5.500 12 5.500s7.200 2.200 9.500 6.500c-2.300 4.300-5.500 6.500-9.500 6.500S4.800 16.300 2.500 12z" />
+      <circle cx="12" cy="12" r="3.200" fill="currentColor" stroke="none" />
     </svg>
   );
 }
 
+/** A closed eye, lashes down: the figures are tucked away. */
 export function EyeOffIcon(props: SVGProps<SVGSVGElement>) {
   return (
-    <svg
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.75}
-      stroke="currentColor"
-      className="h-5 w-5"
-      {...props}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.066 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+    <svg fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" {...props}>
+      <path d="M3 9.500c2.300 3.400 5.300 5 9 5s6.700-1.600 9-5M12 14.500V18M7.200 13.400 5.400 16.400M16.800 13.400l1.800 3" />
     </svg>
   );
 }

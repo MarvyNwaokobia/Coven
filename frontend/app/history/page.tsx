@@ -227,7 +227,7 @@ export default function HistoryPage() {
   }, [rows]);
 
   return (
-    <AppShell wide title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle scope="history" />}>
+    <AppShell wide title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle compact scope="history" />}>
       <div className="mx-auto max-w-3xl space-y-4 lg:grid lg:max-w-6xl lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
         <aside aria-label="Filters and totals" className="space-y-4 lg:sticky lg:top-24">
         <Link href="/tracking" className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">

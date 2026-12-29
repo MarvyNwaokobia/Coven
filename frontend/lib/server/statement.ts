@@ -85,8 +85,13 @@ export function buildStatement(input: StatementInput, range: Range = {}): Statem
   const { userId } = input;
   const splitIds = new Set(input.splitPaymentIds);
   const rows: StatementRow[] = [];
+  // Money back from savings can also have been logged as a deposit from outside; the savings entry is the true one.
+  const fromSavings = new Set(
+    (input.savings ?? []).filter((s) => s.user_id === userId && (s.type === "withdraw" || s.type === "break") && s.tx_hash).map((s) => s.tx_hash!.toLowerCase())
+  );
 
   for (const p of input.payments) {
+    if (p.from_user_id === null && p.tx_hash && fromSavings.has(p.tx_hash.toLowerCase())) continue;
     const outgoing = p.from_user_id === userId;
     const incoming = p.to_user_id === userId;
     if (!outgoing && !incoming) continue;

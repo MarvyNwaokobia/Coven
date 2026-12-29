@@ -21,7 +21,7 @@ function Tile({ name, amount, note, onOpen }: { name: string; amount: number; no
         <span className="mt-1 block truncate text-xs text-ink-mute">{note(hidden)}</span>
       </button>
       {/* Beside the tile's button, not inside it: hiding a figure must not open the account. */}
-      <EyeToggle className="absolute right-1 top-1 text-ink" />
+      <EyeToggle compact className="absolute right-1 top-1 text-ink" />
     </div>
   );
 }

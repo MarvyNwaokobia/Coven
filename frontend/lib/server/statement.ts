@@ -50,6 +50,18 @@ export interface StatementInput {
     status?: string | null;
     created_at: string;
   }[];
+  savings?: {
+    id: string;
+    user_id: string;
+    position_id: number;
+    type: "open" | "deposit" | "withdraw" | "break";
+    amount_usdc: Num;
+    fee_usdc?: Num;
+    tx_hash?: string | null;
+    created_at: string;
+    /** The name of the lock or target; Flex has none. */
+    name?: string | null;
+  }[];
 }
 
 /** Inclusive bounds, as ISO timestamps. */
@@ -139,6 +151,24 @@ export function buildStatement(input: StatementInput, range: Range = {}): Statem
     });
   }
 
+  for (const s of input.savings ?? []) {
+    // Opening an empty target moves no money, so it is not a statement line.
+    if (s.user_id !== userId || (!num(s.amount_usdc) && !num(s.fee_usdc))) continue;
+    const kind: StatementKind = s.type === "open" || s.type === "deposit" ? "savings_in" : "savings_out";
+    rows.push({
+      id: s.id,
+      at: s.created_at,
+      kind,
+      direction: STATEMENT_KINDS[kind].direction,
+      amount: num(s.amount_usdc),
+      fee: num(s.fee_usdc),
+      counterparty: null,
+      note: s.position_id === 0 ? "Flex" : (s.name ?? "Savings"),
+      txHash: s.tx_hash ?? null,
+      status: "completed", // only recorded after it is verified on-chain
+    });
+  }
+
   return rows
     .filter((r) => inRange(r.at, range))
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at) || (a.id < b.id ? 1 : -1));
@@ -158,7 +188,11 @@ export function summarize(rows: StatementRow[]): Totals {
   for (const r of rows) {
     if (!counts(r)) continue;
     count++;
-    if (r.direction === "in") moneyIn += r.amount;
+    // Moving your own money in or out of savings is neither income nor spending; a penalty is.
+    if (r.kind === "savings_in" || r.kind === "savings_out") {
+      moneyOut += r.fee;
+      fees += r.fee;
+    } else if (r.direction === "in") moneyIn += r.amount;
     else {
       moneyOut += r.amount;
       fees += r.fee;
@@ -246,14 +280,37 @@ export async function loadStatement(
     if (r.error) throw new Error(r.error.message);
   }
 
+  // Read separately so History keeps working on a database that has not had migration 012.
+  const [movements, positions] = await Promise.all([
+    bound(
+      admin
+        .from("savings_movements")
+        .select("id, user_id, vault, position_id, type, amount_usdc, fee_usdc, tx_hash, created_at")
+        .eq("user_id", userId)
+    )
+      .order("created_at", { ascending: false })
+      .limit(cap),
+    admin.from("savings_positions").select("vault, position_id, name").eq("user_id", userId),
+  ]);
+  for (const r of [movements, positions]) {
+    if (r.error && !["42P01", "PGRST205"].includes(r.error.code)) throw new Error(r.error.message);
+  }
+  const names = new Map(
+    (positions.data ?? []).map((p: { vault: string; position_id: number; name: string }) => [`${p.vault}:${p.position_id}`, p.name])
+  );
+  const savings = ((movements.data ?? []) as unknown as (NonNullable<StatementInput["savings"]>[number] & { vault: string })[]).map(
+    (m) => ({ ...m, name: names.get(`${m.vault}:${m.position_id}`) })
+  );
+
   const input: StatementInput = {
+    savings,
     userId,
     payments: (payments.data ?? []) as unknown as StatementInput["payments"],
     splitPaymentIds: (splits.data ?? []).map((s: { payment_id: string }) => s.payment_id),
     contributions: (contributions.data ?? []) as unknown as StatementInput["contributions"],
     payouts: (payouts.data ?? []) as unknown as StatementInput["payouts"],
   };
-  const truncated = [payments, contributions, payouts].some((r) => (r.data?.length ?? 0) >= cap);
+  const truncated = [payments, contributions, payouts, movements].some((r) => (r.data?.length ?? 0) >= cap);
   return { rows: buildStatement(input, range), truncated };
 }
 

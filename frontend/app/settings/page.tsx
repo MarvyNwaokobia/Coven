@@ -62,7 +62,7 @@ export default function SettingsPage() {
             href="/settings/appearance"
             icon={<SunMoonGlyph />}
             label="Appearance"
-            hint={theme === "system" ? "System (matches your device)" : theme === "dark" ? "Dark" : "Light"}
+            hint={{ system: "System (matches your device)", light: "Light", dark: "Blue", green: "Green and gold", black: "Black and champagne", pink: "Pink" }[theme]}
           />
           <SettingsRow href="/settings/notifications" icon={<NotificationBellIcon className="h-4 w-4" />} label="Notifications" hint="Get alerts on this device" />
           <SettingsRow

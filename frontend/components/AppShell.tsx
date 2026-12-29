@@ -10,7 +10,7 @@ import { useAuth, signOut } from "@/lib/useAuth";
 import {
   HomeIcon,
   CirclesIcon,
-  ScanIcon,
+  BanknoteIcon,
   HistoryIcon,
   SettingsIcon,
   SendIcon,
@@ -21,8 +21,8 @@ import {
 
 const TABS = [
   { href: "/home", label: "Home", icon: HomeIcon },
+  { href: "/accounts", label: "Accounts", icon: BanknoteIcon },
   { href: "/circles", label: "Circles", icon: CirclesIcon },
-  { href: "/scan", label: "Scan", icon: ScanIcon },
   { href: "/history", label: "History", icon: HistoryIcon },
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];

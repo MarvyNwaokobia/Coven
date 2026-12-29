@@ -62,10 +62,27 @@ export const GOAL_POOL_ABI = [
   "event Refunded(bytes32 indexed goalId, address indexed member, uint256 amount)",
 ];
 
+export const SAVINGS_VAULT_ABI = [
+  "function openLock(uint256 unlockAt, uint256 amount) returns (uint256)",
+  "function openTarget(uint256 goalAmount, uint256 targetDate, uint256 amount) returns (uint256)",
+  "function deposit(uint256 id, uint256 amount)",
+  "function withdraw(uint256 id, uint256 amount)",
+  "function breakLock(uint256 id)",
+  "function positionCount(address user) view returns (uint256)",
+  "function custodyOf(address user) view returns (address)",
+  "function getPosition(address user, uint256 id) view returns (tuple(uint8 kind, bool closed, uint64 unlockAt, uint256 balance, uint256 goalAmount))",
+  "event LockOpened(address indexed user, uint256 indexed id, uint256 unlockAt)",
+  "event TargetOpened(address indexed user, uint256 indexed id, uint256 goalAmount, uint256 targetDate)",
+  "event Deposited(address indexed user, uint256 indexed id, uint256 amount, uint256 balance, bool auto_)",
+  "event Withdrawn(address indexed user, uint256 indexed id, uint256 amount, uint256 balance)",
+  "event LockBroken(address indexed user, uint256 indexed id, uint256 returned, uint256 penalty)",
+];
+
 /** Minimal ERC20 read/approve ABI for allowance checks. */
 export const USDC_ABI = [
   "function allowance(address owner, address spender) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)",
+  "function balanceOf(address owner) view returns (uint256)",
 ];
 
 export function getArcProvider(): ethers.JsonRpcProvider {

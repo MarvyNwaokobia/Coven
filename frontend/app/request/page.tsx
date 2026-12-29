@@ -1,18 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
 import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { MailIcon, RequestIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
+import { useAccountName } from "@/lib/useAccountName";
 import { formatUSDC } from "@/lib/format";
 
-export default function RequestPage() {
+function RequestFlow() {
   const router = useRouter();
-  useAuth();
+  const { user } = useAuth();
+  const intoAccountId = useSearchParams().get("account");
+  const intoName = useAccountName(user?.id, intoAccountId);
   const [payer, setPayer] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
@@ -27,7 +30,7 @@ export default function RequestPage() {
     setError("");
     try {
       await api("/api/payments/request", {
-        json: { toUsername: payer, amountUsdc: amt, note },
+        json: { toUsername: payer, amountUsdc: amt, note, intoAccountId },
       });
       setSent(true);
       setTimeout(() => router.replace("/home"), 1800);
@@ -63,6 +66,7 @@ export default function RequestPage() {
   return (
     <AppShell title="Request payment" back>
       <div className="mx-auto max-w-lg">
+        {intoName && <p className="mb-3 text-sm text-ink-soft">When it is paid, the money goes into <strong className="text-ink">{intoName}</strong>.</p>}
         {!payer ? (
           <UserSearch
             label="Who owes you?"
@@ -106,5 +110,13 @@ export default function RequestPage() {
         )}
       </div>
     </AppShell>
+  );
+}
+
+export default function RequestPage() {
+  return (
+    <Suspense>
+      <RequestFlow />
+    </Suspense>
   );
 }

@@ -47,27 +47,33 @@ export default function ScanPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /** Scanned from an account's card: keep paying from that account. */
+  function toSend(query: string) {
+    const account = new URLSearchParams(window.location.search).get("account");
+    router.replace(`/send?${query}${account ? `&account=${encodeURIComponent(account)}` : ""}`);
+  }
+
   function handleScan(raw: string) {
     // Coven QRs look like coven://pay?to=alice&amount=20, or raw URLs.
     setError("");
     if (raw.startsWith("coven://") || raw.includes("/send?")) {
       const query = raw.split("?")[1];
       if (query) {
-        router.replace(`/send?${query}`);
+        toSend(query);
         return;
       }
     }
     // Otherwise treat it as a bare handle: "alice" or "@alice".
     const clean = raw.replace(/^@/, "").trim();
     if (clean) {
-      router.replace(`/send?to=${encodeURIComponent(clean)}`);
+      toSend(`to=${encodeURIComponent(clean)}`);
       return;
     }
     setError("That QR code isn't a Coven payment code.");
   }
 
   return (
-    <AppShell title="Scan to pay" subtitle="Point your camera at any Coven QR">
+    <AppShell title="Scan to pay" subtitle="Point your camera at any Coven QR" back>
       <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-2 lg:items-start">
         <Card className="overflow-hidden p-3">
           {/* html5-qrcode injects its own controls here. */}

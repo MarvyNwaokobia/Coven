@@ -5,6 +5,9 @@ import type { NextConfig } from "next";
 const BUILD_ID = process.env.VERCEL_GIT_COMMIT_SHA ?? `local-${Date.now()}`;
 
 const nextConfig: NextConfig = {
+  // Without this, a lockfile higher up (say in the home folder) is taken for the project root, and
+  // the dev server writes links to its dependencies that point nowhere.
+  turbopack: { root: __dirname },
   generateBuildId: async () => BUILD_ID,
   env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   // Short link to the testnet whitepaper (public/coven-testnet-whitepaper.pdf). Temporary, so a new

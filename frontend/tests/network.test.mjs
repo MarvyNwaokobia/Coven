@@ -26,7 +26,7 @@ test("a complete mainnet env passes", () => {
 
 test("mainnet rejects testnet leftovers", () => {
   const bad = (patch) => validateNetworkEnv("mainnet", { ...MAINNET_OK, ...patch }).join(" | ");
-  assert.match(bad({ ARC_RPC_URL: "https://rpc.testnet.arc.network" }), /testnet endpoint/);
+  assert.match(bad({ ARC_RPC_URL: "https://rpc.testnet.arc.io" }), /testnet endpoint/);
   assert.match(bad({ ARC_CHAIN_ID: "5042002" }), /ARC_CHAIN_ID must be 5042/);
   assert.match(bad({ CIRCLE_BLOCKCHAIN: "ARC-TESTNET" }), /CIRCLE_BLOCKCHAIN must be ARC/);
   assert.match(bad({ CIRCLE_API_KEY: "TEST_API_KEY:abc:def" }), /test key on a mainnet/);

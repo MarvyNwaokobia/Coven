@@ -455,7 +455,7 @@ export default function Landing() {
 
       {/* ------------------------------------------------------ Final CTA */}
       <section className="px-5 pb-16 lg:px-8 lg:pb-24">
-        <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl bg-brand px-6 py-14 text-center shadow-e3 lg:px-8 lg:py-20">
+        <Reveal className="relative mx-auto max-w-6xl overflow-hidden rounded-3xl hero px-6 py-14 text-center shadow-e3 lg:px-8 lg:py-20">
           <div
             aria-hidden="true"
             className="animate-drift pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-accent/25 blur-3xl"
@@ -475,7 +475,7 @@ export default function Landing() {
             </p>
             <Link
               href="/signup"
-              className="sheen group mt-8 inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-white px-8 text-[0.9375rem] font-bold text-brand shadow-e2 transition-[translate,scale,box-shadow] duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-e4 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand"
+              className="sheen group mt-8 inline-flex min-h-13 items-center justify-center gap-2 rounded-full hero-btn px-8 text-[0.9375rem] font-bold shadow-e2 transition-[translate,scale,box-shadow] duration-200 ease-out-soft hover:-translate-y-0.5 hover:shadow-e4 active:translate-y-0 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-brand"
             >
               Get started free
               <ChevronRightIcon className="h-4 w-4 transition-transform duration-200 ease-out-soft group-hover:translate-x-1" />
@@ -620,7 +620,7 @@ function AppPreview() {
           animation or the hover lift below it. */}
       <div className="animate-float rounded-3xl border border-line bg-surface p-4 shadow-e4 transition-shadow duration-300 ease-out-soft hover:shadow-[0_28px_70px_rgba(10,25,47,0.22)] sm:p-5">
         {/* Balance card */}
-        <div className="relative overflow-hidden rounded-2xl bg-brand p-5">
+        <div className="relative overflow-hidden rounded-2xl hero p-5">
           <div
             aria-hidden="true"
             className="animate-drift pointer-events-none absolute -right-10 -top-14 h-40 w-40 rounded-full bg-accent/30 blur-2xl"

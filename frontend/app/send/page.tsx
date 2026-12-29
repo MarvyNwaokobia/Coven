@@ -1,17 +1,21 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import Private from "@/components/Private";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
+import PayFrom from "@/components/accounts/PayFrom";
 import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { SendIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
 import { useAuth } from "@/lib/useAuth";
 import { formatUSDC } from "@/lib/format";
+import type { AccountsSummary } from "@/lib/accounts";
+import type { Payment } from "@/lib/types";
 
 const STEPS = ["Recipient", "Amount", "Confirm"];
 const PRESETS = [5, 10, 20, 50];
@@ -19,7 +23,7 @@ const PRESETS = [5, 10, 20, 50];
 function SendFlow() {
   const router = useRouter();
   const params = useSearchParams();
-  useAuth();
+  const { user } = useAuth();
 
   // QR scans land here pre-filled: /send?to=alice&amount=20&note=jollof
   const [recipient, setRecipient] = useState<string | null>(params.get("to"));
@@ -31,8 +35,18 @@ function SendFlow() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [accounts, setAccounts] = useState<AccountsSummary["accounts"]>([]);
+  const [accountId, setAccountId] = useState(params.get("account") ?? "");
+  const [accountNote, setAccountNote] = useState("");
+
+  useEffect(() => {
+    // Accounts are optional: sending works without them.
+    if (user) api<AccountsSummary>("/api/accounts").then((s) => setAccounts(s.accounts)).catch(() => {});
+  }, [user]);
 
   const amt = parseFloat(amount) || 0;
+  const from = accounts.find((a) => a.id === accountId && a.balance >= amt)?.id ?? "";
+  const wanted = accounts.find((a) => a.id === accountId);
   const stepIndex = { who: 0, amount: 1, confirm: 2 }[step];
 
   async function confirm() {
@@ -40,9 +54,15 @@ function SendFlow() {
     setError("");
     try {
       await approveTransfer({ kind: "send", toUsername: recipient!, amountUsdc: amt });
-      await api("/api/payments/send", {
-        json: { toUsername: recipient, amountUsdc: amt, note },
+      const { payment } = await api<{ payment: Payment }>("/api/payments/send", {
+        json: { toUsername: recipient, amountUsdc: amt, note, intoAccountId: params.get("into") },
       });
+      if (from) {
+        // The money has gone. A failure here must not read as a failed payment.
+        await api("/api/accounts/spend", { json: { accountId: from, paymentId: payment.id } }).catch(() =>
+          setAccountNote("Sent, but it could not be taken off your account. Move it out on the Accounts page.")
+        );
+      }
       setSuccess(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Payment failed");
@@ -56,6 +76,7 @@ function SendFlow() {
       <PaymentSuccess
         username={recipient}
         amount={amt}
+        warning={accountNote}
         onDone={() => router.replace("/home")}
       />
     );
@@ -164,6 +185,13 @@ function SendFlow() {
                 </div>
               </dl>
             </Card>
+
+            <PayFrom accounts={accounts} amount={amt} value={from} onChange={setAccountId} />
+            {wanted && !from && (
+              <Alert tone="info">
+                {wanted.name} only holds <Private>{formatUSDC(wanted.balance)}</Private>, so this will come from the rest of your wallet.
+              </Alert>
+            )}
 
             {error && <Alert>{error}</Alert>}
 

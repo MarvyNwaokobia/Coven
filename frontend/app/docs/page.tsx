@@ -677,7 +677,7 @@ export default function DocsPage() {
               rows={[
                 ["Network", NETWORK_LABEL],
                 ["Chain ID", String(ARC_CHAIN_ID)],
-                ...(IS_TESTNET ? [["RPC", <Code key="r">https://rpc.testnet.arc.network</Code>]] : []),
+                ...(IS_TESTNET ? [["RPC", <Code key="r">https://rpc.testnet.arc.io</Code>]] : []),
                 ...(EXPLORER ? [["Explorer", <Ext key="e" href={EXPLORER}>{EXPLORER.replace(/^https?:\/\//, "")}</Ext>]] : []),
                 ["Gas token", "USDC"],
                 ["Block time", "About 0.5 seconds, final on inclusion"],

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthedUser } from "@/lib/supabase";
 import { syncInboundTransfers } from "@/lib/server/inbound-sync";
 import { loadStatement, parseRange, summarize } from "@/lib/server/statement";
+import { withBalances } from "@/lib/server/balances";
 
 const PAGE_SIZE = 25;
 
@@ -35,7 +36,9 @@ export async function GET(req: Request) {
   try {
     const { rows, truncated } = await loadStatement(user.id, parsed.range);
     const shown = direction === "all" ? rows : rows.filter((r) => r.direction === direction);
-    const page = shown.slice(offset, offset + limit);
+    const slice = shown.slice(offset, offset + limit);
+    // Each figure costs two chain reads, so only for a screenful at a time.
+    const page = limit <= 100 ? await withBalances(user.wallet_address, slice) : slice;
     return NextResponse.json({
       rows: page,
       total: shown.length,

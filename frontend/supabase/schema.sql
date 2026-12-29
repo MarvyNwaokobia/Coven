@@ -307,3 +307,65 @@ create index if not exists idx_push_subscriptions_user on push_subscriptions(use
 
 -- Only the server (service role) reads or writes these; the keys must never reach other clients.
 alter table push_subscriptions enable row level security;
+
+-- Personal savings held in SavingsVault (see migrations/012_savings.sql).
+create table if not exists savings_positions (
+  user_id uuid references users(id) on delete cascade not null,
+  vault text not null,
+  position_id integer not null,
+  name text not null,
+  created_at timestamptz default now(),
+  primary key (user_id, vault, position_id)
+);
+
+create table if not exists savings_movements (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references users(id) on delete cascade not null,
+  vault text not null,
+  position_id integer not null,
+  type text not null check (type in ('open','deposit','withdraw','break')),
+  amount_usdc numeric(20,6) not null, -- moved into savings, or returned to the wallet
+  fee_usdc numeric(20,6) not null default 0, -- early-break penalty
+  tx_hash text unique not null, -- one movement per on-chain transaction
+  created_at timestamptz default now()
+);
+
+create index if not exists idx_savings_movements_user on savings_movements(user_id, created_at desc);
+
+-- Only the server (service role) reads or writes these.
+alter table savings_positions enable row level security;
+alter table savings_movements enable row level security;
+
+-- Accounts (see migrations/013_accounts.sql).
+create table if not exists accounts (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references users(id) on delete cascade not null,
+  name text not null,
+  auto_type text not null default 'none' check (auto_type in ('none','percent','fixed')),
+  auto_value numeric(20,6) not null default 0, -- percent of incoming money, or USDC per payment in
+  auto_since timestamptz, -- the automatic rule only applies to money that arrives after this
+  created_at timestamptz default now(),
+  unique (user_id, name)
+);
+
+create table if not exists account_entries (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references users(id) on delete cascade not null,
+  account_id uuid references accounts(id) on delete cascade not null,
+  amount_usdc numeric(20,6) not null, -- positive adds to the account, negative takes out
+  type text not null check (type in ('add','auto','take','move','spend')),
+  payment_id uuid references payments(id), -- the money in (auto) or out (spend) behind this entry
+  created_at timestamptz default now(),
+  unique (account_id, payment_id, type) -- one payment fills an account once
+);
+
+-- A payment can be spent from one account only.
+create unique index if not exists idx_account_entries_spend on account_entries(payment_id) where type = 'spend';
+create index if not exists idx_account_entries_user on account_entries(user_id, created_at desc);
+
+-- Only the server (service role) reads or writes these.
+alter table accounts enable row level security;
+alter table account_entries enable row level security;
+
+-- Requests into an account (see migrations/014_request_into_account.sql).
+alter table payment_requests add column if not exists into_account_id uuid references accounts(id) on delete set null;

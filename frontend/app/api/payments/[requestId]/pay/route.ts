@@ -8,6 +8,7 @@ import {
   TRANSFER_ALREADY_RECORDED,
   verificationFailureStatus,
 } from "@/lib/server/payments";
+import { fillFromPayment } from "@/lib/server/accounts";
 
 /**
  * POST /api/payments/[requestId]/pay - one-tap pay on a pending request.
@@ -94,6 +95,8 @@ export async function POST(
     .from("payment_requests")
     .update({ status: "paid", payment_id: payment.id })
     .eq("id", requestId);
+
+  await fillFromPayment(requester.id, request.into_account_id, payment.id, request.amount_usdc);
 
   await recordActivity([
     {

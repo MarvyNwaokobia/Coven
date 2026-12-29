@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Private, { EyeToggle } from "@/components/Private";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
-import ActivityFeed from "@/components/ActivityFeed";
+import AccountOptions, { type AccountOption } from "@/components/accounts/AccountOptions";
+import BalanceCarousel from "@/components/accounts/BalanceCarousel";
+import Money from "@/components/Money";
+import { AccountSheet } from "@/components/accounts/AccountSheets";
+import PayFrom from "@/components/accounts/PayFrom";
+import { ENTRY_LABELS, isSavingsAccount } from "@/lib/accounts";
+import type { SavingsPosition } from "@/lib/savings";
 import InstallBanner from "@/components/InstallBanner";
+import DailyQuote from "@/components/DailyQuote";
 import {
   Card,
   Avatar,
   Button,
   Skeleton,
-  SkeletonList,
+  ProgressBar,
   SectionHeading,
   Alert,
 } from "@/components/ui";
@@ -19,9 +27,12 @@ import {
   RequestIcon,
   ReceiveIcon,
   CashoutIcon,
-  EyeIcon,
-  EyeOffIcon,
+  ScanIcon,
   ChevronRightIcon,
+  LockIcon,
+  TargetIcon,
+  PlusIcon,
+  SwapIcon,
 } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
@@ -29,18 +40,15 @@ import { useAuth } from "@/lib/useAuth";
 import { useCurrency, AUTO } from "@/lib/useCurrency";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { useBalanceUnit } from "@/lib/useBalanceUnit";
+import { useActivityRealtime } from "@/lib/useActivityRealtime";
 import { DISPLAY_CURRENCIES } from "@/lib/currency";
 import { NETWORK } from "@/lib/network";
 import { FAUCET_URL } from "@/lib/testnet";
 import { formatUSDC, formatLocal } from "@/lib/format";
-import type { ActivityItem, PaymentRequest } from "@/lib/types";
+import type { AccountsSummary } from "@/lib/accounts";
+import type { Payment, PaymentRequest } from "@/lib/types";
 
-const QUICK_ACTIONS = [
-  { href: "/send", label: "Send", hint: "To any @handle", icon: SendIcon },
-  { href: "/request", label: "Request", hint: "Ask to be paid", icon: RequestIcon },
-  { href: "/receive", label: "Receive", hint: "Share your QR", icon: ReceiveIcon },
-  { href: "/cashout", label: "Cash out", hint: "Straight to bank", icon: CashoutIcon },
-];
+const SAVINGS_ON = NETWORK === "testnet" && Boolean(process.env.NEXT_PUBLIC_SAVINGS_VAULT_CONTRACT);
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -48,37 +56,76 @@ export default function HomePage() {
   const [unit, setUnit] = useBalanceUnit();
   const [balance, setBalance] = useState<{ usdc: string } | null>(null);
   const [estimate, setEstimate] = useState<{ code: string; amount: number } | null>(null);
-  const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [hidden, toggleHidden] = useBalanceHidden();
+  const [accounts, setAccounts] = useState<AccountsSummary | null>(null);
+  const [sheet, setSheet] = useState<{ id: string; view: "home" | "add" | "take" | AccountOption } | null>(null);
+  const [selected, setSelected] = useState("main");
+  const [savings, setSavings] = useState<SavingsPosition[]>([]);
+  const [payFrom, setPayFrom] = useState<Record<string, string>>({});
+  const [hidden] = useBalanceHidden();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const [loadError, setLoadError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
-  // Shown instead of an endless skeleton when a load fails, so the reason is visible (and copyable).
+  const loadRequests = useCallback(async () => {
+    try {
+      setRequests((await api<{ requests: PaymentRequest[] }>("/api/payments/request")).requests);
+    } catch (e) {
+      setLoadError(`Could not load your requests: ${e instanceof Error ? e.message : "request failed"}`);
+    }
+  }, []);
+
+  // Also records deposits from outside and splits them into accounts.
+  const loadAccounts = useCallback(async () => {
+    // Accounts are an extra: the rest of Home works without them.
+    await api<AccountsSummary>("/api/accounts").then(setAccounts).catch(() => {});
+  }, []);
+
+  const loadSavings = useCallback(async () => {
+    if (!SAVINGS_ON) return;
+    await api<{ positions?: SavingsPosition[] }>("/api/savings").then((r) => setSavings(r.positions ?? [])).catch(() => {});
+  }, []);
+
+  const refresh = useCallback(() => {
+    loadRequests();
+    loadAccounts();
+    loadSavings();
+    setRetryKey((k) => k + 1);
+  }, [loadRequests, loadAccounts, loadSavings]);
+
   const retry = () => {
     setLoadError("");
-    setLoading(true);
-    setRetryKey((k) => k + 1);
+    refresh();
   };
 
   useEffect(() => {
     if (!user) return;
-    Promise.allSettled([
-      api<{ activity: ActivityItem[] }>("/api/activity"),
-      api<{ requests: PaymentRequest[] }>("/api/payments/request"),
-    ]).then(([a, r]) => {
-      if (a.status === "fulfilled") setActivity(a.value.activity);
-      if (r.status === "fulfilled") setRequests(r.value.requests);
-      const failed = [a, r].find((x): x is PromiseRejectedResult => x.status === "rejected");
-      if (failed) {
-        setLoadError(`Could not load your activity: ${failed.reason instanceof Error ? failed.reason.message : "request failed"}`);
-      }
-      setLoading(false);
-    });
-  }, [user, retryKey]);
+    loadRequests();
+    loadAccounts();
+    loadSavings();
+  }, [user, loadRequests, loadAccounts, loadSavings]);
+
+  // Coming back from Send or Request returns to the card you were on.
+  useEffect(() => {
+    try {
+      setSelected(sessionStorage.getItem("coven.balance") ?? "main");
+    } catch {}
+  }, []);
+  const select = useCallback((key: string) => {
+    setSelected(key);
+    try {
+      sessionStorage.setItem("coven.balance", key);
+    } catch {}
+  }, []);
+
+  // A new request or payment shows up without reloading, including on return to the app.
+  useActivityRealtime(user?.id, refresh);
+  useEffect(() => {
+    const onShow = () => document.visibilityState === "visible" && refresh();
+    document.addEventListener("visibilitychange", onShow);
+    return () => document.removeEventListener("visibilitychange", onShow);
+  }, [refresh]);
 
   // Refetch the estimate when the currency changes; USDC itself is currency-independent.
   useEffect(() => {
@@ -105,13 +152,47 @@ export default function HomePage() {
   const showLocal = unit === "local" && currency.code !== "USD";
   const localReady = showLocal && estimate?.code === currency.code;
   const unitCode = showLocal ? currency.code : "USDC";
+  const saved = savings.reduce((sum, p) => sum + p.balance, 0);
+  const walletUsdc = balance ? Number(balance.usdc) : 0;
+  const total = walletUsdc + saved;
+  // Local units per USDC, taken from the wallet's own estimate.
+  const rate = estimate && walletUsdc > 0 ? estimate.amount / walletUsdc : null;
   const balanceText = !balance
     ? null
     : !showLocal
-      ? formatUSDC(balance.usdc)
-      : localReady && estimate
-        ? formatLocal(estimate.amount, currency.symbol, 2)
-        : null;
+      ? formatUSDC(total)
+      : localReady && estimate && rate !== null
+        ? formatLocal(total * rate, currency.symbol, 2)
+        : localReady && total === 0
+          ? formatLocal(0, currency.symbol, 2)
+          : null;
+  const account = accounts?.available ? accounts.accounts.find((a) => a.id === selected) : undefined;
+  // Where the total sits. Accounts only label parts of the wallet, so Main is whatever they leave.
+  const assigned = accounts?.available ? accounts.accounts.reduce((sum, a) => sum + a.balance, 0) : 0;
+  const inAccounts = Math.min(assigned, walletUsdc);
+  const overdrawn = Math.round((assigned - walletUsdc) * 1e6) / 1e6;
+  const places: [string, number][] = [
+    ...(accounts?.available
+      ? ([["Main", walletUsdc - inAccounts], ["In accounts", inAccounts]] as [string, number][])
+      : ([["Wallet", walletUsdc]] as [string, number][])),
+    ...(SAVINGS_ON ? ([["Locked and goals", saved]] as [string, number][]) : []),
+  ];
+  const view = account ? account.id : selected === "new" && accounts?.available ? "new" : "main";
+  const goal = savings.find((p) => p.kind === "target" && p.goal);
+  const from = account ? `?account=${account.id}` : "";
+
+  const actions: { label: string; icon: typeof SendIcon; href?: string; onClick?: () => void; off?: boolean }[] = [
+    { label: "Send", href: `/send${from}`, icon: SendIcon },
+    { label: "Request", href: `/request${from}`, icon: RequestIcon },
+    { label: "Receive", href: `/receive${from}`, icon: ReceiveIcon },
+    { label: "Scan", href: `/scan${from}`, icon: ScanIcon },
+    ...(account
+      ? [
+          { label: "Add money", icon: PlusIcon, onClick: () => setSheet({ id: account.id, view: "add" }) },
+          { label: "Move", icon: SwapIcon, onClick: () => setSheet({ id: account.id, view: "take" }), off: account.balance <= 0 },
+        ]
+      : [{ label: "Cash out", href: "/cashout", icon: CashoutIcon }]),
+  ];
 
   function pickUnit(value: string) {
     if (value === "USDC") {
@@ -122,13 +203,28 @@ export default function HomePage() {
     }
   }
 
-  async function payRequest(id: string) {
+  const sheetAccount = accounts?.accounts.find((a) => a.id === sheet?.id);
+
+  /** The account chosen to pay a request from: what was picked, else the card you are on if it covers it. */
+  function payFromFor(requestId: string, amount: number): string {
+    const id = payFrom[requestId] ?? (accounts?.accounts.some((a) => a.id === selected) ? selected : "");
+    return accounts?.accounts.some((a) => a.id === id && a.balance >= amount) ? id : "";
+  }
+
+  async function payRequest(id: string, amount: number) {
+    const fromAccount = payFromFor(id, amount);
     setPendingId(id);
     setError("");
     try {
       await approveTransfer({ kind: "request", requestId: id });
-      await api(`/api/payments/${id}/pay`, { json: {} });
+      const { payment } = await api<{ payment: Payment }>(`/api/payments/${id}/pay`, { json: {} });
       setRequests((rs) => rs.filter((r) => r.id !== id));
+      if (fromAccount) {
+        await api("/api/accounts/spend", { json: { accountId: fromAccount, paymentId: payment.id } }).catch(() =>
+          setError("Paid, but it could not be taken off your account. Move it out on the Accounts page.")
+        );
+      }
+      refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Payment failed");
     } finally {
@@ -177,41 +273,30 @@ export default function HomePage() {
         <InstallBanner />
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3 lg:gap-6">
-        {/* ------------------------------------------------ Primary column */}
-        <div className="space-y-5 lg:col-span-2 lg:space-y-6">
-          {/* Balance */}
-          <section
-            aria-label="Balance"
-            className="animate-fade-up relative overflow-hidden rounded-2xl bg-brand p-6 text-white shadow-e3 lg:p-8"
-          >
-            {/* Depth without gradients: one soft accent bloom, clipped. */}
-            <div
-              aria-hidden="true"
-              className="animate-drift pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-accent/25 blur-3xl"
-            />
-            <div
-              aria-hidden="true"
-              className="animate-drift pointer-events-none absolute -bottom-24 -left-10 h-48 w-48 rounded-full bg-white/5 blur-3xl"
-              style={{ animationDelay: "-6s" }}
-            />
-
+      <div className="mx-auto max-w-3xl space-y-5 lg:space-y-6">
+          <BalanceCarousel
+            accounts={accounts?.available ? accounts.accounts : null}
+            selected={selected}
+            onSelect={select}
+            main={
+          <section aria-label="Main balance" className="hero relative flex flex-col overflow-hidden rounded-3xl p-6 shadow-e3 lg:p-8">
             <div className="relative flex items-start justify-between gap-4">
               <div>
                 <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55">
-                  Available balance
+                  Everything you have
                 </p>
 
                 <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
                   {balanceText ? (
-                    <p
-                      key={unitCode}
-                      className="amount animate-count-in text-4xl font-extrabold tracking-tight lg:text-5xl"
-                    >
-                      {hidden ? "••••••" : balanceText}
+                    <p key={unitCode} className="animate-count-in">
+                      <span className="text-5xl">
+                        <Private>
+                          <Money text={balanceText} className="tracking-tight" />
+                        </Private>
+                      </span>
                     </p>
                   ) : (
-                    <Skeleton className="h-11 w-44 bg-white/10 lg:h-12" />
+                    <Skeleton className="h-12 w-44 bg-white/10" />
                   )}
 
                   {/* The unit doubles as the currency switcher. A native select sits invisibly
@@ -238,67 +323,74 @@ export default function HomePage() {
                   </label>
                 </div>
 
-                {showLocal && balance && !hidden && (
-                  <p className="tnum mt-2 text-xs font-medium text-white/55">
-                    Estimate from {formatUSDC(balance.usdc)} USDC
-                  </p>
+                {showLocal && balance && !hidden && total > 0 && (
+                  <p className="tnum mt-2 text-xs font-medium text-white/55">Estimate from {formatUSDC(total)} USDC</p>
                 )}
               </div>
 
-              <button
-                onClick={toggleHidden}
-                aria-label={hidden ? "Show balance" : "Hide balance"}
-                aria-pressed={hidden}
-                className="-mr-1 -mt-1 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-white/60 transition-[background-color,color,translate,scale] duration-200 hover:bg-white/10 hover:text-white active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-              >
-                {hidden ? <EyeOffIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
-              </button>
+              <EyeToggle className="-mr-1 -mt-1" />
             </div>
 
-            {NETWORK === "testnet" && (
-              <div className="relative mt-5 flex flex-wrap items-center gap-2">
-                <a
-                  href={FAUCET_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center rounded-full bg-white px-3.5 py-1.5 text-xs font-bold text-brand transition-colors duration-200 hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
-                >
-                  Get test USDC <span aria-hidden="true" className="ml-1">↗</span>
-                </a>
+            {balance && (
+              <div className="relative mt-auto pt-4">
+                {/* These lines add up to the figure above. */}
+                <dl className="space-y-1 border-t border-white/10 pt-3 text-xs">
+                  {places.map(([name, value]) => (
+                    <div key={name} className="flex justify-between gap-4">
+                      <dt className="text-white/70">{name}</dt>
+                      <dd className="amount font-bold text-white"><Private>{formatUSDC(value)}</Private></dd>
+                    </div>
+                  ))}
+                </dl>
+                {overdrawn > 0 && !hidden && (
+                  <p className="mt-1.5 text-xs text-white/60">Your accounts hold {formatUSDC(overdrawn)} more than your wallet</p>
+                )}
               </div>
             )}
-          </section>
 
-          {/* Quick actions */}
-          <section aria-label="Quick actions">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {QUICK_ACTIONS.map((a, i) => {
-                const Icon = a.icon;
-                return (
-                  <Link
-                    key={a.href}
-                    href={a.href}
-                    style={{ ["--i" as string]: i }}
-                    className="animate-fade-up group flex min-h-24 flex-col justify-between rounded-xl border border-line bg-surface p-4 shadow-e1 transition-[border-color,box-shadow,translate,scale] duration-200 ease-out-soft hover:-translate-y-1.5 hover:border-accent-line hover:shadow-e3 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-                  >
-                    <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-2 text-ink transition-[background-color,color,scale] duration-200 ease-spring group-hover:scale-110 group-hover:bg-accent group-hover:text-white">
-                      <Icon className="h-4.5 w-4.5 transition-transform duration-200 ease-spring group-hover:-translate-y-px group-hover:translate-x-px" />
-                    </span>
-                    <span className="mt-3">
-                      <span className="block text-sm font-bold text-ink transition-colors duration-200 group-hover:text-accent">
-                        {a.label}
-                      </span>
-                      <span className="block text-xs text-ink-mute">{a.hint}</span>
-                    </span>
+            {NETWORK === "testnet" && balance && walletUsdc === 0 && (
+              <a href={FAUCET_URL} target="_blank" rel="noopener noreferrer" className="hero-btn relative mt-3 inline-flex min-h-9 items-center self-start rounded-full px-3.5 text-xs font-bold">
+                Get test USDC <span aria-hidden="true" className="ml-1">↗</span>
+              </a>
+            )}
+          </section>
+            }
+          />
+
+          <DailyQuote />
+
+          {view === "new" ? (
+            <Link href="/accounts?new=1" className="flex min-h-12 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">
+              + Create a new account
+            </Link>
+          ) : (
+            <nav aria-label={account ? `${account.name} actions` : "Quick actions"} className={`grid gap-1 rounded-3xl bg-surface p-1.5 shadow-e1 ${account ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-5"}`}>
+              {actions.map((a, i) => {
+                const style = `flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl text-[0.6875rem] font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  i === 0 ? "bg-accent text-white" : "text-ink hover:bg-surface-2"
+                }`;
+                const inside = (
+                  <>
+                    <a.icon className="h-5 w-5" />
+                    {a.label}
+                  </>
+                );
+                return a.href ? (
+                  <Link key={a.label} href={a.href} className={style}>
+                    {inside}
                   </Link>
+                ) : (
+                  <button key={a.label} type="button" onClick={a.onClick} disabled={a.off} className={style}>
+                    {inside}
+                  </button>
                 );
               })}
-            </div>
-          </section>
+            </nav>
+          )}
 
           {/* Requests waiting on you */}
           {requests.length > 0 && (
-            <section aria-label="Payment requests">
+            <section id="requests" aria-label="Payment requests">
               <SectionHeading title="Waiting on you" count={requests.length} />
               <ul className="stagger space-y-2.5">
                 {requests.map((r, i) => (
@@ -318,6 +410,17 @@ export default function HomePage() {
                             <p className="truncate text-xs text-ink-soft">“{r.note}”</p>
                           )}
                         </div>
+                        {accounts && accounts.accounts.length > 0 && (
+                          <div className="w-full">
+                            <PayFrom
+                              compact
+                              accounts={accounts.accounts}
+                              amount={Number(r.amount_usdc)}
+                              value={payFromFor(r.id, Number(r.amount_usdc))}
+                              onChange={(accountId) => setPayFrom((p) => ({ ...p, [r.id]: accountId }))}
+                            />
+                          </div>
+                        )}
                         <div className="flex w-full gap-2 sm:w-auto">
                           <Button
                             variant="secondary"
@@ -332,7 +435,7 @@ export default function HomePage() {
                             size="sm"
                             className="flex-1 sm:flex-none"
                             loading={pendingId === r.id}
-                            onClick={() => payRequest(r.id)}
+                            onClick={() => payRequest(r.id, Number(r.amount_usdc))}
                           >
                             Pay {formatUSDC(r.amount_usdc)}
                           </Button>
@@ -345,41 +448,113 @@ export default function HomePage() {
             </section>
           )}
 
-          {/* Activity on mobile lives at the bottom of the single column. */}
-          <section aria-label="Recent activity" className="lg:hidden">
-            <SectionHeading
-              title="Recent activity"
-              action={
-                <Link
-                  href="/history"
-                  className="inline-flex items-center gap-0.5 rounded text-xs font-bold text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  See all <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              }
-            />
-            {loading ? <SkeletonList rows={4} /> : <ActivityFeed items={activity.slice(0, 6)} />}
-          </section>
-        </div>
+          {account && (
+            <section key={account.id} aria-label={`${account.name} activity`} className="animate-fade-in">
+              {SAVINGS_ON && isSavingsAccount(account) && (
+                <div className="mb-5 grid grid-cols-2 gap-3">
+                  {[
+                    { href: "/savings?new=lock", title: "Lock money", detail: "Until a date you pick", icon: LockIcon },
+                    { href: "/savings?new=target", title: "Set a goal", detail: "Save toward something", icon: TargetIcon },
+                  ].map((o) => (
+                    <Link key={o.href} href={o.href} className="rounded-2xl bg-surface p-4 shadow-e1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                      <o.icon className="h-5 w-5 text-accent" />
+                      <span className="mt-2 block text-sm font-bold text-ink">{o.title}</span>
+                      <span className="block text-xs text-ink-mute">{o.detail}</span>
+                    </Link>
+                  ))}
+                  <Link href="/savings" className="col-span-2 flex items-center justify-between gap-3 text-xs text-ink-soft">
+                    <span>
+                      Already put away: <strong className="text-ink"><Private>{formatUSDC(saved)}</Private></strong>
+                    </span>
+                    <span className="font-bold text-accent">See them</span>
+                  </Link>
+                </div>
+              )}
 
-        {/* ---------------------------------------------- Secondary column */}
-        <aside className="hidden lg:block">
-          <div className="sticky top-24">
-            <SectionHeading
-              title="Recent activity"
-              action={
-                <Link
-                  href="/history"
-                  className="inline-flex items-center gap-0.5 rounded text-xs font-bold text-accent transition-colors hover:text-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  See all <ChevronRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              }
-            />
-            {loading ? <SkeletonList rows={6} /> : <ActivityFeed items={activity.slice(0, 8)} />}
-          </div>
-        </aside>
+              <SectionHeading title={`In ${account.name}`} />
+              <div className="rounded-2xl bg-surface px-4 shadow-e1">
+                {account.recent.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-ink-soft">Nothing yet. Add money to start {account.name}.</p>
+                ) : (
+                  <ul className="divide-y divide-line">
+                    {account.recent.map((e) => (
+                      <li key={e.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                        <span className="font-semibold text-ink">
+                          {ENTRY_LABELS[e.type]}
+                          <span className="block text-xs font-normal text-ink-mute">
+                            {new Date(e.at).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                          </span>
+                        </span>
+                        <span className="text-right">
+                          <span className={`amount block font-bold ${e.amount > 0 ? "text-pos" : "text-ink"}`}>
+                            {e.amount > 0 ? "+" : "−"}
+                            <Private>{formatUSDC(Math.abs(e.amount))}</Private>
+                          </span>
+                          <span className="block text-[0.6875rem] text-ink-mute">
+                            Left <span className="amount"><Private>{formatUSDC(e.after)}</Private></span>
+                          </span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div className="mt-4">
+                <AccountOptions account={account} onPick={(view) => setSheet({ id: account.id, view })} />
+              </div>
+            </section>
+          )}
+
+          {view === "main" && (
+            <>
+          {goal && (
+            <Link href="/savings" className="block rounded-2xl bg-surface p-4 shadow-e1">
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="truncate text-sm font-bold text-ink">{goal.name}</span>
+                <span className="shrink-0 text-xs text-ink-mute">
+                  <Private>{`${formatUSDC(goal.balance)} of ${formatUSDC(goal.goal!)}`}</Private>
+                </span>
+              </span>
+              <span className="mt-3 block">
+                <ProgressBar value={Math.min(100, Math.floor((goal.balance / goal.goal!) * 100))} label={`${goal.name} progress`} />
+              </span>
+              <span className="mt-2 block text-xs text-ink-mute">
+                {goal.balance >= goal.goal! ? "Goal reached. Well done." : hidden ? "Keep going." : `${formatUSDC(goal.goal! - goal.balance)} to go`}
+              </span>
+            </Link>
+          )}
+
+          {SAVINGS_ON && (
+            <Link href="/savings" className="block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <Card interactive>
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 text-ink">
+                    <LockIcon className="h-4.5 w-4.5" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-bold text-ink">Locks and goals</span>
+                    <span className="block text-xs text-ink-mute">Money you have put away</span>
+                  </span>
+                  <ChevronRightIcon className="h-4 w-4 text-ink-mute" />
+                </div>
+              </Card>
+            </Link>
+          )}
+            </>
+          )}
+
       </div>
+
+      {sheet && sheetAccount && accounts && (
+        <AccountSheet
+          key={`${sheet.id}-${sheet.view}`}
+          account={sheetAccount}
+          summary={accounts}
+          initialView={sheet.view}
+          onClose={() => setSheet(null)}
+          onDone={loadAccounts}
+        />
+      )}
     </AppShell>
   );
 }

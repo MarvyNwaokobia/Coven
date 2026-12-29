@@ -8,10 +8,11 @@ import {
   TRANSFER_ALREADY_RECORDED,
   verificationFailureStatus,
 } from "@/lib/server/payments";
+import { fillFromPayment } from "@/lib/server/accounts";
 
 /**
  * POST /api/payments/send
- * body: { toUsername, amountUsdc, note?, sourceChain? }
+ * body: { toUsername, amountUsdc, note?, sourceChain?, intoAccountId? }
  *
  * On Arc: the client must have already run a PIN challenge via
  * /api/circle/transfer-challenge ({ kind: "send" }) before calling this -
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   const sender = await getAuthedUser(req);
   if (!sender) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { toUsername, amountUsdc, note, sourceChain } = await req.json();
+  const { toUsername, amountUsdc, note, sourceChain, intoAccountId } = await req.json();
   const amount = Number(amountUsdc);
   if (!toUsername || !amount || amount <= 0) {
     return NextResponse.json({ error: "toUsername and positive amountUsdc required" }, { status: 400 });
@@ -108,6 +109,8 @@ export async function POST(req: Request) {
   // Only credit a payment that actually settled. Pending cross-chain sends
   // are credited by /api/cctp/relay once the mint lands on Arc.
   if (status === "completed") {
+    // Before the activity below, which makes the recipient's screen reload and split the money.
+    await fillFromPayment(recipient.id, intoAccountId, payment.id, amount);
     await creditPayment({
       paymentId: payment.id,
       senderId: sender.id,

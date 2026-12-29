@@ -17,6 +17,9 @@ const UNIQUE = {
   circle_goals: "contract_goal_id",
   splits: "contract_split_id",
   offramp_payouts: "deposit_tx_hash",
+  savings_movements: "tx_hash",
+  accounts: ["user_id", "name"],
+  account_entries: ["account_id", "payment_id", "type"],
 };
 
 const json = (body, status = 200) =>
@@ -86,6 +89,7 @@ export function installFakes() {
       errors: [],
       inserts: {},
       lastWallet: null,
+      walletUsdc: 0,
       hidePaymentSelect: false,
       yellowCardFails: false,
     });
@@ -142,8 +146,10 @@ export function installFakes() {
         }
         const saved = [];
         for (const r of list) {
-          const column = UNIQUE[name];
-          if (column && r[column] && rows.some((x) => x[column] === r[column])) {
+          // A composite key is a list of columns; as in Postgres, a null in it never collides.
+          const key = [UNIQUE[name] ?? []].flat();
+          const column = key.join(", ");
+          if (key.length && key.every((k) => r[k]) && rows.some((x) => key.every((k) => x[k] === r[k]))) {
             if (prefer.includes("ignore-duplicates")) continue;
             return duplicate(column);
           }
@@ -154,6 +160,11 @@ export function installFakes() {
         if (!prefer.includes("return=representation")) return new Response(null, { status: 201 });
         return single ? json(saved[0], 201) : json(saved, 201);
       }
+      if (method === "DELETE") {
+        const gone = new Set(rows.filter((x) => matches(x, u.searchParams)));
+        db[name] = rows.filter((x) => !gone.has(x));
+        return new Response(null, { status: 204 });
+      }
       if (method === "PATCH") {
         for (const r of rows.filter((x) => matches(x, u.searchParams))) Object.assign(r, JSON.parse(init.body));
         return new Response(null, { status: 204 });
@@ -161,6 +172,9 @@ export function installFakes() {
     }
 
     // ---- Circle
+    if (/^\/v1\/w3s\/wallets\/[^/]+\/balances$/.test(u.pathname)) {
+      return json({ data: { tokenBalances: [{ token: { symbol: "USDC" }, amount: String(world.walletUsdc ?? 0) }] } });
+    }
     if (url === "https://api.circle.com/v1/w3s/users/token") return json({ data: { userToken: "t", encryptionKey: "e" } });
     if (url === "https://api.circle.com/v1/w3s/user/pin" || url === "https://api.circle.com/v1/w3s/user/pin/restore") {
       world.pinChallenges.push({ url, method, userToken: headers.get("x-user-token"), body: JSON.parse(init.body) });

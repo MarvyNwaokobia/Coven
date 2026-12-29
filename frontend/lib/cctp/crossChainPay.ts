@@ -42,7 +42,7 @@ const RPC_URLS: Record<SourceChain | "arc", string> = {
   polygon: process.env.NEXT_PUBLIC_POLYGON_RPC_URL ?? "https://polygon-amoy-bor-rpc.publicnode.com",
   arbitrum:
     process.env.NEXT_PUBLIC_ARBITRUM_RPC_URL ?? "https://arbitrum-sepolia-rpc.publicnode.com",
-  arc: process.env.NEXT_PUBLIC_ARC_RPC_URL ?? "https://rpc.testnet.arc.network",
+  arc: process.env.NEXT_PUBLIC_ARC_RPC_URL ?? "https://rpc.testnet.arc.io",
 };
 
 /**

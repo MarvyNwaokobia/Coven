@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import AccountTiles from "@/components/accounts/AccountTiles";
 import OldFlex from "@/components/accounts/OldFlex";
+import WalletSplit from "@/components/accounts/WalletSplit";
 import { AccountSheet, NewAccountSheet } from "@/components/accounts/AccountSheets";
 import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -52,8 +53,8 @@ function Accounts() {
   }
 
   return (
-    <AppShell title="Accounts" subtitle="Give your money a job">
-      <div className="mx-auto max-w-4xl space-y-4">
+    <AppShell wide title="Accounts" subtitle="Give your money a job">
+      <div className="mx-auto max-w-4xl space-y-4 lg:max-w-6xl">
         {error && (
           <div className="space-y-2">
             <Alert>{error}</Alert>
@@ -65,7 +66,8 @@ function Accounts() {
         ) : !summary.available ? (
           <Alert tone="info">Accounts are not switched on yet. Check back soon.</Alert>
         ) : (
-          <>
+          <div className="space-y-4 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
+            <div className="space-y-4">
             <OldFlex onMoved={load} />
             <WalletSummary summary={summary} />
             {summary.unassigned < 0 && (
@@ -74,8 +76,12 @@ function Accounts() {
                 spent from outside them. Open an account and move some out.
               </Alert>
             )}
+            <div className="hidden lg:block">
+              <WalletSplit summary={summary} />
+            </div>
+            </div>
             <AccountTiles summary={summary} onOpenMain={() => setOpenId("main")} onOpen={(a) => setOpenId(a.id)} onNew={() => setCreating(true)} />
-          </>
+          </div>
         )}
       </div>
 

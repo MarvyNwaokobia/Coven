@@ -143,6 +143,8 @@ export default function BalanceCarousel({
               key={keys[i]}
               type="button"
               aria-label={name}
+              // On a computer the dots are clicked, so say which is which.
+              title={name}
               aria-pressed={active === i}
               onClick={() => show(i)}
               className="flex h-6 cursor-pointer items-center px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

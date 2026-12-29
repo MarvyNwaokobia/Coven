@@ -278,7 +278,10 @@ export default function HomePage() {
         <InstallBanner />
       </div>
 
-      <div className="mx-auto max-w-3xl space-y-5 lg:space-y-6">
+      {/* One column on a phone, in the order numbered; two side by side on a wide screen. */}
+      <div className="mx-auto flex max-w-3xl flex-col gap-5 lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6">
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
+          <div className="order-1 min-w-0">
           <BalanceCarousel
             accounts={accounts?.available ? accounts.accounts : null}
             selected={selected}
@@ -340,9 +343,13 @@ export default function HomePage() {
           </section>
             }
           />
+          </div>
 
-          <DailyQuote />
+          <div className="order-2 empty:hidden">
+            <DailyQuote />
+          </div>
 
+          <div className="order-3">
           {view === "new" ? (
             <Link href="/accounts?new=1" className="flex min-h-12 items-center justify-center rounded-full bg-accent text-sm font-bold text-white">
               + Create a new account
@@ -371,10 +378,13 @@ export default function HomePage() {
               })}
             </nav>
           )}
+          </div>
+        </div>
 
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
           {/* Requests waiting on you */}
           {requests.length > 0 && (
-            <section id="requests" aria-label="Payment requests">
+            <section id="requests" aria-label="Payment requests" className="order-4">
               <SectionHeading title="Waiting on you" count={requests.length} />
               <ul className="stagger space-y-2.5">
                 {requests.map((r, i) => (
@@ -434,7 +444,7 @@ export default function HomePage() {
 
           {account && (
             <PrivacyScope.Provider value={account.id}>
-            <section key={account.id} aria-label={`${account.name} activity`} className="animate-fade-in">
+            <section key={account.id} aria-label={`${account.name} activity`} className="animate-fade-in order-5">
               {SAVINGS_ON && isSavingsAccount(account) && (
                 <div className="mb-5 grid grid-cols-2 gap-3">
                   {[
@@ -492,7 +502,7 @@ export default function HomePage() {
           )}
 
           {view === "all" && (
-            <>
+            <div className="order-5 space-y-5">
           <SalesCard userId={user?.id} />
           <MonthCard userId={user?.id} />
           {goal && (
@@ -531,9 +541,9 @@ export default function HomePage() {
               </Card>
             </Link>
           )}
-            </>
+            </div>
           )}
-
+        </div>
       </div>
 
       {sheet && sheetAccount && accounts && (

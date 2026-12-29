@@ -126,6 +126,9 @@ function Row({ r, onOpen }: { r: StatementRow; onOpen: (r: StatementRow) => void
   );
 }
 
+const ABOUT_EXPORTS =
+  "The CSV and PDF cover the dates you picked. CSV times are in UTC; the PDF uses your time zone. For a PDF, choose “Save as PDF” in the print window. Pending and failed payments are listed but not counted in the totals. Moves to and from savings are not counted either, apart from penalties.";
+
 const CHIP =
   "min-h-9 shrink-0 cursor-pointer rounded-full border px-4 text-xs font-bold transition-[background-color,border-color,color,translate,scale] duration-200 ease-out-soft active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
 const chipTone = (on: boolean) =>
@@ -224,15 +227,16 @@ export default function HistoryPage() {
   }, [rows]);
 
   return (
-    <AppShell title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle scope="history" />}>
-      <div className="mx-auto max-w-3xl space-y-4">
+    <AppShell wide title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle scope="history" />}>
+      <div className="mx-auto max-w-3xl space-y-4 lg:grid lg:max-w-6xl lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
+        <aside aria-label="Filters and totals" className="space-y-4 lg:sticky lg:top-24">
         <Link href="/tracking" className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">
           <span className="text-sm font-bold text-ink">See your month by category</span>
           <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-mute" />
         </Link>
 
         {/* Dates */}
-        <div className="scroll-fade-x no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1" role="group" aria-label="Date range">
+        <div className="scroll-fade-x no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1 lg:flex-wrap lg:overflow-visible lg:[mask-image:none] lg:[-webkit-mask-image:none]" role="group" aria-label="Date range">
           {PRESETS.map((p) => (
             <button key={p.id} onClick={() => setPreset(p.id)} aria-pressed={preset === p.id} className={`${CHIP} ${chipTone(preset === p.id)}`}>
               {p.label}
@@ -312,6 +316,10 @@ export default function HistoryPage() {
           </div>
         </div>
 
+        <p className="hidden px-1 text-xs leading-relaxed text-ink-mute lg:block">{ABOUT_EXPORTS}</p>
+        </aside>
+
+        <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
         {truncated && (
           <Alert>This range has a very large number of transactions. Narrow the dates to see all of them.</Alert>
@@ -361,9 +369,8 @@ export default function HistoryPage() {
           </div>
         )}
 
-        <p className="px-1 text-xs leading-relaxed text-ink-mute">
-          The CSV and PDF cover the dates you picked. CSV times are in UTC; the PDF uses your time zone. For a PDF, choose “Save as PDF” in the print window. Pending and failed payments are listed but not counted in the totals. Moves to and from savings are not counted either, apart from penalties.
-        </p>
+        <p className="px-1 text-xs leading-relaxed text-ink-mute lg:hidden">{ABOUT_EXPORTS}</p>
+        </div>
       </div>
       {open && (
         <TransactionDetails receipt={receiptFromStatement(open)} username={user?.username} onClose={() => setOpen(null)} />

@@ -37,3 +37,6 @@
 ## Cash logging
 - [ ] Run `frontend/supabase/migrations/018_cash_expenses.sql` on testnet, and later mainnet.
 - [ ] Before cash out opens: a cash out already counts as spending, so logging the cash it became would count it twice.
+
+
+## Customer service

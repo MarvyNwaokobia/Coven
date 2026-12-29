@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SignOutSheet from "@/components/SignOutSheet";
 import AppShell from "@/components/AppShell";
 import { SettingsGroup, SettingsRow } from "@/components/SettingsList";
@@ -17,6 +17,7 @@ import {
   ShieldIcon,
   UserGroupIcon,
 } from "@/components/Icons";
+import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { useInstall } from "@/lib/useInstall";
 import { useTheme } from "@/lib/useTheme";
@@ -28,6 +29,10 @@ export default function SettingsPage() {
   const [leaving, setLeaving] = useState(false);
   const { mode: installMode, install } = useInstall();
   const { preference: theme } = useTheme();
+  const [team, setTeam] = useState<{ admin: boolean; open?: number } | null>(null);
+  useEffect(() => {
+    if (user) api<{ admin: boolean; open?: number }>("/api/admin").then(setTeam).catch(() => {});
+  }, [user]);
 
   return (
     <AppShell title="Settings" subtitle="Your handle, wallet and payouts">
@@ -78,6 +83,12 @@ export default function SettingsPage() {
         <SettingsGroup title="Privacy">
           <SettingsRow href="/settings/blocked" icon={<ShieldIcon className="h-4 w-4" />} label="Blocked people" hint="Unblock someone here" />
         </SettingsGroup>
+
+        {team?.admin && (
+          <SettingsGroup title="Coven team">
+            <SettingsRow href="/admin/reports" icon={<ShieldIcon className="h-4 w-4" />} label="Reports" hint={team.open ? `${team.open} to check` : "Nothing new"} />
+          </SettingsGroup>
+        )}
 
         <SettingsGroup title="Support and legal">
           <SettingsRow href="/settings/help" icon={<CreditCardIcon className="h-4 w-4" />} label="Help and bug reports" hint="Contact us, copy debug info" />

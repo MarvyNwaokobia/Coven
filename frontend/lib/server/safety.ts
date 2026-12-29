@@ -2,6 +2,8 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { missingTable, TrackingError } from "@/lib/server/categories";
 import { imitates, type Safety } from "@/lib/safety";
+import { fileReport } from "@/lib/server/reports";
+import { formatUSDC } from "@/lib/format";
 
 /** An account younger than this is called new. */
 const NEW_DAYS = 7;
@@ -115,17 +117,21 @@ async function block(userId: string, otherId: string): Promise<void> {
   if (invites && !missingTable(invites)) throw new Error(invites.message);
 }
 
-/** Blocks whoever sent `requestId`, or invited you to `circleId`. They are not told. */
-export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown }): Promise<void> {
+/** Blocks and reports whoever sent `requestId`, or invited you to `circleId`. They are not told. */
+export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; reason?: unknown }): Promise<void> {
   const admin = getSupabaseAdmin();
   if (from.circleId) {
     const { data: invite } = await admin.from("circle_invites").select("*").eq("circle_id", String(from.circleId)).eq("user_id", userId).maybeSingle();
     if (!invite) throw new TrackingError("Invitation not found");
-    return block(userId, invite.invited_by);
+    const { data: circle } = await admin.from("circles").select("name").eq("id", invite.circle_id).maybeSingle();
+    await block(userId, invite.invited_by);
+    return fileReport(userId, invite.invited_by, from.reason, `Invited them to the circle “${circle?.name ?? "unknown"}”`);
   }
   const { data: request } = await admin.from("payment_requests").select("*").eq("id", String(from.requestId)).maybeSingle();
   if (!request || request.to_user_id !== userId) throw new TrackingError("Request not found");
-  return block(userId, request.from_user_id);
+  await block(userId, request.from_user_id);
+  const about = request.note ? ` for “${request.note}”` : "";
+  await fileReport(userId, request.from_user_id, from.reason, `Asked them for ${formatUSDC(request.amount_usdc)}${about}`);
 }
 
 export async function blockedList(userId: string): Promise<{ id: string; username: string }[]> {

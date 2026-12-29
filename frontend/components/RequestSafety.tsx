@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import Sheet from "@/components/Sheet";
-import { Alert, Button } from "@/components/ui";
+import Sheet, { Chip } from "@/components/Sheet";
+import { Alert, Button, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
+import { REPORT_REASON_MAX, REPORT_REASONS } from "@/lib/reports";
 
 /**
  * Under a money request or circle invitation: a way to report and block the person behind it.
@@ -12,12 +13,13 @@ export default function RequestSafety({ from, username, onBlocked }: { from: { r
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reason, setReason] = useState("");
 
   async function block() {
     setBusy(true);
     setError("");
     try {
-      await api("/api/blocks", { json: from });
+      await api("/api/blocks", { json: { ...from, reason } });
       setOpen(false);
       onBlocked();
     } catch (e) {
@@ -46,6 +48,22 @@ export default function RequestSafety({ from, username, onBlocked }: { from: { r
               <li>We can see that you reported them.</li>
               <li>Unblock them any time in Settings, under Privacy.</li>
             </ul>
+            <div className="space-y-2.5">
+              <Input
+                label="Why? (optional)"
+                placeholder="Only the Coven team sees this"
+                value={reason}
+                maxLength={REPORT_REASON_MAX}
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-2">
+                {REPORT_REASONS.map((r) => (
+                  <Chip key={r} on={reason === r} onClick={() => setReason(reason === r ? "" : r)}>
+                    {r}
+                  </Chip>
+                ))}
+              </div>
+            </div>
             {error && <Alert>{error}</Alert>}
             <div className="flex gap-2.5">
               <Button variant="secondary" size="lg" className="flex-1" disabled={busy} onClick={() => setOpen(false)}>

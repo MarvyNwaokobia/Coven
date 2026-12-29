@@ -139,3 +139,27 @@ test("declining can carry a reason, which the other person reads in their alert"
   assert.equal((await decline("r2", {})).status, 200);
   assert.match(told("r2"), /for \$2\.00$/);
 });
+
+test("a block leaves a report that only the team can read, and unblocking keeps it", async () => {
+  process.env.ADMIN_EMAILS = "team@coven.test";
+  db.users.push({ id: "boss", username: "boss", email: "team@coven.test" }, { id: "fake", username: "fake", email: "team@coven.test", providers: ["email"] });
+  db.reports = [];
+  const team = await load("app/api/admin/reports/route.ts");
+  const get = async (who) => {
+    const res = await team.GET(new Request("http://test.local", { headers: { authorization: `Bearer tok-${who}` } }));
+    return { status: res.status, body: await res.json() };
+  };
+
+  await callRoute(blocks, "ada", { requestId: "r2", reason: "Scam" });
+  await callRoute(blocks, "ada", { unblock: "mal" });
+  assert.equal((await get("ada")).status, 404);
+  assert.equal((await get("fake")).status, 404);
+  const [person] = (await get("boss")).body.people;
+  assert.deepEqual([person.username, person.open, person.reports[0].reason, person.reports[0].by], ["mal", 1, "Scam", "ada"]);
+  assert.match(person.reports[0].context, /^Asked them for \$2\.00/);
+
+  assert.equal((await callRoute(team, "ada", { reviewed: [person.reports[0].id] })).status, 404);
+  assert.equal((await callRoute(team, "boss", { reviewed: [person.reports[0].id] })).status, 200);
+  assert.equal((await get("boss")).body.people[0].open, 0);
+  delete process.env.ADMIN_EMAILS;
+});

@@ -135,6 +135,7 @@ export function installFakes() {
       const email = row?.email;
       return json({
         id,
+        app_metadata: { providers: row?.providers ?? ["google"] },
         aud: "authenticated",
         ...(email ? { email, email_confirmed_at: row.email_unconfirmed ? null : "2026-01-01T00:00:00Z" } : {}),
       });

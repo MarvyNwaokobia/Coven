@@ -61,4 +61,4 @@ Nothing left from this round. It is live; see Check by hand.
 
 - Run `023_circle_invites.sql` on testnet, then mainnet. Until then circles cannot invite anyone.
 - Leave circle and Invite more people are built.
-- Reports only save a row in `blocks`; nobody is alerted.
+- Reports are listed under Settings → Reports for the team (`ADMIN_EMAILS`, migration 024). Nobody is alerted, and accounts cannot be suspended from the page.

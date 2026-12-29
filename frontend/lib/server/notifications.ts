@@ -1,3 +1,4 @@
+import { declineReason } from "@/lib/decline";
 import { formatUSDC } from "@/lib/format";
 import type { ActivityItem } from "@/lib/types";
 
@@ -12,6 +13,9 @@ type ActivityRow = Omit<ActivityItem, "actor"> & { actor?: { username: string } 
 export function toNotification(a: ActivityRow, counterpartyUsername?: string | null) {
   const who = counterpartyUsername ?? a.actor?.username ?? null;
   const amount = a.amount_usdc != null ? formatUSDC(a.amount_usdc) : null;
+
+  const reason = declineReason(a.note);
+  const why = reason ? `. Reason: “${reason}”` : "";
 
   const map: Record<ActivityItem["type"], { title: string; body: string }> = {
     payment_sent: {
@@ -38,11 +42,11 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
     },
     request_rejected: {
       title: "Request declined",
-      body: `@${who ?? "Someone"} declined your request${amount ? ` for ${amount}` : ""}`,
+      body: `@${who ?? "Someone"} declined your request${amount ? ` for ${amount}` : ""}${why}`,
     },
     request_declined: {
       title: "Request declined",
-      body: `You declined @${who ?? "their"} request${amount ? ` for ${amount}` : ""}`,
+      body: `You declined @${who ?? "their"} request${amount ? ` for ${amount}` : ""}${why}`,
     },
     circle_invited: {
       title: "Circle invitation",

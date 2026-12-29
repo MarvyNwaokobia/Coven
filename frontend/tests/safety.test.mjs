@@ -125,3 +125,17 @@ test("leaving waits while a split or goal depends on you", async () => {
   assert.equal((await leave()).status, 200);
   assert.deepEqual(db.circle_members.map((m) => m.user_id), ["ada"]);
 });
+
+test("declining can carry a reason, which the other person reads in their alert", async () => {
+  const reject = await load("app/api/payments/[requestId]/reject/route.ts");
+  const { toNotification } = await load("lib/server/notifications.ts");
+  const decline = (id, body) => callRoute(reject, "ada", body, { requestId: id });
+  const told = (id) => toNotification({ ...db.activity.find((a) => a.reference_id === id && a.type === "request_rejected"), actor: { username: "ada" } }).body;
+
+  assert.equal((await decline("r1", { reason: "x".repeat(101) })).status, 400);
+  assert.equal(db.payment_requests[0].status, "pending");
+  assert.equal((await decline("r1", { reason: "  Already   paid " })).status, 200);
+  assert.match(told("r1"), /declined your request for \$2\.00\. Reason: “Already paid”$/);
+  assert.equal((await decline("r2", {})).status, 200);
+  assert.match(told("r2"), /for \$2\.00$/);
+});

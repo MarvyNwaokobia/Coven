@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import DeclineSheet from "@/components/DeclineSheet";
 import PaySheet from "@/components/PaySheet";
 import RequestSafety from "@/components/RequestSafety";
 import SafetyNotes from "@/components/SafetyNotes";
@@ -27,6 +28,7 @@ export default function OwedPage() {
   const [side, setSide] = useState<"toYou" | "byYou">("toYou");
   const [busy, setBusy] = useState("");
   const [paying, setPaying] = useState<Owed | null>(null);
+  const [declining, setDeclining] = useState<Owed | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
@@ -51,19 +53,6 @@ export default function OwedPage() {
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send the reminder");
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function decline(o: Owed) {
-    setBusy("no" + o.id);
-    setError("");
-    try {
-      await api(`/api/payments/${o.id}/reject`, { json: {} });
-      load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not decline");
     } finally {
       setBusy("");
     }
@@ -139,7 +128,7 @@ export default function OwedPage() {
                           <div className="space-y-2">
                             <div className={o.kind === "request" ? "grid grid-cols-2 gap-2" : ""}>
                               {o.kind === "request" && (
-                                <Button variant="secondary" size="md" loading={busy === "no" + o.id} onClick={() => decline(o)}>
+                                <Button variant="secondary" size="md" onClick={() => setDeclining(o)}>
                                   Decline
                                 </Button>
                               )}
@@ -164,6 +153,7 @@ export default function OwedPage() {
           </>
         )}
       </div>
+      {declining && <DeclineSheet key={declining.id} owed={declining} onClose={() => setDeclining(null)} onDeclined={load} />}
       {paying && <PaySheet key={paying.id} owed={paying} onClose={() => setPaying(null)} onPaid={load} />}
     </AppShell>
   );

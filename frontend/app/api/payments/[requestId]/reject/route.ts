@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { recordActivity } from "@/lib/server/activity";
+import { DECLINE_REASON_MAX, declineNote } from "@/lib/decline";
 
-/** POST /api/payments/[requestId]/reject - decline a pending request. */
+/** POST /api/payments/[requestId]/reject { reason? } - decline a pending request. */
 export async function POST(
   req: Request,
   { params }: { params: Promise<{ requestId: string }> }
@@ -11,6 +12,11 @@ export async function POST(
   if (!payer) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { requestId } = await params;
+  const body = await req.json().catch(() => null);
+  const reason = typeof body?.reason === "string" ? body.reason.replace(/\s+/g, " ").trim() : "";
+  if (reason.length > DECLINE_REASON_MAX) {
+    return NextResponse.json({ error: `Keep the reason under ${DECLINE_REASON_MAX} characters` }, { status: 400 });
+  }
   const admin = getSupabaseAdmin();
 
   const { data: request } = await admin
@@ -37,6 +43,7 @@ export async function POST(
     return NextResponse.json({ error: updateError.message }, { status: 400 });
   }
 
+  const note = reason ? declineNote(reason) : request.note;
   await recordActivity([
     {
       // Notifies the original requester that their request was declined.
@@ -45,7 +52,7 @@ export async function POST(
       reference_id: requestId,
       actor_id: payer.id,
       amount_usdc: request.amount_usdc,
-      note: request.note,
+      note,
     },
     {
       // Confirms the decline in the rejecter's own feed - actor is the
@@ -55,7 +62,7 @@ export async function POST(
       reference_id: requestId,
       actor_id: request.from_user_id,
       amount_usdc: request.amount_usdc,
-      note: request.note,
+      note,
     },
   ]);
 

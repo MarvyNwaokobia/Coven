@@ -16,7 +16,6 @@ Nothing left from the last round; see Check by hand.
 - [ ] Decide how Coven earns
 
 ## Check by hand (covenpay.com is testnet)
-- [ ] Run `frontend/supabase/migrations/025_suspension.sql` on testnet
 - [ ] Settings → Reports shows when signed in as the team, and a report alerts that phone
 - [ ] Suspend a spare account, try to request from it, then lift it
 - [ ] Delete account, with a spare account

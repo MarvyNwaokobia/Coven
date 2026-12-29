@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   const admin = getSupabaseAdmin();
   const { data, error } = await admin
     .from("users")
-    .select("id, username, display_name, avatar_url, wallet_address")
+    .select("id, username, display_name, avatar_url")
     .or(conditions.join(","))
     .neq("id", user.id)
     .limit(10);

@@ -8,6 +8,7 @@ import { Button, Card, Avatar, EmptyState } from "@/components/ui";
 import { SendIcon, RequestIcon, SearchIcon } from "@/components/Icons";
 import { useAuth } from "@/lib/useAuth";
 import { formatUSDC } from "@/lib/format";
+import { api } from "@/lib/api-client";
 
 interface PublicProfile {
   id: string;
@@ -15,8 +16,9 @@ interface PublicProfile {
   display_name: string | null;
   avatar_url: string | null;
   bio: string | null;
-  total_sent: number;
-  total_received: number;
+  /** Only on your own profile. */
+  total_sent?: number;
+  total_received?: number;
   created_at: string;
 }
 
@@ -28,8 +30,7 @@ export default function ProfilePage() {
   const [notFound, setNotFound] = useState(false);
 
   useEffect(() => {
-    fetch(`/api/users/${username}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
+    api<{ user: PublicProfile }>(`/api/users/${username}`)
       .then(({ user }) => setProfile(user))
       .catch(() => setNotFound(true));
   }, [username]);
@@ -84,20 +85,22 @@ export default function ProfilePage() {
           <p className="mt-3 text-xs text-ink-mute">On Coven since {joined}</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <Card className="py-4 text-center">
-            <p className="amount text-xl font-extrabold text-ink">
-              {formatUSDC(profile.total_sent)}
-            </p>
-            <p className="mt-0.5 text-xs font-semibold text-ink-mute">Sent</p>
-          </Card>
-          <Card className="py-4 text-center">
-            <p className="amount text-xl font-extrabold text-pos">
-              {formatUSDC(profile.total_received)}
-            </p>
-            <p className="mt-0.5 text-xs font-semibold text-ink-mute">Received</p>
-          </Card>
-        </div>
+        {isMe && (
+          <div className="grid grid-cols-2 gap-3">
+            <Card className="py-4 text-center">
+              <p className="amount text-xl font-extrabold text-ink">
+                {formatUSDC(profile.total_sent ?? 0)}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-mute">Sent</p>
+            </Card>
+            <Card className="py-4 text-center">
+              <p className="amount text-xl font-extrabold text-pos">
+                {formatUSDC(profile.total_received ?? 0)}
+              </p>
+              <p className="mt-0.5 text-xs font-semibold text-ink-mute">Received</p>
+            </Card>
+          </div>
+        )}
 
         {!isMe && (
           <div className="mt-5 flex gap-3">

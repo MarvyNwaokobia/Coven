@@ -3,11 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
+import SearchPicker from "@/components/SearchPicker";
 import {
   Button,
   Card,
   Input,
-  Select,
   AmountInput,
   Alert,
   Skeleton,
@@ -226,18 +226,14 @@ export default function CashoutPage() {
           {addingBank && (
             <Card className="animate-fade-up space-y-3.5">
               <p className="text-sm font-bold text-ink">Add a bank account</p>
-              <Select
+              <SearchPicker
                 label="Bank"
+                placeholder="Select your bank"
+                searchLabel="Search banks"
                 value={bankForm.bankCode}
-                onChange={(e) => setBankForm((f) => ({ ...f, bankCode: e.target.value }))}
-              >
-                <option value="">Select bank</option>
-                {banks.map((b) => (
-                  <option key={b.code} value={b.code}>
-                    {b.name}
-                  </option>
-                ))}
-              </Select>
+                onChange={(bankCode) => setBankForm((f) => ({ ...f, bankCode }))}
+                options={banks.map((b) => ({ value: b.code, label: b.name }))}
+              />
               <Input
                 label="Account number"
                 inputMode="numeric"

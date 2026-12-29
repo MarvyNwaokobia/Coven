@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import SearchPicker from "@/components/SearchPicker";
 
 export interface NavGroup {
   title: string;
@@ -31,24 +32,24 @@ export default function DocsNav({ groups }: { groups: NavGroup[] }) {
     <>
       {/* Phones and tablets: a jump menu pinned under the header */}
       <div className="sticky top-16 z-30 -mx-4 border-b border-line bg-canvas/95 px-4 py-2.5 backdrop-blur lg:hidden">
-        <label className="sr-only" htmlFor="docs-jump">Jump to section</label>
-        <select
-          id="docs-jump"
+        <SearchPicker
+          label="Jump to section"
+          searchLabel="Search the docs"
           value={active}
-          onChange={(e) => {
-            setActive(e.target.value);
-            document.getElementById(e.target.value)?.scrollIntoView({ behavior: "smooth" });
+          onChange={(id) => {
+            setActive(id);
+            // After the pop-up has closed and the page can scroll again.
+            setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 0);
           }}
-          className="h-10 w-full rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink"
-        >
-          {groups.map((g) => (
-            <optgroup key={g.title} label={g.title}>
-              {g.items.map((i) => (
-                <option key={i.id} value={i.id}>{i.label}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
+          options={groups.flatMap((g) => g.items.map((i) => ({ value: i.id, label: i.label, detail: g.title })))}
+          trigger={
+            <>
+              <span className="truncate">{groups.flatMap((g) => g.items).find((i) => i.id === active)?.label}</span>
+              <span className="text-xs font-bold text-accent">Search</span>
+            </>
+          }
+          triggerClassName="flex h-10 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink"
+        />
       </div>
 
       {/* Desktop: sticky sidebar */}

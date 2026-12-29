@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import NotificationBell from "./NotificationBell";
 import InstallPill from "./InstallPill";
-import PullToRefresh from "./PullToRefresh";
 import { Avatar, Skeleton } from "./ui";
 import { useAuth, signOut } from "@/lib/useAuth";
 import {
@@ -125,45 +124,52 @@ function Sidebar() {
 
 /* -------------------------------------------------------------- Mobile nav */
 
+// Remembered across pages, so the highlight glides from the last tab instead of jumping.
+let lastTab = -1;
+
 function BottomTabs() {
   const isActive = useActiveTab();
+  const current = TABS.findIndex((t) => isActive(t.href));
+  const [marker, setMarker] = useState(lastTab < 0 ? current : lastTab);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setMarker(current));
+    lastTab = current;
+    return () => cancelAnimationFrame(frame);
+  }, [current]);
 
   return (
     <nav
       aria-label="Main"
-      className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur-lg lg:hidden"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.75rem))] lg:hidden"
     >
-      <div className="mx-auto flex max-w-md">
-        {TABS.map((t) => {
-          const Icon = t.icon;
-          const active = isActive(t.href);
-          return (
-            <Link
-              key={t.href}
-              href={t.href}
-              aria-current={active ? "page" : undefined}
-              className={`
-                relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 pt-1.5 pb-1
-                text-[0.625rem] font-bold tracking-tight
-                transition-colors duration-200 ease-out-soft
-                ${active ? "text-accent" : "text-ink-mute active:text-ink"}
-              `}
-            >
-              <span
-                aria-hidden="true"
-                className={`absolute top-0 h-0.5 w-8 rounded-full bg-accent transition-transform duration-200 ease-out-soft ${
-                  active ? "scale-x-100" : "scale-x-0"
+      <div className="pointer-events-auto mx-auto max-w-md rounded-full border border-line bg-surface/90 p-1.5 shadow-e3 backdrop-blur-xl">
+        <div className="relative flex">
+          <span
+            aria-hidden="true"
+            className={`absolute inset-y-0 left-0 w-1/5 rounded-full bg-brand shadow-e2 transition-[translate,opacity] duration-300 ease-out-soft ${
+              current < 0 ? "opacity-0" : "opacity-100"
+            }`}
+            style={{ translate: `${Math.max(marker, 0) * 100}% 0` }}
+          />
+          {TABS.map((t) => {
+            const Icon = t.icon;
+            const active = isActive(t.href);
+            return (
+              <Link
+                key={t.href}
+                href={t.href}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex min-h-13 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[0.625rem] font-bold tracking-tight transition-[color,scale] duration-200 ease-out-soft active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                  active ? "text-white" : "text-ink-mute"
                 }`}
-              />
-              <Icon
-                className={`h-5 w-5 transition-transform duration-200 ease-spring ${
-                  active ? "-translate-y-px scale-110" : ""
-                }`}
-              />
-              {t.label}
-            </Link>
-          );
-        })}
+              >
+                <Icon className="h-5 w-5" />
+                {t.label}
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );
@@ -194,7 +200,6 @@ export default function AppShell({
   return (
     <div className="flex-1 bg-canvas text-ink">
       <Sidebar />
-      <PullToRefresh />
 
       <div className="lg:pl-64">
         <header className="pt-safe sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-lg">
@@ -252,7 +257,7 @@ export default function AppShell({
         <main
           id="main"
           key={pathname}
-          className={`animate-fade-in mx-auto w-full px-4 pt-5 pb-28 lg:px-8 lg:pt-8 lg:pb-14 ${
+          className={`animate-fade-in mx-auto w-full px-4 pt-5 pb-32 lg:px-8 lg:pt-8 lg:pb-14 ${
             wide ? "max-w-7xl" : "max-w-5xl"
           }`}
         >

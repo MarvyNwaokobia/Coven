@@ -577,3 +577,19 @@ summary {
     overscroll-behavior-y: contain;
   }
 }
+
+/* The three Coven rings, taking turns while a page refreshes. */
+.coven-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: coven-ring 0.9s ease-in-out infinite both;
+}
+
+@keyframes coven-ring {
+  0%, 100% { opacity: 0.35; transform: scale(0.82); }
+  40% { opacity: 1; transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coven-ring { animation: none; }
+}

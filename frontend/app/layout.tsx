@@ -1,3 +1,4 @@
+import RefreshBoundary from "@/components/RefreshBoundary";
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -52,7 +53,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <InstallCapture />
         <UpdatePrompt />
-        {children}
+        <RefreshBoundary>{children}</RefreshBoundary>
         <SiteFooter />
       </body>
     </html>

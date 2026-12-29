@@ -146,6 +146,13 @@ export function installFakes() {
         }
         const saved = [];
         for (const r of list) {
+          // An upsert replaces the row that has the same conflict column.
+          const target = prefer.includes("merge-duplicates") && u.searchParams.get("on_conflict");
+          const existing = target && rows.find((x) => x[target] === r[target]);
+          if (existing) {
+            saved.push(Object.assign(existing, r));
+            continue;
+          }
           // A composite key is a list of columns; as in Postgres, a null in it never collides.
           const key = [UNIQUE[name] ?? []].flat();
           const column = key.join(", ");

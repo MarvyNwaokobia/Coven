@@ -66,6 +66,10 @@ function PlanCard({ p, busy, open }: { p: SavingsPosition; busy: boolean; open: 
     <Card as="article" className="flex flex-col">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
+          <span className="mb-1 inline-flex items-center gap-1 rounded-full border border-accent-line bg-accent-soft px-2 py-0.5 text-[0.6875rem] font-bold text-accent">
+            {lock ? <LockIcon className="h-3 w-3" /> : <TargetIcon className="h-3 w-3" />}
+            {lock ? "Lock" : "Target"}
+          </span>
           <p className="truncate text-sm font-bold text-ink">{p.name}</p>
           <p className="text-xs text-ink-mute">
             {!lock ? `Goal date ${day(p.date!)}` : p.locked ? `Opens ${day(p.date!)} · ${timeLeft(p.date!)}` : "Ready to take out, no fee"}
@@ -129,18 +133,20 @@ export default function SavingsView({
     <PrivacyScope.Provider value="plans">
     <div className="space-y-6">
       <section aria-label="Your money" className="hero rounded-2xl p-6 shadow-e3">
-        <div className="-mb-2 flex justify-end">
-          <EyeToggle className="-mr-2 -mt-3" />
-        </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <p className="text-xs font-semibold text-white/60">Locked and in goals</p>
+            <div className="flex min-h-9 items-center justify-between gap-1">
+              <p className="text-xs font-semibold text-white/60">Locked and in goals</p>
+              <EyeToggle />
+            </div>
             <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl"><Private>{formatUSDC(total)}</Private></p>
           </div>
           <div className="border-l border-white/15 pl-4">
-            <p className="text-xs font-semibold text-white/60">{savingsBalance === null ? "In your wallet" : "In Savings, ready to use"}</p>
+            <div className="flex min-h-9 items-center justify-between gap-1">
+              <p className="text-xs font-semibold text-white/60">{savingsBalance === null ? "In your wallet" : "In Savings, ready to use"}</p>
+              <EyeToggle scope={savingsId ?? "main"} />
+            </div>
             <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? "…" : <Private scope={savingsId ?? "main"}>{formatUSDC((savingsBalance ?? wallet)!)}</Private>}</p>
-            <EyeToggle scope={savingsId ?? "main"} className="-ml-2.5" />
           </div>
         </div>
         {wallet === 0 && total === 0 && (

@@ -18,19 +18,19 @@ export async function GET(req: Request) {
           getUSDCBalance(user.circle_wallet_id!, userToken)
         )
       : Promise.resolve("0"),
-    getMarketRate(currency),
+    getMarketRate(currency).catch(() => null),
   ]);
-  const { rate } = market;
+  const rate = market?.rate ?? null;
 
   return NextResponse.json({
     usdc: balance,
-    localEstimate: parseFloat(balance) * rate,
+    localEstimate: rate === null ? null : parseFloat(balance) * rate,
     localCurrency: currency,
     rate,
     // Mid-market, not a payout quote. `rateStale` means it is not a fresh live rate.
-    rateSource: market.source,
-    rateAsOf: market.asOf,
-    rateStale: market.stale,
+    rateSource: market?.source ?? null,
+    rateAsOf: market?.asOf ?? null,
+    rateStale: market?.stale ?? true,
     walletAddress: user.wallet_address,
   });
 }

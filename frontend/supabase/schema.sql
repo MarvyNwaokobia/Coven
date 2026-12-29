@@ -266,7 +266,6 @@ create policy "own payments" on payments for select
   using (auth.uid() = from_user_id or auth.uid() = to_user_id);
 create policy "own requests" on payment_requests for select
   using (auth.uid() = from_user_id or auth.uid() = to_user_id);
-create policy "public profiles" on users for select using (true);
 create policy "goal members can read" on circle_goals for select
   using (exists (
     select 1 from goal_members where goal_members.goal_id = circle_goals.id and goal_members.user_id = auth.uid()
@@ -369,3 +368,21 @@ alter table account_entries enable row level security;
 
 -- Requests into an account (see migrations/014_request_into_account.sql).
 alter table payment_requests add column if not exists into_account_id uuid references accounts(id) on delete set null;
+
+-- Personal and income details (see migrations/015_profile_details.sql).
+create table if not exists profile_details (
+  user_id uuid primary key references users(id) on delete cascade,
+  full_name text,
+  gender text,
+  phone text,
+  country text,
+  job_title text,
+  employer text,
+  income_source text,
+  salary_usdc numeric(20,6),
+  salary_only boolean not null default false, -- fill automatic accounts only from payments of at least salary_usdc
+  updated_at timestamptz default now()
+);
+
+-- Only the server (service role) reads or writes this.
+alter table profile_details enable row level security;

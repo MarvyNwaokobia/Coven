@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { Alert, Button, Card, Input, Select, SectionHeading } from "@/components/ui";
+import SearchPicker from "@/components/SearchPicker";
+import { Alert, Button, Card, Input, SectionHeading } from "@/components/ui";
 import { BanknoteIcon, PlusIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -99,18 +100,14 @@ export default function CashoutSettingsPage() {
 
             {addingBank && (
               <div className="animate-fade-up space-y-3.5 border-t border-line pt-3.5">
-                <Select
-                  label="Bank"
-                  value={bankForm.bankCode}
-                  onChange={(e) => setBankForm((f) => ({ ...f, bankCode: e.target.value }))}
-                >
-                  <option value="">Select bank</option>
-                  {banks.map((b) => (
-                    <option key={b.code} value={b.code}>
-                      {b.name}
-                    </option>
-                  ))}
-                </Select>
+                <SearchPicker
+                label="Bank"
+                placeholder="Select your bank"
+                searchLabel="Search banks"
+                value={bankForm.bankCode}
+                onChange={(bankCode) => setBankForm((f) => ({ ...f, bankCode }))}
+                options={banks.map((b) => ({ value: b.code, label: b.name }))}
+              />
                 <Input
                   label="Account number"
                   inputMode="numeric"

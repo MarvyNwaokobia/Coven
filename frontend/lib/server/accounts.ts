@@ -3,6 +3,7 @@
  * sum of its entries, and no money moves on-chain. All sums are done in whole micro-USDC.
  */
 import { getSupabaseAdmin } from "@/lib/supabase";
+import { fillThreshold, loadDetails } from "@/lib/server/profile";
 import { getCircleUserToken, getUSDCBalance } from "@/lib/circle/wallets";
 import { isSavingsAccount, MAX_ACCOUNTS, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
 
@@ -66,6 +67,8 @@ export async function applyAutoFunding(userId: string): Promise<void> {
   const rules = rows.accounts.filter((a) => a.auto_type !== "none" && a.auto_since);
   if (rules.length === 0) return;
 
+  // With "only my salary" on, smaller payments stay in Main.
+  const smallest = micro(fillThreshold(await loadDetails(userId)));
   const since = Math.min(...rules.map((a) => Date.parse(a.auto_since!)));
   const admin = getSupabaseAdmin();
   const { data: payments } = await admin
@@ -80,6 +83,7 @@ export async function applyAutoFunding(userId: string): Promise<void> {
   for (const payment of payments ?? []) {
     const arrived = Date.parse(payment.created_at);
     const total = micro(payment.amount_usdc);
+    if (total < smallest) continue;
     const mine = done.filter((e) => e.payment_id === payment.id);
     let left = total - mine.reduce((sum, e) => sum + micro(e.amount_usdc), 0);
 
@@ -103,6 +107,16 @@ export async function applyAutoFunding(userId: string): Promise<void> {
       left -= share;
     }
   }
+}
+
+/** Automatic rules start afresh, so changing what counts never reaches back to money already here. */
+export async function restartAutoFunding(userId: string): Promise<void> {
+  const { error } = await getSupabaseAdmin()
+    .from("accounts")
+    .update({ auto_since: now() })
+    .eq("user_id", userId)
+    .neq("auto_type", "none");
+  if (error && !missingTable(error)) throw new Error(error.message);
 }
 
 async function walletMicro(user: { id: string; circle_wallet_id?: string | null }): Promise<number> {

@@ -43,7 +43,8 @@ import { useCurrency, AUTO } from "@/lib/useCurrency";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { useBalanceUnit } from "@/lib/useBalanceUnit";
 import { useActivityRealtime } from "@/lib/useActivityRealtime";
-import { DISPLAY_CURRENCIES } from "@/lib/currency";
+import SearchPicker from "@/components/SearchPicker";
+import { currencyOptions } from "@/lib/currencyOptions";
 import { NETWORK } from "@/lib/network";
 import { FAUCET_URL } from "@/lib/testnet";
 import { formatUSDC, formatLocal } from "@/lib/format";
@@ -54,7 +55,7 @@ const SAVINGS_ON = NETWORK === "testnet" && Boolean(process.env.NEXT_PUBLIC_SAVI
 
 type Snapshot = HomeSnapshot<
   { usdc: string } | null,
-  { code: string; amount: number } | null,
+  { code: string; amount: number | null } | null,
   AccountsSummary | null,
   SavingsPosition[]
 >;
@@ -64,7 +65,7 @@ export default function HomePage() {
   const { currency, ready, preference, setPreference } = useCurrency();
   const [unit, setUnit] = useBalanceUnit();
   const [balance, setBalance] = useState<{ usdc: string } | null>(null);
-  const [estimate, setEstimate] = useState<{ code: string; amount: number } | null>(null);
+  const [estimate, setEstimate] = useState<{ code: string; amount: number | null } | null>(null);
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [accounts, setAccounts] = useState<AccountsSummary | null>(null);
   const [sheet, setSheet] = useState<{ id: string; view: "home" | "add" | "take" | AccountOption } | null>(null);
@@ -166,7 +167,7 @@ export default function HomePage() {
   useEffect(() => {
     if (!user || !ready) return;
     let stale = false;
-    api<{ usdc: string; localEstimate: number; localCurrency: string }>(
+    api<{ usdc: string; localEstimate: number | null; localCurrency: string }>(
       `/api/balance?currency=${currency.code}`
     )
       .then((b) => {
@@ -184,14 +185,16 @@ export default function HomePage() {
 
   // The balance in the chosen unit. A local amount only shows once the estimate for that currency
   // has arrived, so switching never flashes a number in the previous currency's symbol.
-  const showLocal = unit === "local" && currency.code !== "USD";
+  // Falls back to USDC when there is no rate for the chosen currency.
+  const noRate = estimate?.code === currency.code && estimate.amount === null;
+  const showLocal = unit === "local" && currency.code !== "USD" && !noRate;
   const localReady = showLocal && estimate?.code === currency.code;
   const unitCode = showLocal ? currency.code : "USDC";
   const saved = savings.reduce((sum, p) => sum + p.balance, 0);
   const walletUsdc = balance ? Number(balance.usdc) : 0;
   const total = walletUsdc + saved;
   // Local units per USDC, taken from the wallet's own estimate.
-  const rate = estimate && walletUsdc > 0 ? estimate.amount / walletUsdc : null;
+  const rate = estimate?.amount != null && walletUsdc > 0 ? estimate.amount / walletUsdc : null;
   const balanceText = !balance
     ? null
     : !showLocal
@@ -334,28 +337,23 @@ export default function HomePage() {
                     <Skeleton className="h-12 w-44 bg-white/10" />
                   )}
 
-                  {/* The unit doubles as the currency switcher. A native select sits invisibly
-                      over the label, so phones get their own picker and keyboards work as usual. */}
-                  <label className="relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/10 pl-3 pr-2 text-xs font-bold text-white/85 transition-colors duration-200 hover:bg-white/15 hover:text-white focus-within:ring-2 focus-within:ring-white/60">
-                    <span aria-hidden="true">{unitCode}</span>
-                    <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    <select
-                      aria-label="Show balance in"
-                      value={unit === "usdc" ? "USDC" : preference}
-                      onChange={(e) => pickUnit(e.target.value)}
-                      className="absolute inset-0 cursor-pointer appearance-none opacity-0"
-                    >
-                      <option value="USDC" className="bg-surface text-ink">USDC · USD Coin</option>
-                      <option value={AUTO} className="bg-surface text-ink">Auto · {currency.code}</option>
-                      {DISPLAY_CURRENCIES.filter((c) => c.code !== "USD").map((c) => (
-                        <option key={c.code} value={c.code} className="bg-surface text-ink">
-                          {c.code} · {c.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {/* The unit doubles as the currency switcher, with a search for the long list. */}
+                  <SearchPicker
+                    label="Show balance in"
+                    searchLabel="Search currency or code"
+                    value={unit === "usdc" ? "USDC" : preference}
+                    onChange={pickUnit}
+                    options={currencyOptions(currency.code)}
+                    trigger={
+                      <>
+                        {unitCode}
+                        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                          <path d="m4 6 4 4 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                      </>
+                    }
+                    triggerClassName="inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border border-white/15 bg-white/10 pl-3 pr-2 text-xs font-bold text-white/85 transition-colors duration-200 hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+                  />
                 </div>
 
                 {showLocal && balance && !hidden && total > 0 && (

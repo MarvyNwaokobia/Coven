@@ -46,6 +46,7 @@ export default function SettingsPage() {
         </SettingsGroup>
 
         <SettingsGroup title="Money">
+          <SettingsRow href="/settings/currency" icon={<GlobeIcon className="h-4 w-4" />} label="Balance and currency" hint="See your balance and choose what it is shown in" />
           <SettingsRow href="/settings/cashout" icon={<BanknoteIcon className="h-4 w-4" />} label="Cash out" hint="Bank accounts for payouts" />
         </SettingsGroup>
 

@@ -4,6 +4,8 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
+import CategoryChips from "@/components/CategoryChips";
+import { categoryFromNote, categoryLabel } from "@/lib/categories";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
 import { AmountPad } from "@/components/NumberPad";
@@ -43,6 +45,21 @@ function SendFlow() {
   const [accountNote, setAccountNote] = useState("");
   const [wallet, setWallet] = useState<number | null>(null);
   const [walletFailed, setWalletFailed] = useState(false);
+  // What the payment is for: optional. `picked` stays undefined until the sender touches the chips.
+  const [picked, setPicked] = useState<string | null | undefined>(undefined);
+  const [tracking, setTracking] = useState<{ available: boolean; suggestion: { category: string; because: string } | null; to: string } | null>(null);
+
+  useEffect(() => {
+    if (!user || !recipient) return;
+    let stale = false;
+    setPicked(undefined);
+    api<{ available: boolean; suggestion: { category: string; because: string } | null }>(`/api/categories/suggest?to=${encodeURIComponent(recipient)}`)
+      .then((s) => !stale && setTracking({ ...s, to: recipient }))
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
+  }, [user, recipient]);
 
   useEffect(() => {
     // Accounts are optional: sending works without them.
@@ -72,6 +89,10 @@ function SendFlow() {
     setError("");
   }
   const stepIndex = { who: 0, amount: 1, confirm: 2 }[step];
+  const known = tracking?.to === recipient ? tracking : null;
+  const fromNote = categoryFromNote(note);
+  const suggestion = known?.suggestion ?? (fromNote ? { category: fromNote, because: "your note" } : null);
+  const category = picked === undefined ? (suggestion?.category ?? null) : picked;
 
   async function confirm() {
     setBusy(true);
@@ -81,6 +102,10 @@ function SendFlow() {
       const { payment } = await api<{ payment: Payment }>("/api/payments/send", {
         json: { toUsername: recipient, amountUsdc: amt, note, intoAccountId: params.get("into") },
       });
+      if (category && known?.available) {
+        // Only a label: if it does not save, it can be chosen later from Your month.
+        await api("/api/categories", { method: "PUT", json: { ref: payment.id, category } }).catch(() => {});
+      }
       if (from) {
         // The money has gone. A failure here must not read as a failed payment.
         await api("/api/accounts/spend", { json: { accountId: from, paymentId: payment.id } }).catch(() =>
@@ -218,6 +243,20 @@ function SendFlow() {
                 </div>
               </dl>
             </Card>
+
+            {known?.available && (
+              <section aria-label="What is this for?" className="space-y-2">
+                <p className="text-sm font-bold text-ink">
+                  What is this for? <span className="font-medium text-ink-mute">Optional</span>
+                </p>
+                {picked === undefined && suggestion && (
+                  <p className="text-xs text-ink-soft">
+                    We picked {categoryLabel(suggestion.category)} from {suggestion.because}.
+                  </p>
+                )}
+                <CategoryChips value={category} onChange={setPicked} />
+              </section>
+            )}
 
             {(error || check.stop) && <Alert>{error || check.stop}</Alert>}
 

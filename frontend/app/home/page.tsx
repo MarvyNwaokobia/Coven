@@ -491,6 +491,13 @@ export default function HomePage() {
 
           {view === "all" && (
             <>
+          <Link href="/tracking" className="flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-e1">
+            <span className="min-w-0">
+              <span className="block text-sm font-bold text-ink">Your month</span>
+              <span className="block text-xs text-ink-mute">What came in, and where it went</span>
+            </span>
+            <span className="shrink-0 text-xs font-bold text-accent">See it</span>
+          </Link>
           {goal && (
             <div className="relative">
             <Link href="/savings" className="block rounded-2xl bg-surface p-4 pr-14 shadow-e1">

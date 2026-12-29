@@ -5,7 +5,8 @@ import { useCached } from "@/lib/useCached";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { EmptyState, Button, Alert } from "@/components/ui";
-import { HistoryIcon, ReceiveIcon, SendIcon } from "@/components/Icons";
+import { ChevronRightIcon, HistoryIcon, ReceiveIcon, SendIcon } from "@/components/Icons";
+import Link from "next/link";
 import { api, apiDownload } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { formatUSDC } from "@/lib/format";
@@ -225,6 +226,11 @@ export default function HistoryPage() {
   return (
     <AppShell title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle scope="history" />}>
       <div className="mx-auto max-w-3xl space-y-4">
+        <Link href="/tracking" className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">
+          <span className="text-sm font-bold text-ink">See your month by category</span>
+          <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-mute" />
+        </Link>
+
         {/* Dates */}
         <div className="scroll-fade-x no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1" role="group" aria-label="Date range">
           {PRESETS.map((p) => (

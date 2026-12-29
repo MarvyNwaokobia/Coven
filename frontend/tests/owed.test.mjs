@@ -57,3 +57,17 @@ test("you can only remind someone about what they owe you", async () => {
   }
   assert.equal(db.activity.length, 0);
 });
+
+test("open invoices count as owed, and an overdue one can still be chased", async () => {
+  db.invoices = [
+    { id: "i1", from_user_id: "ada", to_user_id: "bob", total_usdc: 83, items: [{ name: "Rice" }, { name: "Delivery" }], status: "open", due_date: "2020-01-01", created_at: earlier },
+    { id: "i2", from_user_id: "cy", to_user_id: "ada", total_usdc: 7, items: [{ name: "Work" }], status: "open", due_date: null, created_at: earlier },
+    { id: "i3", from_user_id: "ada", to_user_id: "bob", total_usdc: 9, items: [{ name: "Old" }], status: "paid", due_date: null, created_at: earlier },
+  ];
+  const { toYou, byYou } = await owedFor("ada");
+  const bill = toYou.find((o) => o.id === "i1");
+  assert.deepEqual([bill.kind, bill.amount, bill.what, bill.overdue, bill.late], ["invoice", 83, "Rice, Delivery", true, false]);
+  assert.ok(byYou.some((o) => o.id === "i2" && o.kind === "invoice"));
+  assert.ok(!toYou.some((o) => o.id === "i3"));
+  assert.equal((await remind("i1", "bob")).status, 200);
+});

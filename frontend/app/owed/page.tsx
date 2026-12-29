@@ -98,10 +98,11 @@ export default function OwedPage() {
                         <Avatar username={o.username} avatarUrl={o.avatar} />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-ink">@{o.username}</p>
-                          <p className="truncate text-xs text-ink-soft">{o.what || (o.kind === "split" ? "Bill split" : "Money request")}</p>
+                          <p className="truncate text-xs text-ink-soft">{o.what || (o.kind === "split" ? "Bill split" : o.kind === "invoice" ? "Invoice" : "Money request")}</p>
                           <p className="text-xs text-ink-mute">
-                            {o.kind === "split" ? "Split" : "Request"} · {relativeTime(o.at)}
+                            {o.kind === "split" ? "Split" : o.kind === "invoice" ? "Invoice" : "Request"} · {relativeTime(o.at)}
                             {o.late && <span className="font-bold text-warn"> · Past deadline</span>}
+                            {o.overdue && <span className="font-bold text-warn"> · Overdue</span>}
                           </p>
                         </div>
                         <p className="amount shrink-0 text-base font-extrabold text-ink">{formatUSDC(o.amount)}</p>
@@ -122,6 +123,9 @@ export default function OwedPage() {
                               {o.remindedAt ? "✓ Reminded today" : `Remind @${o.username}`}
                             </Button>
                           )
+                        ) : o.kind === "invoice" ? (
+                          // Items, paying and declining are all on the invoice itself.
+                          <OpenButton href={`/invoices/${o.id}`} label={`View and pay ${formatUSDC(o.amount)}`} />
                         ) : o.late ? (
                           <OpenButton href={o.circleId ? `/circles/${o.circleId}` : "/circles"} label="Open the split" />
                         ) : (
@@ -161,7 +165,7 @@ export default function OwedPage() {
 
 function OpenButton({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="flex min-h-11 items-center justify-center rounded-full bg-accent text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
+    <Link href={href} className="flex min-h-11 items-center justify-center rounded-full bg-accent text-sm font-bold text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2">
       {label}
     </Link>
   );

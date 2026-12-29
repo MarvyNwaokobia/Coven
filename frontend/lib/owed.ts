@@ -1,6 +1,6 @@
 export interface Owed {
-  kind: "request" | "split";
-  /** The request or split. */
+  kind: "request" | "split" | "invoice";
+  /** The request, split or invoice. */
   id: string;
   personId: string;
   username: string;
@@ -11,6 +11,8 @@ export interface Owed {
   circleId: string | null;
   /** A split past its deadline can no longer be paid into. */
   late: boolean;
+  /** An invoice past its due date. It can still be paid. */
+  overdue?: boolean;
   /** A split whose money is held by the contract until everyone pays. */
   escrow?: boolean;
   /** When you last reminded them, if within the past day. */

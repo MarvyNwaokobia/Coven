@@ -1,5 +1,5 @@
 /**
- * Who owes what: unpaid money requests and unpaid shares of open bill splits, both ways round, and
+ * Who owes what: unpaid money requests, invoices and shares of open bill splits, both ways round, and
  * reminding the person who owes you. A reminder moves no money.
  */
 import { getSupabaseAdmin } from "@/lib/supabase";
@@ -19,6 +19,16 @@ interface Request {
   to_user_id: string;
   amount_usdc: number;
   note: string | null;
+  created_at: string;
+}
+interface Bill {
+  id: string;
+  from_user_id: string;
+  to_user_id: string;
+  total_usdc: number;
+  items: { name: string }[];
+  note: string | null;
+  due_date: string | null;
   created_at: string;
 }
 interface Split {
@@ -43,6 +53,13 @@ async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: str
   return (data ?? []) as T[];
 }
 
+/** Open invoices; none before migration 030. */
+async function bills(column: "from_user_id" | "to_user_id", userId: string): Promise<Bill[]> {
+  const { data, error } = await getSupabaseAdmin().from("invoices").select("*").eq(column, userId).eq("status", "open");
+  if (error && error.code !== "42P01" && error.code !== "PGRST205") throw new Error(error.message);
+  return (data ?? []) as Bill[];
+}
+
 export async function owedFor(userId: string): Promise<OwedSummary> {
   const admin = getSupabaseAdmin();
   const now = new Date().toISOString();
@@ -55,6 +72,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
     rows<Split>(admin.from("splits").select("*").eq("creator_id", userId).eq("status", "open")),
     rows<Share>(admin.from("split_members").select("*").eq("user_id", userId).eq("paid", false)),
   ]);
+  const [billed, toPay] = await Promise.all([bills("from_user_id", userId), bills("to_user_id", userId)]);
   const theirs = shares.length
     ? await rows<Split>(admin.from("splits").select("*").in("id", shares.map((s) => s.split_id)).eq("status", "open"))
     : [];
@@ -73,6 +91,17 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
     circleId: null,
     late: false,
   });
+  const fromInvoice = (b: Bill, personId: string): Draft => ({
+    kind: "invoice",
+    id: b.id,
+    personId,
+    amount: Number(b.total_usdc),
+    what: b.items.map((i) => i.name).join(", "),
+    at: b.created_at,
+    circleId: null,
+    late: false,
+    overdue: Boolean(b.due_date && b.due_date < now.slice(0, 10)),
+  });
   const fromSplit = (s: Split, share: Share, personId: string): Draft => ({
     kind: "split",
     id: s.id,
@@ -87,10 +116,12 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
 
   const toYou = [
     ...asked.map((r) => fromRequest(r, r.to_user_id)),
+    ...billed.map((b) => fromInvoice(b, b.to_user_id)),
     ...unpaid.filter((m) => m.user_id !== userId).map((m) => fromSplit(mine.find((s) => s.id === m.split_id)!, m, m.user_id)),
   ];
   const byYou = [
     ...asking.map((r) => fromRequest(r, r.from_user_id)),
+    ...toPay.map((b) => fromInvoice(b, b.from_user_id)),
     ...theirs.filter((s) => s.creator_id !== userId).map((s) => fromSplit(s, shares.find((m) => m.split_id === s.id)!, s.creator_id)),
   ];
 

@@ -12,7 +12,6 @@
 - [ ] Decide how Coven earns
 
 ## Check by hand (covenpay.com is testnet)
-- [ ] Run `frontend/supabase/migrations/031_save_on_spend.sql` on testnet, turn on Save when I pay, then send $4.30
 - [ ] On the iPhone, New invoice and History date filters no longer slide sideways
 - [ ] Send, pay and decline an invoice with two accounts
 - [ ] The exchange quote before paying, with your currency set to naira
@@ -38,7 +37,8 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
-- [x] Save when you pay: round up or a percent, into one account (on this computer, not pushed). Saving from money coming in was already there
+- [x] Unpaid invoices show under Owed to you and You owe, with reminders (not pushed)
+- [x] Save when you pay: round up or a percent, into one account (live, and seen working). Saving from money coming in was already there
 - [x] Pages no longer slide sideways on iPhone (date boxes)
 - [x] Help answers checked and good
 - [x] Invoices, and an exchange quote before paying (migration 030 run on testnet)

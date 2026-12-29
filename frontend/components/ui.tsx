@@ -321,22 +321,28 @@ export function AmountInput({
         >
           $
         </span>
-        <input
-          id={id}
-          inputMode={touch ? "none" : "decimal"}
-          // On phones the amount is filled by the AmountPad on the same screen.
-          readOnly={touch}
-          tabIndex={touch ? -1 : undefined}
-          enterKeyHint="done"
-          autoComplete="off"
-          placeholder="0.00"
-          value={value}
-          autoFocus={autoFocus && !touch}
-          onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))}
-          // Width tracks content so the number stays optically centred.
-          size={Math.max(4, value.length + 1)}
-          className="amount pointer-coarse:pointer-events-none min-w-0 max-w-full bg-transparent text-center text-5xl font-extrabold text-ink outline-none placeholder:text-ink-mute/50"
-        />
+        {touch ? (
+          // On phones the AmountPad on the same screen types here, so there is no field to focus.
+          <output id={id} className="amount flex min-h-15 items-center text-5xl font-extrabold text-ink">
+            {value}
+            <span aria-hidden="true" className="coven-caret mx-0.5 h-11 w-[3px] rounded-full bg-accent" />
+            {!value && <span className="text-ink-mute/50">0.00</span>}
+          </output>
+        ) : (
+          <input
+            id={id}
+            inputMode="decimal"
+            enterKeyHint="done"
+            autoComplete="off"
+            placeholder="0.00"
+            value={value}
+            autoFocus={autoFocus}
+            onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))}
+            // Width tracks content so the number stays optically centred.
+            size={Math.max(4, value.length + 1)}
+            className="amount min-w-0 max-w-full bg-transparent text-center text-5xl font-extrabold text-ink outline-none placeholder:text-ink-mute/50"
+          />
+        )}
       </div>
       <p className="mt-2 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-ink-mute">
         {currency}

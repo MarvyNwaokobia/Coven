@@ -1,7 +1,7 @@
 "use client";
 
 import { useDisplayMoney } from "@/lib/useDisplayMoney";
-import CurrencySwitch from "@/components/CurrencySwitch";
+import WalletSummary from "@/components/accounts/WalletSummary";
 import { PageLoader } from "@/components/Loader";
 import { useCached } from "@/lib/useCached";
 import Private from "@/components/Private";
@@ -67,19 +67,13 @@ function Accounts() {
         ) : (
           <>
             <OldFlex onMoved={load} />
-            <div className="flex justify-end empty:hidden">
-              <CurrencySwitch onPage />
-            </div>
+            <WalletSummary summary={summary} />
             {summary.unassigned < 0 && (
               <Alert tone="info">
                 Your accounts add up to <Private>{money.format(-summary.unassigned)}</Private> more than your wallet holds, because money was
                 spent from outside them. Open an account and move some out.
               </Alert>
             )}
-            <p className="text-sm text-ink-soft">
-              Your wallet holds <strong className="amount text-ink"><Private>{money.format(summary.wallet)}</Private></strong>. Accounts split it
-              up by purpose, and the rest is in Main. Tap one to add money, pay from it, or have it filled automatically.
-            </p>
             <AccountTiles summary={summary} onOpenMain={() => setOpenId("main")} onOpen={(a) => setOpenId(a.id)} onNew={() => setCreating(true)} />
           </>
         )}

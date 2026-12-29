@@ -603,3 +603,16 @@ html[data-typing] [data-tabbar] {
   opacity: 0;
   visibility: hidden;
 }
+
+/* The typing line on amount screens. */
+.coven-caret {
+  animation: coven-caret 1.1s steps(1) infinite;
+}
+
+@keyframes coven-caret {
+  50% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coven-caret { animation: none; }
+}

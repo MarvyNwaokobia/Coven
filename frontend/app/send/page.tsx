@@ -8,9 +8,8 @@ import UserSearch from "@/components/UserSearch";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
 import { AmountPad } from "@/components/NumberPad";
-import OptionalNote from "@/components/OptionalNote";
 import PayFrom from "@/components/accounts/PayFrom";
-import { Button, Card, Avatar, AmountInput, Alert } from "@/components/ui";
+import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { SendIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
@@ -139,19 +138,19 @@ function SendFlow() {
               ))}
             </div>
 
-            <OptionalNote
+            <Input
               label="Note (optional)"
               placeholder="What's it for?"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={100}
-              hint={`${note.length}/100`}
+              hint={note.length > 70 ? `${note.length}/100` : undefined}
             />
 
             <AmountPad value={amount} onChange={setAmount} />
 
             <Button fullWidth size="lg" disabled={!amt} onClick={() => setStep("confirm")}>
-              Continue
+              {amt ? "Continue" : "Enter an amount"}
             </Button>
           </div>
         )}

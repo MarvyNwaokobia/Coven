@@ -1,12 +1,11 @@
 "use client";
 
 import { AmountPad } from "@/components/NumberPad";
-import OptionalNote from "@/components/OptionalNote";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
-import { Button, Card, Avatar, AmountInput, Alert } from "@/components/ui";
+import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { MailIcon, RequestIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -87,13 +86,12 @@ function RequestFlow() {
 
             <AmountInput value={amount} onChange={setAmount} autoFocus />
 
-            <OptionalNote
+            <Input
               label="What's it for?"
               placeholder="Dinner last night"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               maxLength={100}
-              hint="Helps them recognise the request."
             />
 
             <AmountPad value={amount} onChange={setAmount} />
@@ -108,7 +106,7 @@ function RequestFlow() {
               loading={busy}
               disabled={!amt}
             >
-              {busy ? "Sending…" : `Request ${formatUSDC(amt)}`}
+              {busy ? "Sending…" : amt ? `Request ${formatUSDC(amt)}` : "Enter an amount"}
             </Button>
           </div>
         )}

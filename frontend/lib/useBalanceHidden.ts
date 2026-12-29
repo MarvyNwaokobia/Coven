@@ -42,6 +42,20 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Hides or shows several places at once. */
+export function setHidden(scopes: string[], hidden: boolean) {
+  for (const scope of scopes) {
+    choices.set(scope, hidden);
+    try {
+      // "0" is stored too, so that showing one place wins over the old single setting.
+      localStorage.setItem(`${KEY}:${scope}`, hidden ? "1" : "0");
+    } catch {
+      // Private mode: the choice lasts until the page is closed.
+    }
+  }
+  listeners.forEach((l) => l());
+}
+
 /**
  * Whether the user has hidden the balances of one place (the surrounding PrivacyScope unless one is
  * named), remembered on this device. Before the saved choice can be read it reports hidden, so a
@@ -52,17 +66,7 @@ export function useBalanceHidden(named?: string): [hidden: boolean, toggle: () =
   const scope = named ?? around;
   const hidden = useSyncExternalStore(subscribe, () => read(scope), () => true);
 
-  const toggle = useCallback(() => {
-    const next = !read(scope);
-    choices.set(scope, next);
-    try {
-      // "0" is stored too, so that showing one place wins over the old single setting.
-      localStorage.setItem(`${KEY}:${scope}`, next ? "1" : "0");
-    } catch {
-      // Private mode: the choice lasts until the page is closed.
-    }
-    listeners.forEach((l) => l());
-  }, [scope]);
+  const toggle = useCallback(() => setHidden([scope], !read(scope)), [scope]);
 
   return [hidden, toggle];
 }

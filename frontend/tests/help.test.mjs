@@ -7,13 +7,19 @@ const { findAnswer, looksSecret, STARTERS } = await load("lib/help.ts");
 const { HELP_ANSWERS } = await load("lib/help-answers.ts");
 
 const CASES = {
+  request: ["how does request work?", "how do i send a request?", "ask someone to pay me"],
+  decline: ["how do i pay a request", "decline a request"],
+  receive: ["how can someone send me money"],
+  send: ["how does send work"],
+  cashout: ["how do i withdraw money"],
+  owed: ["who owes me money"],
   "wrong-person": ["i sent money to wrong account", "can you reverse my payment", "how do I get a refund"],
   pin: ["I cant remember my pin", "reset pin", "change my password"],
   failed: ["my payment is pending", "transaction failed", "the money did not arrive"],
   stranger: ["a scammer is requesting money", "how do I report someone"],
   delete: ["delete my account", "I want to close my account"],
   cashout: ["withdraw to my bank", "convert to naira and send to bank"],
-  split: ["split the dinner bill", "how to split bills"],
+  split: ["split the dinner bill", "how to split bills", "share a restaurant bill"],
   budget: ["set a monthly limit", "track my spending"],
   notifications: ["notifications not working"],
   hacked: ["someone hacked my account", "my phone was stolen"],

@@ -2,32 +2,63 @@
 import { HELP_ANSWERS, type HelpAnswer } from "@/lib/help-answers";
 
 const SKIP = new Set(
-  "a an and are am be been but by can could did do does for from get got had has have how i if in is it its me my of on or so some that the then there they this to was we what when where who why will with would you your please hello hi want need".split(" ")
+  "a an and are am be been but by can could did do does for from get got had has have how i if in is it its me my of on or so some that the then there they this to was we what when where who why will with would you your please hello hi want need work use give someone something".split(" ")
 );
+/** Different words for the same thing. */
+const SAME: Record<string, string> = { paid: "pay", payment: "pay", sent: "send", transfer: "send", owes: "owe", owing: "owe", forgotten: "forgot", password: "pin", passcode: "pin", group: "circle", exit: "leave", receipt: "statement", proof: "statement", collect: "request", refuse: "decline", reject: "decline", quit: "leave", scammer: "scam", invoice: "request" };
 
 /** Lower-cased words with common endings removed, so "requests" and "requesting" match "request". */
 export function terms(text: string): string[] {
-  return (text.toLowerCase().replace(/['’]/g, "").match(/[a-z0-9]+/g) ?? [])
+  const tidy = text
+    .toLowerCase()
+    .replace(/['’]/g, "")
+    // "not working" says something is broken; "how does it work" does not.
+    .replace(/\b(not|isnt|wont|doesnt|stopped) work(ing)?\b/g, " broken ")
+    // Money sent to the person asking is money received.
+    .replace(/\bsend(ing)? me( some)? money\b/g, " receive money ")
+    .replace(/\bget(ting)? paid\b/g, " receive money ")
+    .replace(/\b(got|received|have) a (money )?request\b/g, " pay decline request ")
+    // Sending a request is requesting, not sending money.
+    .replace(/\b(send|make|create)(ing)? (a |an |the )?(money )?request/g, " request ");
+  return (tidy.match(/[a-z0-9]+/g) ?? [])
     .filter((w) => w.length > 1 && !SKIP.has(w))
-    .map((w) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w.length > 3 ? w.replace(/s$/, "") : w));
+    .map((w) => SAME[w] ?? w)
+    .map((w) => (w.length > 4 ? w.replace(/(ing|ed|es|s)$/, "") : w.length > 3 ? w.replace(/s$/, "") : w))
+    .map((w) => SAME[w] ?? (w.length > 3 ? w.replace(/e$/, "") : w));
 }
 
 export type Found = { answer: HelpAnswer | null; related: HelpAnswer[] };
 
 export function findAnswer(question: string, testnet: boolean): Found {
   const answers = HELP_ANSWERS.filter((h) => !h.only || testnet);
-  const docs = answers.map((h) => ({ h, title: new Set(terms(h.q)), all: new Set(terms(`${h.q} ${h.words}`)) }));
+  const docs = answers.map((h) => {
+    const phrases = [h.q, ...(h.asks ?? [])].map((p) => new Set(terms(p)));
+    return { h, phrases, all: new Set([...phrases.flatMap((p) => [...p]), ...terms(h.words)]) };
+  });
   const asked = [...new Set(terms(question))];
   // A rare word says more about what is meant than a common one.
   const weight = (w: string) => Math.log(1 + docs.length / (1 + docs.filter((d) => d.all.has(w)).length));
+  const total = (list: string[]) => list.reduce((n, w) => n + weight(w), 0);
+  // How alike two questions are, 0 to 1.
+  const alike = (phrase: Set<string>) => {
+    const shared = asked.filter((w) => phrase.has(w));
+    return shared.length ? total(shared) / Math.sqrt(total(asked) * total([...phrase])) : 0;
+  };
   const ranked = docs
-    .map((d) => ({ h: d.h, score: asked.reduce((n, w) => n + (d.all.has(w) ? weight(w) * (d.title.has(w) ? 1.6 : 1) : 0), 0) }))
+    .map((d) => {
+      const covered = asked.length ? total(asked.filter((w) => d.all.has(w))) / total(asked) : 0;
+      return { h: d.h, score: Math.max(...d.phrases.map(alike)) + 0.3 * covered };
+    })
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score);
 
   const exact = answers.find((h) => h.q.toLowerCase() === question.trim().toLowerCase());
-  const best = exact ?? (ranked[0]?.score >= 2 ? ranked[0].h : null);
-  return { answer: best, related: ranked.filter((r) => r.h !== best).slice(0, best ? 2 : 3).map((r) => r.h) };
+  // A confident answer is well ahead of the next one. Otherwise it is better to ask than to guess.
+  const [top = 0, second = 0] = ranked.map((r) => r.score);
+  const best = exact ?? (top >= 1.15 || (top >= 0.7 && top - second >= 0.1) ? ranked[0].h : null);
+  // Only near misses are worth offering.
+  const near = ranked.filter((r) => r.h !== best && r.score >= Math.max(top * 0.6, 0.35));
+  return { answer: best, related: near.slice(0, best ? 2 : 3).map((r) => r.h) };
 }
 
 /** Something that looks like a PIN or a one-time code, which nobody should type. */

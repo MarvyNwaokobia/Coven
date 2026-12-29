@@ -5,6 +5,7 @@ import { categoriesOf } from "@/lib/server/categories";
 import { budgetsFor } from "@/lib/server/budgets";
 import type { StatementRow } from "@/lib/statement-types";
 import type { Group, Month, SpendingItem } from "@/lib/tracking-types";
+import { dailyTotals, localDate, monthsEnding } from "@/lib/insights";
 
 const micro = (n: number) => Math.round(n * 1e6);
 const usdc = (n: number) => n / 1e6;
@@ -56,14 +57,14 @@ export function groupSpending(spending: SpendingItem[], paidFrom: PaidFrom) {
 }
 
 /** Which account each payment came out of. Empty on a database without accounts. */
-async function accountSpends(userId: string): Promise<PaidFrom> {
+async function accountSpends(userId: string): Promise<{ paidFrom: PaidFrom; accounts: string[] }> {
   const admin = getSupabaseAdmin();
   const [accounts, entries] = await Promise.all([
-    admin.from("accounts").select("id, name").eq("user_id", userId),
+    admin.from("accounts").select("id, name").eq("user_id", userId).order("created_at", { ascending: true }),
     admin.from("account_entries").select("account_id, payment_id, amount_usdc").eq("user_id", userId).eq("type", "spend"),
   ]);
   const names = new Map((accounts.data ?? []).map((a: { id: string; name: string }) => [a.id, a.name]));
-  return new Map(
+  const paidFrom: PaidFrom = new Map(
     (entries.data ?? [])
       .filter((e: { payment_id: string | null; account_id: string }) => e.payment_id && names.has(e.account_id))
       .map((e: { payment_id: string; account_id: string; amount_usdc: number | string }) => [
@@ -71,13 +72,42 @@ async function accountSpends(userId: string): Promise<PaidFrom> {
         { account: names.get(e.account_id)!, amount: Math.abs(Number(e.amount_usdc)) },
       ])
   );
+  return { paidFrom, accounts: ["Main", ...names.values()] };
 }
 
-export async function monthOf(userId: string, range: Range, month?: string | null): Promise<Month> {
-  const [{ rows }, categories, paidFrom] = await Promise.all([loadStatement(userId, range), categoriesOf(userId), accountSpends(userId)]);
+/**
+ * One month: what came in, what went out and where. With a `month`, also its limits and the six
+ * months leading to it; `offset` puts each payment on the user's own calendar.
+ */
+export async function monthOf(userId: string, range: Range, month?: string | null, offset = 0): Promise<Month> {
+  const asked = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : null;
+  const months = asked ? monthsEnding(asked, 6) : [];
+  const since = asked ? new Date(Date.parse(`${months[0]}-01T00:00:00Z`) + offset * 60_000).toISOString() : range.from;
+  const [{ rows: all }, categories, { paidFrom, accounts }] = await Promise.all([
+    loadStatement(userId, { from: since, to: range.to }),
+    categoriesOf(userId),
+    accountSpends(userId),
+  ]);
+  const rows = all.filter((r) => !range.from || Date.parse(r.at) >= Date.parse(range.from));
   const spending = spendingOf(rows, categories ?? new Map(), paidFrom);
   const { moneyIn, moneyOut } = summarize(rows);
   const groups = groupSpending(spending, paidFrom);
-  const budgets = month ? await budgetsFor(userId, month, new Map(groups.byCategory.map((g) => [g.id, g.amount]))) : [];
-  return { available: categories !== null, moneyIn, moneyOut, spending, budgets, ...groups };
+  const budgets = asked ? await budgetsFor(userId, asked, new Map(groups.byCategory.map((g) => [g.id, g.amount]))) : [];
+  const trend = months.map((m) => {
+    const totals = summarize(all.filter((r) => localDate(r.at, offset).startsWith(m)));
+    return { month: m, in: totals.moneyIn, out: totals.moneyOut };
+  });
+  const everything = asked ? spendingOf(all, new Map(), paidFrom) : [];
+  return {
+    available: categories !== null,
+    moneyIn,
+    moneyOut,
+    spending,
+    budgets,
+    accounts,
+    trend,
+    daily: asked ? dailyTotals(everything, asked, offset) : [],
+    dailyBefore: asked ? dailyTotals(everything, months[4], offset) : [],
+    ...groups,
+  };
 }

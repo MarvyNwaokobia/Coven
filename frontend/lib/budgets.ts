@@ -24,5 +24,5 @@ export function thisMonth(now = new Date()) {
   const from = new Date(now.getFullYear(), now.getMonth(), 1);
   const to = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
   const key = `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}`;
-  return { key, from, to, query: `from=${from.toISOString()}&to=${to.toISOString()}&month=${key}` };
+  return { key, from, to, query: `from=${from.toISOString()}&to=${to.toISOString()}&month=${key}&tz=${now.getTimezoneOffset()}` };
 }

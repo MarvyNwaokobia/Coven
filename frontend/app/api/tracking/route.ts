@@ -9,5 +9,6 @@ export const GET = (req: Request) =>
     const params = new URL(req.url).searchParams;
     const parsed = parseRange(params);
     if ("error" in parsed) throw new TrackingError(parsed.error);
-    return monthOf(user.id, parsed.range, params.get("month"));
+    const offset = Number(params.get("tz"));
+    return monthOf(user.id, parsed.range, params.get("month"), Math.abs(offset) <= 14 * 60 ? offset : 0);
   });

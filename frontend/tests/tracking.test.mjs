@@ -142,3 +142,31 @@ test("lists and totals a seller's payments from other Coven users", async () => 
   assert.deepEqual([totals.month, totals.monthCount, totals.customers], [100, 1, 1]);
   assert.equal((await sell("ada", "  ", null)).status, 400);
 });
+
+const insights = await load("lib/insights.ts");
+
+test("puts six months and each day of this month on the user's calendar", async () => {
+  pay("old", "ada", "bayo", 25, "10", { created_at: "2025-12-10T10:00:00Z" });
+  // 23:30 on 31 January in London is already February in Lagos (getTimezoneOffset() is -60).
+  pay("late", "ada", "bayo", 7, "31", { created_at: "2026-01-31T23:30:00Z" });
+  const get = async (query) => (await call(tracking.GET, "ada", `http://t/api/tracking?${query}`)).body;
+  const m = await get("from=2025-12-31T23:00:00Z&to=2026-01-31T22:59:59Z&month=2026-01&tz=-60");
+  assert.deepEqual(m.trend.map((t) => t.month), ["2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01"]);
+  assert.deepEqual([m.trend[4].out, m.trend[5].out, m.trend[5].in, m.moneyOut], [25, 40, 100, 40]);
+  assert.deepEqual([m.daily.length, m.daily[2], m.daily[3], m.dailyBefore[9]], [31, 30, 10, 25]);
+  assert.deepEqual(m.accounts, ["Main", "Family"]);
+  const next = await get("from=2026-01-31T23:00:00Z&to=2026-02-28T22:59:59Z&month=2026-02&tz=-60");
+  assert.deepEqual([next.moneyOut, next.daily[0]], [7, 7]);
+});
+
+test("compares with the same days last month and says where the month is heading", () => {
+  const { comparedWith, projected, perDay, monthsEnding, daysIn } = insights;
+  assert.deepEqual(comparedWith([10, 5, 0], [20, 10, 99], 2), { then: 30, percent: 50, more: false });
+  assert.deepEqual(comparedWith([10, 10], [5, 5, 10], 2), { then: 20, percent: 0, more: false });
+  assert.equal(comparedWith([10], [0], 1), null);
+  assert.equal(projected(70, 7, 28), 280);
+  assert.equal(projected(70, 3, 28), null);
+  assert.equal(perDay(30, 29, 31), 10);
+  assert.deepEqual(monthsEnding("2026-02", 3), ["2025-12", "2026-01", "2026-02"]);
+  assert.equal(daysIn("2028-02"), 29);
+});

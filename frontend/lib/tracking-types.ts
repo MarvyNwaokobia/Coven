@@ -1,5 +1,6 @@
 /** Shared by the tracking API and screen, so it is safe in the browser. */
 import type { Budget } from "@/lib/budgets";
+import type { MonthTotal } from "@/lib/insights";
 
 export interface SpendingItem {
   /** The payment or cash out. */
@@ -31,4 +32,11 @@ export interface Month {
   spending: SpendingItem[];
   /** Monthly limits, when a month was asked for. */
   budgets: Budget[];
+  /** The names money can be paid from: Main, then each account in the order it was made. */
+  accounts: string[];
+  /** The six months ending at the one asked for, oldest first. */
+  trend: MonthTotal[];
+  /** Spent on each day of the month asked for, and of the month before. */
+  daily: number[];
+  dailyBefore: number[];
 }

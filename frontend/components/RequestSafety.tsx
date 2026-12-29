@@ -7,21 +7,23 @@ import { api } from "@/lib/api-client";
 import { REPORT_REASON_MAX, REPORT_REASONS } from "@/lib/reports";
 
 /**
- * Under a money request or circle invitation: a way to report the person behind it, with or without
- * blocking them.
+ * Under a money request or circle invitation: a way to report the person behind it, block them,
+ * or both.
  */
 export default function RequestSafety({ from, username, onBlocked }: { from: { requestId: string } | { circleId: string }; username: string; onBlocked: () => void }) {
   const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<"report" | "block" | null>(null);
+  const [busy, setBusy] = useState<"report" | "block" | "both" | null>(null);
   const [reported, setReported] = useState(false);
   const [error, setError] = useState("");
   const [reason, setReason] = useState("");
 
-  async function send(block: boolean) {
-    setBusy(block ? "block" : "report");
+  async function send(action: "report" | "block" | "both") {
+    const report = action !== "block";
+    const block = action !== "report";
+    setBusy(action);
     setError("");
     try {
-      await api("/api/blocks", { json: { ...from, reason, block } });
+      await api("/api/blocks", { json: { ...from, reason: report ? reason : "", block, report } });
       setOpen(false);
       if (block) onBlocked();
       else setReported(true);
@@ -49,10 +51,10 @@ export default function RequestSafety({ from, username, onBlocked }: { from: { r
       {open && (
         <Sheet label="Report or block" busy={busy !== null} onClose={() => setOpen(false)}>
           <div className="space-y-4 p-5">
-            <p className="text-base font-bold text-ink">Report @{username}</p>
+            <p className="text-base font-bold text-ink">Report or block @{username}</p>
             <div className="space-y-2.5">
               <Input
-                label="Why? (optional)"
+                label="Why report? (optional)"
                 placeholder="Only the Coven team sees this"
                 value={reason}
                 maxLength={REPORT_REASON_MAX}
@@ -71,17 +73,22 @@ export default function RequestSafety({ from, username, onBlocked }: { from: { r
                 <b>Report</b> tells our team. What they sent stays here for you to answer.
               </li>
               <li>
-                <b>Report and block</b> also declines it and stops them asking again. They are not told, and you can unblock them in Settings.
+                <b>Block</b> declines it and stops them asking again. They are not told, and you can unblock them in Settings.
               </li>
             </ul>
             {error && <Alert>{error}</Alert>}
             <div className="space-y-2.5">
-              <Button size="lg" fullWidth loading={busy === "report"} disabled={busy !== null} onClick={() => send(false)}>
-                Report
-              </Button>
-              <Button variant="danger" size="lg" fullWidth loading={busy === "block"} disabled={busy !== null} onClick={() => send(true)}>
+              <Button variant="danger" size="lg" fullWidth loading={busy === "both"} disabled={busy !== null} onClick={() => send("both")}>
                 Report and block
               </Button>
+              <div className="flex gap-2.5">
+                <Button variant="secondary" size="lg" className="flex-1" loading={busy === "report"} disabled={busy !== null} onClick={() => send("report")}>
+                  Report
+                </Button>
+                <Button variant="secondary" size="lg" className="flex-1" loading={busy === "block"} disabled={busy !== null} onClick={() => send("block")}>
+                  Block
+                </Button>
+              </div>
               <Button variant="secondary" size="lg" fullWidth disabled={busy !== null} onClick={() => setOpen(false)}>
                 Cancel
               </Button>

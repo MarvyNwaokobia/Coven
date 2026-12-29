@@ -118,10 +118,13 @@ async function block(userId: string, otherId: string): Promise<void> {
 }
 
 /** Blocks and reports whoever sent `requestId`, or invited you to `circleId`. They are not told. */
-export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; reason?: unknown; block?: unknown }): Promise<void> {
+export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; reason?: unknown; block?: unknown; report?: unknown }): Promise<void> {
   // Reporting alone leaves what they sent where it is, so it can still be answered.
   const blocking = from.block !== false;
+  if (!blocking && from.report === false) throw new TrackingError("Choose to report or block");
   const report = async (who: string, context: string) => {
+    // Blocking quietly: the team is not told.
+    if (from.report === false) return;
     // With no block to fall back on, a report that was not saved must not look sent.
     if (!(await fileReport(userId, who, from.reason, context)) && !blocking) throw new TrackingError("Your report could not be sent. Please email us.");
   };

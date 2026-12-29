@@ -1,7 +1,7 @@
 import { blockedList, blockSender, unblock } from "@/lib/server/safety";
 import { trackingRoute } from "@/lib/server/tracking-route";
 
-/** GET lists who you blocked; POST { requestId } or { circleId } blocks and reports a requester or inviter (with block: false, only reports), POST { unblock: id } undoes it. */
+/** GET lists who you blocked; POST { requestId } or { circleId } blocks and reports a requester or inviter (block: false only reports, report: false only blocks), POST { unblock: id } undoes it. */
 export const GET = (req: Request) => trackingRoute(req, async (user) => ({ blocked: await blockedList(user.id) }));
 export const POST = (req: Request) =>
   trackingRoute(req, async (user, body) => {

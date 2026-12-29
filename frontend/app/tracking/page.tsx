@@ -24,7 +24,7 @@ import { comparedWith, daysIn, monthsEnding, perDay, projected } from "@/lib/ins
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { useCached } from "@/lib/useCached";
-import { categoryLabel } from "@/lib/categories";
+import { categoryLabel, OVERALL } from "@/lib/categories";
 import { formatLocal, formatUSDC } from "@/lib/format";
 import { getCurrency } from "@/lib/currency";
 import type { Month, SpendingItem } from "@/lib/tracking-types";
@@ -328,7 +328,7 @@ export default function TrackingPage() {
                 <ul className="space-y-4">
                   {budgets.map((b) => {
                     const state = budgetState(b);
-                    const color = state.level === "over" ? "var(--color-neg)" : state.level === "near" ? "var(--color-warn)" : categoryColor(b.category);
+                    const color = state.level === "over" ? "var(--color-neg)" : state.level === "near" ? "var(--color-warn)" : b.category === OVERALL ? "var(--color-accent)" : categoryColor(b.category);
                     return (
                       <li key={b.category}>
                         <div className="flex items-baseline justify-between gap-3 text-sm">

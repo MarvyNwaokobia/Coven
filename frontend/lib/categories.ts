@@ -17,7 +17,10 @@ export type CategoryId = (typeof CATEGORIES)[number]["id"];
 
 export const isCategory = (value: unknown): value is CategoryId => CATEGORIES.some((c) => c.id === value);
 
-export const categoryLabel = (id: string) => CATEGORIES.find((c) => c.id === id)?.label ?? "Not sorted";
+/** A limit on everything spent in the month, kept beside the category limits. Not a category to pick. */
+export const OVERALL = "all";
+
+export const categoryLabel = (id: string) => (id === OVERALL ? "All spending" : (CATEGORIES.find((c) => c.id === id)?.label ?? "Not sorted"));
 
 /** A guess from the words of a note, such as "lunch" meaning Food. Nothing is sent anywhere. */
 export function categoryFromNote(note: string): CategoryId | null {

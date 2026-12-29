@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import CategoryChips from "@/components/CategoryChips";
+import { OVERALL } from "@/lib/categories";
 import Sheet from "@/components/Sheet";
 import { Alert, Button, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
@@ -32,6 +33,11 @@ export default function BudgetSheet({
   const [error, setError] = useState("");
   const value = parseFloat(amount) || 0;
 
+  function choose(next: string | null) {
+    setCategory(next);
+    setAmount(String(budgets.find((b) => b.category === next)?.limit ?? ""));
+  }
+
   async function save(limit: number | null) {
     setBusy(true);
     setError("");
@@ -59,7 +65,17 @@ export default function BudgetSheet({
           </p>
         </div>
         {action.kind === "limit" && action.category === null && (
-          <CategoryChips value={category} onChange={(c) => { setCategory(c); setAmount(String(budgets.find((b) => b.category === c)?.limit ?? "")); }} />
+          <div className="space-y-2">
+            <button
+              type="button"
+              aria-pressed={category === OVERALL}
+              onClick={() => choose(category === OVERALL ? null : OVERALL)}
+              className={`min-h-11 w-full cursor-pointer rounded-full border px-4 text-sm font-bold ${category === OVERALL ? "border-brand bg-brand text-white" : "border-line-strong bg-surface text-ink"}`}
+            >
+              All spending, one limit
+            </button>
+            <CategoryChips value={category} onChange={choose} />
+          </div>
         )}
         {category && (
           <>

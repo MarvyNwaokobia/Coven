@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { isCategory } from "@/lib/categories";
+import { isCategory, OVERALL } from "@/lib/categories";
 import { missingTable, NOT_SET_UP, TrackingError } from "@/lib/server/categories";
 import type { Budget } from "@/lib/budgets";
 
@@ -13,8 +13,8 @@ function amountOf(value: unknown): number {
 }
 
 function categoryOf(value: unknown): string {
-  if (!isCategory(value)) throw new TrackingError("Pick a category from the list");
-  return value;
+  if (value !== OVERALL && !isCategory(value)) throw new TrackingError("Pick a category from the list");
+  return value as string;
 }
 
 function fail(error: { code?: string; message: string } | null) {
@@ -22,7 +22,7 @@ function fail(error: { code?: string; message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-/** Each limit, with what was added to it and spent against it in `month`. */
+/** Each limit, with what was added to it and spent against it in `month`; the overall one comes first. */
 export async function budgetsFor(userId: string, month: string, spent: Map<string, number>): Promise<Budget[]> {
   if (!MONTH.test(month)) throw new TrackingError("That is not a month");
   const admin = getSupabaseAdmin();
@@ -34,11 +34,13 @@ export async function budgetsFor(userId: string, month: string, spent: Map<strin
   fail(limits.error);
   fail(extras.error);
   const added = new Map((extras.data ?? []).map((e: { category: string; amount_usdc: number | string }) => [e.category, Number(e.amount_usdc)]));
-  return (limits.data ?? []).map((l: { category: string; limit_usdc: number | string }) => ({
+  const everything = [...spent.values()].reduce((sum, n) => sum + Math.round(n * 1e6), 0) / 1e6;
+  const rows = [...(limits.data ?? [])].sort((a: { category: string }, b: { category: string }) => Number(b.category === OVERALL) - Number(a.category === OVERALL));
+  return rows.map((l: { category: string; limit_usdc: number | string }) => ({
     category: l.category,
     limit: Number(l.limit_usdc),
     extra: added.get(l.category) ?? 0,
-    spent: spent.get(l.category) ?? 0,
+    spent: l.category === OVERALL ? everything : (spent.get(l.category) ?? 0),
   }));
 }
 

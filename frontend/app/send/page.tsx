@@ -6,7 +6,7 @@ import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
 import CategoryChips from "@/components/CategoryChips";
 import type { Suggestions } from "@/lib/server/categories";
-import { categoryFromNote, categoryLabel } from "@/lib/categories";
+import { categoryFromNote, categoryLabel, OVERALL } from "@/lib/categories";
 import { budgetState, thisMonth, type Budget } from "@/lib/budgets";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
@@ -103,6 +103,8 @@ function SendFlow() {
   const category = picked === undefined ? (suggestion?.category ?? null) : picked;
   const budget = budgets.find((b) => b.category === category);
   const after = budget && budgetState(budget, amt);
+  const overall = budgets.find((b) => b.category === OVERALL);
+  const overallAfter = overall && budgetState(overall, amt);
 
   async function confirm() {
     setBusy(true);
@@ -275,6 +277,14 @@ function SendFlow() {
                   </p>
                 )}
               </section>
+            )}
+
+            {overallAfter && overallAfter.level !== "ok" && (
+              <p role="status" className={`rounded-xl px-3 py-2.5 text-xs font-semibold ${overallAfter.level === "over" ? "bg-neg-soft text-neg" : "bg-warn-soft text-warn"}`}>
+                {overallAfter.level === "over"
+                  ? `This goes ${formatUSDC(overallAfter.over)} over your limit for the month. You can still send it.`
+                  : `This takes your month to ${overallAfter.percent}% of its limit.`}
+              </p>
             )}
 
             {(error || check.stop) && <Alert>{error || check.stop}</Alert>}

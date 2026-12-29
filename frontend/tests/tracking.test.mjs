@@ -236,3 +236,11 @@ test("says what went well, what to watch and what to do next", () => {
 test("has nothing to say about an empty month", () => {
   assert.deepEqual(adviceFor({ current: true, lastMonth: "Nov", spent: 0, spentBefore: 0, moneyIn: 0, kept: 0, categories: [], limits: [] }), []);
 });
+
+test("one limit can cover everything spent in the month", async () => {
+  await put("ada", "p1", "food");
+  assert.equal((await budget("ada", "PUT", { category: "food", limit: 50 })).status, 200);
+  assert.equal((await budget("ada", "PUT", { category: "all", limit: 45 })).status, 200);
+  assert.deepEqual((await limits("ada")).map((b) => [b.category, b.spent]), [["all", 40], ["food", 30]]);
+  assert.equal((await put("ada", "p1", "all")).status, 400, "it is not a category to file a payment under");
+});

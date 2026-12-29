@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 // Plain-language terms and privacy summary. Keep it in step with what the app really does: when a
 // feature, a provider or the data we store changes, change this page too.
-const VERSION = "0.1 (draft, pending review)";
-const UPDATED = "10 November 2026";
+const VERSION = "0.2 (draft, pending review)";
+const UPDATED = "29 December 2026";
 
 function Sec({ n, title, children }: { n: number; title: string; children: ReactNode }) {
   return (
@@ -65,7 +65,7 @@ export default function TermsPage() {
         <Sec n={1} title="What Coven is">
           <p>
             Coven is software for sending, receiving, splitting and saving USDC with other people on the Arc network,
-            using an @username instead of a long wallet address. Coven is not a bank, and a Coven account is not a bank
+            using an @username instead of a long wallet address. It also helps you see and plan your spending. Coven is not a bank, and a Coven account is not a bank
             account.
           </p>
           <p>
@@ -110,6 +110,10 @@ export default function TermsPage() {
             Arc charges a small network fee, paid in USDC (about a cent). Coven may add a service fee to some payments.
             You see any fee before you confirm.
           </p>
+          <p>
+            Locks and goals are offered on the testnet only. Taking money out of a lock early costs 2% of it. Any rate or
+            earnings shown beside them is an example: nothing is earned or paid.
+          </p>
         </Sec>
 
         <Sec n={6} title="Cash out">
@@ -120,7 +124,19 @@ export default function TermsPage() {
           </p>
         </Sec>
 
-        <Sec n={7} title="What you must not do">
+        <Sec n={7} title="Accounts, limits, reminders and suggestions">
+          <Bullets
+            items={[
+              "Accounts such as Savings or Family divide up the one wallet you have, to help you plan. They are not separate bank accounts.",
+              "Monthly limits warn you. They never stop a payment.",
+              "Scheduled money is a reminder inside the app. Nothing is sent until you confirm it with your PIN, and you should not rely on Coven alone to pay something on time.",
+              "Charts, advice and suggested categories are worked out from what is recorded in Coven. They can be incomplete or wrong, and are not financial advice.",
+              "Nearby uses your device's location, which can be inaccurate or faked. Check the @username before you send.",
+            ]}
+          />
+        </Sec>
+
+        <Sec n={8} title="What you must not do">
           <Bullets
             items={[
               "Break the law, including through fraud, money laundering or evading sanctions.",
@@ -135,28 +151,47 @@ export default function TermsPage() {
           </p>
         </Sec>
 
-        <Sec n={8} title="Privacy: what we keep">
+        <Sec n={9} title="Privacy: what we keep">
           <p>To run Coven we keep:</p>
           <Bullets
             items={[
               "From Google sign-in: your email, name and profile picture.",
-              "Your @username, display name and, if you add one, your phone number.",
+              "Your @username, display name, picture and, if you add them, your phone number and a short line about you.",
+              "Profile details, if you fill them in: full name, phone number, country, gender, job, employer, where your money comes from and your salary.",
               "Your wallet address and wallet ID.",
-              "Payment records: who paid whom, the amount, the time, the transaction hash and any note.",
+              "Payment records: who paid whom, the amount, the time, the transaction hash and any note. Also requests, splits, circles and goals you take part in.",
+              "What you set up to manage money: accounts, monthly limits, scheduled payments, the categories you give payments, and cash spending you write down.",
+              "If you sell with Coven: your business name and what you sell.",
+              "If you turn on alerts: what your browser gives us to send them to your device.",
               "For cash out: the bank name, the account name and the last four digits of the account number. The full number is encrypted.",
               "Who invited you, if you joined through an invite link.",
             ]}
           />
           <p>
-            <strong className="text-ink">Who can see it.</strong> Your @username, display name and picture are visible to
-            people who find or pay you. Blockchain transactions are public by design: anyone can see wallet addresses,
-            amounts and counterparties on the explorer. On the testnet, a public tracker lists testers&apos; usernames,
-            wallet addresses and activity. That tracker does not exist on mainnet. We never publish your email or phone
-            number.
+            <strong className="text-ink">Location and Nearby.</strong> Coven asks for your location only when you tap
+            Find under Nearby. While it is on, we hold your latest position to match you with people close by who also
+            have it on. They see your @username and picture, never your position or distance. It is deleted when you
+            press Stop or leave the screen. If the app closes before it can tell us, the position is no longer used after
+            one minute and is deleted the next time anyone uses Nearby. We do not keep a history of where you have been.
           </p>
           <p>
-            <strong className="text-ink">Who helps us run it.</strong> Google (sign-in), Circle (wallets), Supabase
-            (database), Vercel (hosting) and Yellow Card (cash out, only if you use it). We do not sell your personal data.
+            <strong className="text-ink">On your device.</strong> So that pages open quickly, the app saves your recent
+            balances, history and settings in your browser. Signing out removes the saved balances and history.
+          </p>
+          <p>
+            <strong className="text-ink">Who can see it.</strong> Your @username, display name and picture are visible to
+            people who find or pay you, and people can find you by the phone number on your account. Your business name
+            is shown to people paying you. If you sell with Coven and at least five people have categorised their
+            payments to you, others may be offered the most common category, without names or amounts. Your profile
+            details, accounts, limits, categories, reminders and cash entries are shown, in the app, only to you. Blockchain
+            transactions are public by design: anyone can see wallet addresses, amounts and counterparties on the
+            explorer. On the testnet, a public tracker lists testers&apos; usernames, wallet addresses and activity. That
+            tracker does not exist on mainnet. We never publish your email or phone number.
+          </p>
+          <p>
+            <strong className="text-ink">Who helps us run it.</strong> Google (sign-in), Circle (wallets and your PIN),
+            Supabase (database), Vercel (hosting), your browser&apos;s notification service (alerts) and Yellow Card (cash
+            out, only if you use it). We do not sell your personal data.
           </p>
           <p>
             Want your personal data reviewed or removed? Message us on{" "}
@@ -167,7 +202,7 @@ export default function TermsPage() {
           </p>
         </Sec>
 
-        <Sec n={9} title="Risks and no guarantees">
+        <Sec n={10} title="Risks and no guarantees">
           <p>
             Coven is provided as it is. Crypto carries risk: values and networks change, and software can have bugs. Coven&apos;s
             smart contracts cannot be changed once deployed and have not had an independent security audit. Only use
@@ -179,7 +214,7 @@ export default function TermsPage() {
           </p>
         </Sec>
 
-        <Sec n={10} title="Changes and contact">
+        <Sec n={11} title="Changes and contact">
           <p>
             We may update these terms as Coven changes. The date above shows the latest version, and continuing to use
             Coven after a change means you accept it. Questions or problems: our{" "}

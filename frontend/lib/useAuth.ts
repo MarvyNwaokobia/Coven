@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "./supabase";
 import { api } from "./api-client";
 import { clearHome } from "./homeCache";
-import { claimCache } from "./useCached";
+import { claimCache, clearCache } from "./useCached";
 import type { User } from "./types";
 
 /**
@@ -101,6 +101,7 @@ export async function signInWithGoogle() {
 export async function signOut() {
   clearAuthCache();
   clearHome();
+  clearCache(); // balances, history and profile kept for opening pages quickly
   await getSupabaseBrowser().auth.signOut();
   window.location.href = "/";
 }

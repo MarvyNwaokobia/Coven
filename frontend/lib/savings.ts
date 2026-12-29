@@ -22,12 +22,12 @@ export interface SavingsPosition {
 
 /** How often auto-save can run, and how many times it can be set up for. */
 export const AUTO_SAVE_EVERY = [
-  { id: "1w", label: "Every week", each: "every week", seconds: 7 * 86400, times: [4, 12, 26], max: 104 },
-  { id: "1mo", label: "Every month", each: "every month", seconds: 30 * 86400, times: [3, 6, 12], max: 36 },
+  { id: "1w", label: "Every week", each: "every week", seconds: 7 * 86400, times: [3, 4, 5, 6, 12, 26], max: 104 },
+  { id: "1mo", label: "Every month", each: "every month", seconds: 30 * 86400, times: [3, 5, 6, 12], max: 36 },
   // Testing, on a developer's computer only. The contract's shortest period is an hour, so it is told to
   // allow every turn within one hour, and the server leaves 3 minutes between them. `seconds` only
   // tells this choice apart in the database.
-  { id: "3m", label: "Every 3 minutes (testing)", each: "every 3 minutes", seconds: 3780, times: [3, 5, 10], max: 20, quick: { gap: 180, period: 3600 } },
+  { id: "3m", label: "Every 3 minutes (testing)", each: "every 3 minutes", seconds: 3780, times: [3, 5, 6, 10], max: 20, quick: { gap: 180, period: 3600 } },
 ] as const;
 
 /** True when auto-save can be set up to run this many times. */

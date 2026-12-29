@@ -90,7 +90,7 @@ export default function ActionSheet({
   const choices = autoSaveChoices();
   const rhythm = choices.find((e) => e.id === every)!;
   // The middle choice unless one that this rhythm offers was tapped.
-  const preset = (rhythm.times as readonly number[]).find((t) => t === count) ?? rhythm.times[Math.min(1, rhythm.times.length - 1)];
+  const preset = (rhythm.times as readonly number[]).find((t) => t === count) ?? rhythm.times[rhythm.times.length - 2];
   const times = own === null ? preset : Number(own);
   const badTimes = panel.type === "auto" && !timesAllowed(rhythm, times);
 

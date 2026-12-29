@@ -76,6 +76,9 @@ function fillingBody(f: Filling): { autoType: AutoType; autoValue: string; sched
   };
 }
 
+/** Ready-made counts for a schedule. */
+const TIMES = ["3", "5", "6", "12"];
+
 function RuleFields({
   filling,
   onChange,
@@ -88,6 +91,12 @@ function RuleFields({
 }) {
   const set = (part: Partial<Filling>) => onChange({ ...filling, ...part });
   const { mode, type } = filling;
+  // A count that is not one of the ready-made ones is shown in its own box.
+  const [own, setOwn] = useState(() => filling.times !== "" && !TIMES.includes(filling.times));
+  const pickTimes = (times: string) => {
+    setOwn(false);
+    set({ times });
+  };
   return (
     <fieldset className="space-y-2">
       <legend className="mb-2 text-xs font-semibold text-ink-soft">How should it get money?</legend>
@@ -124,13 +133,27 @@ function RuleFields({
             ))}
           </div>
           <AccountPicker label="Take it from" value={filling.fromId} onChange={(fromId) => set({ fromId })} options={sources} />
-          <Input
-            label="How many times? (leave empty to keep going)"
-            inputMode="numeric"
-            placeholder="Until I stop it"
-            value={filling.times}
-            onChange={(e) => set({ times: e.target.value.replace(/[^0-9]/g, "") })}
-          />
+          <div className="space-y-2">
+            <p className="text-xs font-semibold text-ink-soft">How many times?</p>
+            <div className="flex flex-wrap gap-2">
+              <Chip on={!own && filling.times === ""} onClick={() => pickTimes("")}>Until I stop it</Chip>
+              {TIMES.map((t) => (
+                <Chip key={t} on={!own && filling.times === t} onClick={() => pickTimes(t)}>{t} times</Chip>
+              ))}
+              <Chip on={own} onClick={() => { setOwn(true); set({ times: "" }); }}>Other</Chip>
+            </div>
+            {own && (
+              <Input
+                aria-label="Number of times"
+                inputMode="numeric"
+                placeholder="8"
+                value={filling.times}
+                onChange={(e) => set({ times: e.target.value.replace(/[^0-9]/g, "") })}
+                autoFocus
+                required
+              />
+            )}
+          </div>
           <p className="text-xs text-ink-mute">The first one moves as soon as you save. A turn is skipped if there is not enough.</p>
         </div>
       )}

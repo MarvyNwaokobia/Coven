@@ -32,7 +32,9 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
     },
     request_paid: {
       title: "Request paid",
-      body: `@${who ?? "Someone"} paid your request${amount ? ` (${amount})` : ""}`,
+      body: a.note?.startsWith("Part payment")
+        ? `@${who ?? "Someone"} paid ${amount ?? "part"} of your request. ${a.note.replace("Part payment, ", "")}`
+        : `@${who ?? "Someone"} paid your request${amount ? ` (${amount})` : ""}`,
     },
     request_rejected: {
       title: "Request declined",

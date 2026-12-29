@@ -75,6 +75,10 @@ export default function SettingsPage() {
           <SettingsRow href="/settings/invite" icon={<UserGroupIcon className="h-4 w-4" />} label="Invite friends" hint="Share your link so friends can pay you" />
         </SettingsGroup>
 
+        <SettingsGroup title="Privacy">
+          <SettingsRow href="/settings/blocked" icon={<ShieldIcon className="h-4 w-4" />} label="Blocked people" hint="Unblock someone here" />
+        </SettingsGroup>
+
         <SettingsGroup title="Support and legal">
           <SettingsRow href="/settings/help" icon={<CreditCardIcon className="h-4 w-4" />} label="Help and bug reports" hint="Contact us, copy debug info" />
           <SettingsRow href="/terms" icon={<ShieldIcon className="h-4 w-4" />} label="Terms and privacy" hint="How Coven works and what we keep" />
@@ -82,7 +86,6 @@ export default function SettingsPage() {
 
         <SettingsGroup title="Session" tone="danger">
           <SettingsRow tone="danger" icon={<LogoutIcon className="h-4 w-4" />} label="Sign out" hint="You can sign back in with Google" onClick={() => setLeaving(true)} />
-          <SettingsRow href="/settings/blocked" icon={<ShieldIcon className="h-4 w-4" />} label="Blocked people" hint="People who cannot ask you for money" />
           <SettingsRow tone="danger" href="/settings/delete-account" icon={<ShieldIcon className="h-4 w-4" />} label="Delete account" hint="Remove your account for good" />
         </SettingsGroup>
       </div>

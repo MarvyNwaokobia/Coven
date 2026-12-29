@@ -6,7 +6,7 @@ import { runChallenge, type ChallengeCredentials } from "./challenge";
 export type TransferChallengeRequest =
   | { kind: "send"; toUsername: string; amountUsdc: number }
   | { kind: "circle-member"; toUsername: string; amountUsdc: number }
-  | { kind: "request"; requestId: string }
+  | { kind: "request"; requestId: string; amountUsdc?: number }
   | { kind: "split"; splitId: string }
   | { kind: "cashout"; amountUsdc: number };
 

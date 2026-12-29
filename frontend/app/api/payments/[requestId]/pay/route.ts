@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { resolveAndVerifyRecentTransfer } from "@/lib/circle/wallets";
 import { recordActivity } from "@/lib/server/activity";
+import { formatUSDC } from "@/lib/format";
 import {
   isUniqueViolation,
   paymentHashRecorded,
@@ -15,6 +16,9 @@ import { fillFromPayment } from "@/lib/server/accounts";
  * The client must have already run a PIN challenge via
  * /api/circle/transfer-challenge ({ kind: "request", requestId }) before
  * calling this - we verify the resulting transaction settled first.
+ *
+ * Body: { amountUsdc? } when the payer chose their own amount. Paying less leaves the
+ * rest of the request open; paying the amount or more settles it.
  */
 export async function POST(
   req: Request,
@@ -50,13 +54,21 @@ export async function POST(
     return NextResponse.json({ error: "Wallet not provisioned" }, { status: 400 });
   }
 
+  const asked = Number(request.amount_usdc);
+  const chosen = (await req.json().catch(() => ({})))?.amountUsdc;
+  const amount = chosen === undefined ? asked : Math.round(Number(chosen) * 1e6) / 1e6;
+  if (!(amount > 0)) return NextResponse.json({ error: "Enter an amount above zero" }, { status: 400 });
+  // Less than a cent left over is not worth keeping open.
+  const left = Math.round((asked - amount) * 1e6) / 1e6;
+  const settled = left < 0.01;
+
   let txHash: string | null;
   try {
     const result = await resolveAndVerifyRecentTransfer({
       userId: payer.id,
       walletId: payer.circle_wallet_id,
       destinationAddress: requester.wallet_address,
-      amountUsdc: Number(request.amount_usdc),
+      amountUsdc: amount,
       isRecorded: paymentHashRecorded,
     });
     txHash = result.txHash;
@@ -73,7 +85,7 @@ export async function POST(
     .insert({
       from_user_id: payer.id,
       to_user_id: requester.id,
-      amount_usdc: request.amount_usdc,
+      amount_usdc: amount,
       note: request.note,
       source_chain: "ARC",
       tx_hash: txHash,
@@ -93,10 +105,10 @@ export async function POST(
 
   await admin
     .from("payment_requests")
-    .update({ status: "paid", payment_id: payment.id })
+    .update(settled ? { status: "paid", payment_id: payment.id } : { amount_usdc: left })
     .eq("id", requestId);
 
-  await fillFromPayment(requester.id, request.into_account_id, payment.id, request.amount_usdc);
+  await fillFromPayment(requester.id, request.into_account_id, payment.id, amount);
 
   await recordActivity([
     {
@@ -104,15 +116,15 @@ export async function POST(
       type: "request_paid",
       reference_id: requestId,
       actor_id: payer.id,
-      amount_usdc: request.amount_usdc,
-      note: request.note,
+      amount_usdc: amount,
+      note: settled ? request.note : `Part payment, ${formatUSDC(left)} still owed`,
     },
     {
       user_id: payer.id,
       type: "payment_sent",
       reference_id: payment.id,
       actor_id: payer.id,
-      amount_usdc: request.amount_usdc,
+      amount_usdc: amount,
       note: request.note,
     },
   ]);

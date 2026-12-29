@@ -29,6 +29,7 @@ import DailyQuote from "@/components/DailyQuote";
 import {
   Card,
   Avatar,
+  Input,
   Button,
   ProgressBar,
   SectionHeading,
@@ -75,6 +76,8 @@ export default function HomePage() {
   const [savings, setSavings] = useState<SavingsPosition[]>([]);
   const [stage, setStage] = useState<"pin" | "confirming" | null>(null);
   const [payFrom, setPayFrom] = useState<Record<string, string>>({});
+  // What you chose to pay on a request, when it is not what was asked.
+  const [paying, setPaying] = useState<Record<string, string>>({});
   const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
   const [hidden] = useBalanceHidden("main");
   const [plansHidden] = useBalanceHidden("plans");
@@ -228,11 +231,13 @@ export default function HomePage() {
     setStage("pin");
     setError("");
     try {
-      await approveTransfer({ kind: "request", requestId: id });
+      await approveTransfer({ kind: "request", requestId: id, amountUsdc: amount });
       setStage("confirming");
-      const { payment } = await api<{ payment: Payment }>(`/api/payments/${id}/pay`, { json: {} });
+      const { payment } = await api<{ payment: Payment }>(`/api/payments/${id}/pay`, { json: { amountUsdc: amount } });
       await saveCategory(payment.id, chosenCategory(paidFor[id], requests.find((r) => r.id === id)?.note));
-      setRequests((rs) => rs.filter((r) => r.id !== id));
+      // Paying part of it leaves the rest waiting here.
+      setRequests((rs) => rs.flatMap((r) => (r.id !== id ? [r] : Number(r.amount_usdc) - amount < 0.01 ? [] : [{ ...r, amount_usdc: Number(r.amount_usdc) - amount }])));
+      setPaying(({ [id]: _done, ...rest }) => rest);
       if (fromAccount) {
         await api("/api/accounts/spend", { json: { accountId: fromAccount, paymentId: payment.id } }).catch(() =>
           setError("Paid, but it could not be taken off your account. Move it out on the Accounts page.")
@@ -403,7 +408,11 @@ export default function HomePage() {
             <section id="requests" aria-label="Payment requests" className="order-4">
               <SectionHeading title="Waiting on you" count={requests.length} />
               <ul className="stagger space-y-2.5">
-                {requests.map((r, i) => (
+                {requests.map((r, i) => {
+                  const typed = paying[r.id] ?? String(Number(r.amount_usdc));
+                  const pay = Number(typed) || 0;
+                  const difference = Math.round((pay - Number(r.amount_usdc)) * 100) / 100;
+                  return (
                   <li key={r.id} style={{ ["--i" as string]: i }}>
                     <Card className="border-warn-line bg-warn-soft/40">
                       <div className="flex flex-wrap items-center gap-3">
@@ -420,13 +429,24 @@ export default function HomePage() {
                             <p className="truncate text-xs text-ink-soft">“{r.note}”</p>
                           )}
                         </div>
+                        <div className="w-full">
+                          <Input
+                            label="How much are you paying?"
+                            prefix="$"
+                            inputMode="decimal"
+                            value={typed}
+                            disabled={pendingId === r.id}
+                            onChange={(e) => setPaying((now) => ({ ...now, [r.id]: e.target.value.replace(/[^0-9.]/g, "") }))}
+                            hint={difference < 0 && pay > 0 ? `${formatUSDC(-difference)} will still be owed` : difference > 0 ? `${formatUSDC(difference)} more than asked` : undefined}
+                          />
+                        </div>
                         {accounts && accounts.accounts.length > 0 && (
                           <div className="w-full">
                             <PayFrom
                               compact
                               accounts={accounts.accounts}
-                              amount={Number(r.amount_usdc)}
-                              value={payFromFor(r.id, Number(r.amount_usdc))}
+                              amount={pay}
+                              value={payFromFor(r.id, pay)}
                               onChange={(accountId) => setPayFrom((p) => ({ ...p, [r.id]: accountId }))}
                             />
                           </div>
@@ -448,15 +468,17 @@ export default function HomePage() {
                             size="sm"
                             className="flex-1 sm:flex-none"
                             loading={pendingId === r.id}
-                            onClick={() => payRequest(r.id, Number(r.amount_usdc))}
+                            disabled={!(pay > 0)}
+                            onClick={() => payRequest(r.id, pay)}
                           >
-                            Pay {formatUSDC(r.amount_usdc)}
+                            {pay > 0 ? `Pay ${formatUSDC(pay)}` : "Enter an amount"}
                           </Button>
                         </div>
                       </div>
                     </Card>
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             </section>
           )}

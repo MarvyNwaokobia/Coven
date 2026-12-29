@@ -37,9 +37,9 @@ export default function RequestSafety({ requestId, username, known, onBlocked }:
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-9 cursor-pointer rounded-full border border-neg-line px-3.5 text-xs font-bold text-neg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="min-h-9 cursor-pointer rounded-full border border-line px-3.5 text-xs font-semibold text-ink-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        Looks like a scam?
+        Block or report
       </button>
       {open && (
         <Sheet label="Report and block" busy={busy} onClose={() => setOpen(false)}>
@@ -49,7 +49,7 @@ export default function RequestSafety({ requestId, username, known, onBlocked }:
               <li>Their request is declined. No money moves.</li>
               <li>They cannot request money from you again, and they are not told.</li>
               <li>We can see that you reported them.</li>
-              <li>You can unblock them in Settings.</li>
+              <li>Unblock them any time in Settings, under Privacy.</li>
             </ul>
             {error && <Alert>{error}</Alert>}
             <div className="flex gap-2.5">

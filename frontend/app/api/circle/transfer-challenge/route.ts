@@ -6,7 +6,7 @@ import { offrampCollectionAddress, offrampCredentialsConfigured, roundUsdc } fro
 type ChallengeRequest =
   | { kind: "send"; toUsername: string; amountUsdc: number }
   | { kind: "circle-member"; toUsername: string; amountUsdc: number }
-  | { kind: "request"; requestId: string }
+  | { kind: "request"; requestId: string; amountUsdc?: number }
   | { kind: "split"; splitId: string }
   | { kind: "cashout"; amountUsdc: number };
 
@@ -16,10 +16,9 @@ type ChallengeRequest =
  * the userToken/encryptionKey/challengeId the client needs to run the PIN
  * widget; Circle does not move funds until that challenge is approved.
  *
- * Recipient + amount are resolved here, server-side - for "request" and
- * "split" the amount is always read from our own DB state, never trusted
- * from the client, so a tampered client request can't move more than what's
- * actually owed.
+ * The recipient is always resolved here from our own records. So is the amount of a
+ * "split" share. For a "request" the payer may send more or less than was asked: it is
+ * their own money, and the pay route records only what the chain shows was sent.
  */
 export async function POST(req: Request) {
   const user = await getAuthedUser(req);
@@ -69,7 +68,8 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: "Requester has no wallet" }, { status: 400 });
       }
       destinationAddress = fromUser.wallet_address;
-      amount = Number(request.amount_usdc);
+      amount = body.amountUsdc === undefined ? Number(request.amount_usdc) : roundUsdc(Number(body.amountUsdc));
+      if (!(amount > 0)) return NextResponse.json({ error: "Enter an amount above zero" }, { status: 400 });
     } else if (body.kind === "split") {
       const { data: split } = await admin
         .from("splits")

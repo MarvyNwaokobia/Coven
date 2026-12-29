@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
+import Nearby from "@/components/Nearby";
 import CategoryChips from "@/components/CategoryChips";
 import type { Suggestions } from "@/lib/server/categories";
 import { categoryFromNote, categoryLabel, OVERALL } from "@/lib/categories";
@@ -157,7 +158,13 @@ function SendFlow() {
         <Stepper steps={STEPS} current={stepIndex} onStep={busy ? undefined : (i) => (i === 0 ? toWho() : setStep(KEYS[i]))} />
 
         {step === "who" && (
-          <div className="mt-6">
+          <div className="mt-6 space-y-4">
+            <Nearby
+              onSelect={(username) => {
+                setRecipient(username);
+                setStep("amount");
+              }}
+            />
             <UserSearch
               recent
               onSelect={(u) => {

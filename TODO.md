@@ -1,11 +1,7 @@
 # Coven to-do
 
 ## Next
-- [ ] Nearby: offer the person standing with you (by location, only while the screen is open)
-- [ ] Tracking: savings progress, payment status
-- [ ] Budgeting: one overall monthly limit, scheduled money
-- [ ] Category chips when paying a request or a split (today they are sorted from Your month)
-- [ ] Yield: demo only; the rates shown today are examples
+Nothing left from this round. It is committed on this computer and waits for testing before it is pushed.
 
 ## Features
 - [ ] Who owes what, with reminders
@@ -16,7 +12,10 @@
 - [ ] Paying from another blockchain
 
 ## Check by hand
-- [ ] Run migration 017 on testnet and mainnet
+- [ ] Run migration 017 on mainnet (testnet is done)
+- [ ] Run `frontend/supabase/migrations/019_scheduled_and_nearby.sql` on testnet, and later mainnet
+- [ ] Nearby with two phones side by side
+- [ ] A scheduled payment from reminder to paid
 - [ ] Categories, limits and seller sales with two real accounts
 - [ ] Lock money with one PIN on testnet
 - [ ] Pull to refresh on a phone
@@ -24,10 +23,12 @@
 ## Before real money or launch
 - [ ] Bring the mainnet database back and run the migrations
 - [ ] Outside audit before locks and goals go on mainnet
-- [ ] Update Terms and privacy for the personal details, categories and business names now kept
+- [ ] Update Terms and privacy for the personal details, categories, business names and Nearby location now kept
+- [ ] Scheduled money only reminds inside the app; phone notifications would need a push service
 - [ ] Company registration and the legal side of holding funds
 
 ## Done recently
+- [x] Category chips on requests and splits, one overall monthly limit, saving progress with example earnings, scheduled money, payment status, Nearby
 - [x] Categories, Your month, category limits, seller sales and "usual now" people
 - [x] Accounts, locks and goals, themes and the new Home
 - [x] Searchable banks and currencies, currency settings
@@ -40,3 +41,4 @@
 
 
 ## Customer service
+- [ ] Help page with a chat assistant for problems and questions (later)

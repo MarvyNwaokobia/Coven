@@ -40,6 +40,11 @@ function matches(row, searchParams) {
     if (["select", "order", "limit", "on_conflict"].includes(key)) return true;
     if (value.startsWith("eq.")) return String(row[key]) === value.slice(3);
     if (value.startsWith("neq.")) return String(row[key]) !== value.slice(4);
+    // Timestamps and dates compare correctly as the ISO text they are stored as.
+    if (value.startsWith("gte.")) return String(row[key]) >= value.slice(4);
+    if (value.startsWith("lte.")) return String(row[key]) <= value.slice(4);
+    if (value.startsWith("gt.")) return String(row[key]) > value.slice(3);
+    if (value.startsWith("lt.")) return String(row[key]) < value.slice(3);
     if (value.startsWith("in.("))return value.slice(4, -1).split(",").includes(String(row[key]));
     return true;
   });

@@ -50,7 +50,7 @@ function Letters({ onKey, onSearch }: { onKey: (key: string) => void; onSearch: 
               aria-label={shift === "lock" ? "Caps lock on" : "Shift"}
               aria-pressed={shift !== "off"}
               onClick={() => setShift((s) => (s === "off" ? "once" : s === "once" ? "lock" : "off"))}
-              className={`${KEY} mr-1 w-[13%] shrink-0 ${shift === "off" ? "" : "!bg-accent !text-[color:var(--on-accent)]"}`}
+              className={`${KEY} mr-1 w-[13%] shrink-0 ${shift === "off" ? "" : "!bg-accent !text-[color:var(--on-accent,#fff)]"}`}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill={shift === "off" ? "none" : "currentColor"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
                 <path d="M12 4 4 12h4v6h8v-6h4z" />
@@ -77,7 +77,7 @@ function Letters({ onKey, onSearch }: { onKey: (key: string) => void; onSearch: 
         <button type="button" aria-label="Space" onClick={() => onKey(" ")} className={`${KEY} flex-1 text-sm text-ink-mute`}>
           space
         </button>
-        <button type="button" onClick={onSearch} className={`${KEY} w-[26%] !bg-accent text-base !text-[color:var(--on-accent)]`}>
+        <button type="button" onClick={onSearch} className={`${KEY} w-[26%] !bg-accent text-base !text-[color:var(--on-accent,#fff)]`}>
           Search
         </button>
       </div>

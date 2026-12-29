@@ -103,6 +103,7 @@ function SendFlow() {
         {step === "who" && (
           <div className="mt-6">
             <UserSearch
+              recent
               onSelect={(u) => {
                 setRecipient(u.username);
                 setStep("amount");

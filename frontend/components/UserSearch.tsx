@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api-client";
+import RecentPeople from "@/components/RecentPeople";
 import { useSearchPad } from "@/lib/useSearchPad";
 import { Avatar, Input, Spinner, EmptyState } from "./ui";
 import { SearchIcon } from "./Icons";
@@ -14,10 +15,13 @@ export default function UserSearch({
   onSelect,
   placeholder = "Search @username or phone",
   label = "Who are you paying?",
+  recent,
 }: {
   onSelect: (user: SearchUser) => void;
   placeholder?: string;
   label?: string;
+  /** Offer the people sent to before, until something is typed. */
+  recent?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [results, setResults] = useState<SearchUser[]>([]);
@@ -109,6 +113,8 @@ export default function UserSearch({
           subtitle="Check the spelling, or ask them for their exact @handle."
         />
       )}
+
+      {recent && q.trim().length === 0 && <RecentPeople onSelect={onSelect} />}
 
       {!searched && q.trim().length < 2 && (
         <p className="px-1 text-xs text-ink-mute">

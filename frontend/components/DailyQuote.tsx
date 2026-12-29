@@ -17,7 +17,7 @@ export default function DailyQuote() {
   if (!quote) return null;
   return (
     <p className="flex animate-fade-in items-center gap-3 rounded-full border-[1.5px] border-accent bg-accent-soft py-2 pl-2 pr-4 text-[0.8125rem] font-bold text-ink shadow-e2">
-      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-[color:var(--on-accent)]">
+      <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-[color:var(--on-accent,#fff)]">
         <BanknoteIcon className="h-4 w-4" />
       </span>
       <span className="sr-only">Today&apos;s money tip: </span>

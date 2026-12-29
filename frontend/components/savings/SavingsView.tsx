@@ -1,5 +1,6 @@
 "use client";
 
+import Loader from "@/components/Loader";
 import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import Private, { EyeToggle } from "@/components/Private";
 import { ReactNode } from "react";
@@ -146,7 +147,7 @@ export default function SavingsView({
               <p className="text-xs font-semibold text-white/60">{savingsBalance === null ? "In your wallet" : "In Savings, ready to use"}</p>
               <EyeToggle scope={savingsId ?? "main"} />
             </div>
-            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? "…" : <Private scope={savingsId ?? "main"}>{formatUSDC((savingsBalance ?? wallet)!)}</Private>}</p>
+            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? <Loader variant="row" /> : <Private scope={savingsId ?? "main"}>{formatUSDC((savingsBalance ?? wallet)!)}</Private>}</p>
           </div>
         </div>
         {wallet === 0 && total === 0 && (

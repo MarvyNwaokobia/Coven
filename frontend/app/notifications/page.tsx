@@ -1,10 +1,11 @@
 "use client";
 
+import { PageLoader } from "@/components/Loader";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import InstallBanner from "@/components/InstallBanner";
-import { SkeletonList, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { NotificationBellIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -61,7 +62,7 @@ export default function NotificationsPage() {
       <div className="mx-auto max-w-2xl space-y-4">
         <InstallBanner message="Get these as alerts on your phone: install Coven, then turn on notifications in Settings." />
         {list === null ? (
-          <SkeletonList rows={5} />
+          <PageLoader />
         ) : list.length === 0 ? (
           <EmptyState
             icon={<NotificationBellIcon className="h-5 w-5" />}

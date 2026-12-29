@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLoader } from "@/components/Loader";
 import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -14,8 +15,6 @@ import {
   Alert,
   ProgressBar,
   SectionHeading,
-  SkeletonList,
-  Skeleton,
 } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
@@ -240,10 +239,7 @@ export default function CircleDetailPage() {
   if (!data) {
     return (
       <AppShell title="Circle" back>
-        <div className="space-y-5">
-          <Skeleton className="h-20 rounded-xl" />
-          <SkeletonList rows={3} />
-        </div>
+        <PageLoader />
       </AppShell>
     );
   }

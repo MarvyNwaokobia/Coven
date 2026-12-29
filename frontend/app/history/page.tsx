@@ -1,9 +1,10 @@
 "use client";
 
+import Loader, { PageLoader } from "@/components/Loader";
 import { useCached } from "@/lib/useCached";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
-import { SkeletonList, EmptyState, Button, Alert } from "@/components/ui";
+import { EmptyState, Button, Alert } from "@/components/ui";
 import { HistoryIcon, ReceiveIcon, SendIcon } from "@/components/Icons";
 import { api, apiDownload } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -281,7 +282,7 @@ export default function HistoryPage() {
         {/* Export */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-ink-mute">
-            {rows === null ? "Loading…" : `${total} ${total === 1 ? "transaction" : "transactions"}`}
+            {rows === null ? <Loader variant="row" /> : `${total} ${total === 1 ? "transaction" : "transactions"}`}
             {totals && totals.count > 0 && ` · ${totals.count} settled`}
           </p>
           <div className="flex gap-2">
@@ -311,7 +312,7 @@ export default function HistoryPage() {
         )}
 
         {rows === null ? (
-          <SkeletonList rows={6} />
+          <PageLoader />
         ) : rows.length === 0 && !error ? (
           <EmptyState
             icon={<HistoryIcon className="h-5 w-5" />}

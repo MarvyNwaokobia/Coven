@@ -53,6 +53,9 @@ export default function UserSearch({
           icon and spinner anchor to the bottom of the wrapper, not the top. */}
       <div className="relative">
         <Input
+          enterKeyHint="search"
+          autoCapitalize="none"
+          autoCorrect="off"
           label={label || undefined}
           value={q}
           onChange={(e) => setQ(e.target.value)}

@@ -1,5 +1,7 @@
 "use client";
 
+import MainSheet from "@/components/accounts/MainSheet";
+import Loader from "@/components/Loader";
 import Private, { EyeToggle } from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -20,7 +22,6 @@ import {
   Card,
   Avatar,
   Button,
-  Skeleton,
   ProgressBar,
   SectionHeading,
   Alert,
@@ -70,7 +71,8 @@ export default function HomePage() {
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [accounts, setAccounts] = useState<AccountsSummary | null>(null);
   const [sheet, setSheet] = useState<{ id: string; view: "home" | "add" | "take" | AccountOption } | null>(null);
-  const [selected, setSelected] = useState("main");
+  const [mainSheet, setMainSheet] = useState(false);
+  const [selected, setSelected] = useState("all");
   const [savings, setSavings] = useState<SavingsPosition[]>([]);
   const [payFrom, setPayFrom] = useState<Record<string, string>>({});
   const [hidden] = useBalanceHidden("main");
@@ -146,7 +148,7 @@ export default function HomePage() {
   // Coming back from Send or Request returns to the card you were on.
   useEffect(() => {
     try {
-      setSelected(sessionStorage.getItem("coven.balance") ?? "main");
+      setSelected(sessionStorage.getItem("coven.balance") ?? "all");
     } catch {}
   }, []);
   const select = useCallback((key: string) => {
@@ -216,7 +218,7 @@ export default function HomePage() {
       : ([["Wallet", walletUsdc]] as [string, number][])),
     ...(SAVINGS_ON ? ([["Locked and goals", saved]] as [string, number][]) : []),
   ];
-  const view = account ? account.id : selected === "new" && accounts?.available ? "new" : "main";
+  const view = account ? account.id : accounts?.available && (selected === "new" || selected === "main") ? selected : "all";
   const goal = savings.find((p) => p.kind === "target" && p.goal);
   const from = account ? `?account=${account.id}` : "";
 
@@ -230,7 +232,10 @@ export default function HomePage() {
           { label: "Add money", icon: PlusIcon, onClick: () => setSheet({ id: account.id, view: "add" }) },
           { label: "Move", icon: SwapIcon, onClick: () => setSheet({ id: account.id, view: "take" }), off: account.balance <= 0 },
         ]
-      : [{ label: "Cash out", href: "/cashout", icon: CashoutIcon }]),
+      : [
+          { label: "Cash out", href: "/cashout", icon: CashoutIcon },
+          ...(view === "main" ? [{ label: "Move", icon: SwapIcon, onClick: () => setMainSheet(true) }] : []),
+        ]),
   ];
 
   function pickUnit(value: string) {
@@ -317,8 +322,9 @@ export default function HomePage() {
             accounts={accounts?.available ? accounts.accounts : null}
             selected={selected}
             onSelect={select}
-            main={
-          <section aria-label="Main balance" className="hero relative flex flex-col overflow-hidden rounded-3xl p-5 shadow-e3 lg:p-8">
+            main={balance ? walletUsdc - inAccounts : null}
+            total={
+          <section aria-label="Everything you have" className="hero relative flex flex-col overflow-hidden rounded-3xl p-5 shadow-e3 lg:p-8">
             <div className="relative">
               <div>
                 <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55">
@@ -335,7 +341,7 @@ export default function HomePage() {
                       </span>
                     </p>
                   ) : (
-                    <Skeleton className="h-12 w-44 bg-white/10" />
+                    <Loader className="h-12 text-white" />
                   )}
 
                   {/* The unit doubles as the currency switcher, with a search for the long list. */}
@@ -398,7 +404,7 @@ export default function HomePage() {
               + Create a new account
             </Link>
           ) : (
-            <nav aria-label={account ? `${account.name} actions` : "Quick actions"} className={`grid gap-1 rounded-3xl bg-surface p-1.5 shadow-e1 ${account ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-5"}`}>
+            <nav key={view} aria-label={account ? `${account.name} actions` : view === "main" ? "Main actions" : "Quick actions"} className={`animate-fade-in grid gap-1 rounded-3xl bg-surface p-1.5 shadow-e1 ${actions.length > 5 ? "grid-cols-3 sm:grid-cols-6" : "grid-cols-5"}`}>
               {actions.map((a, i) => {
                 const style = `flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl text-[0.6875rem] font-bold transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                   i === 0 ? "bg-accent text-white" : "text-ink hover:bg-surface-2"
@@ -542,6 +548,13 @@ export default function HomePage() {
           )}
 
           {view === "main" && (
+            <Link href="/history" className="animate-fade-in flex items-center justify-between gap-3 rounded-2xl bg-surface p-4 shadow-e1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <span className="text-sm font-bold text-ink">Money in and out</span>
+              <span className="text-xs font-bold text-accent">See history</span>
+            </Link>
+          )}
+
+          {view === "all" && (
             <>
           {goal && (
             <div className="relative">
@@ -584,6 +597,7 @@ export default function HomePage() {
 
       </div>
 
+      {mainSheet && accounts && <MainSheet summary={accounts} onClose={() => setMainSheet(false)} onDone={loadAccounts} />}
       {sheet && sheetAccount && accounts && (
         <AccountSheet
           key={`${sheet.id}-${sheet.view}`}

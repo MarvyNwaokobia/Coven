@@ -141,6 +141,7 @@ function BottomTabs() {
   return (
     <nav
       aria-label="Main"
+      data-tabbar
       className="pointer-events-none fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(0.75rem,calc(env(safe-area-inset-bottom)-0.75rem))] lg:hidden"
     >
       <div className="pointer-events-auto mx-auto max-w-md rounded-full border border-line bg-surface/90 p-1.5 shadow-e3 backdrop-blur-xl">

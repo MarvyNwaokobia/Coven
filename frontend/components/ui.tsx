@@ -1,5 +1,6 @@
 "use client";
 
+import Loader from "@/components/Loader";
 import {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -21,13 +22,7 @@ const FOCUS =
 /* ---------------------------------------------------------------- Spinner */
 
 export function Spinner({ className = "" }: { className?: string }) {
-  return (
-    <span
-      role="status"
-      aria-label="Loading"
-      className={`inline-block h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current/25 border-t-current ${className}`}
-    />
-  );
+  return <Loader variant="row" className={className} />;
 }
 
 /* ----------------------------------------------------------------- Button */
@@ -208,6 +203,8 @@ export const Input = forwardRef<
       <input
         ref={ref}
         id={inputId}
+        // Number pads get a "Done" key, which puts the keyboard away.
+        enterKeyHint={props.inputMode === "decimal" || props.inputMode === "numeric" ? "done" : undefined}
         aria-invalid={error ? true : undefined}
         className={`
           w-full min-h-12 rounded-lg bg-surface border px-4 py-3
@@ -322,6 +319,7 @@ export function AmountInput({
         <input
           id={id}
           inputMode="decimal"
+          enterKeyHint="done"
           autoComplete="off"
           placeholder="0.00"
           value={value}
@@ -545,30 +543,11 @@ export function AvatarStack({
 
 /* --------------------------------------------------------------- Skeleton */
 
+/** Holds the space of something still loading, with the Coven rings in it. */
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden="true" className={`skeleton ${className}`} />;
-}
-
-/** Placeholder shaped like a real row, so nothing shifts when data lands. */
-export function SkeletonRow() {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line/40 bg-surface p-4">
-      <Skeleton className="h-10 w-10 rounded-full" />
-      <div className="min-w-0 flex-1 space-y-2">
-        <Skeleton className="h-3.5 w-2/5" />
-        <Skeleton className="h-3 w-1/4" />
-      </div>
-      <Skeleton className="h-4 w-16" />
-    </div>
-  );
-}
-
-export function SkeletonList({ rows = 4 }: { rows?: number }) {
-  return (
-    <div className="space-y-2.5" aria-hidden="true">
-      {Array.from({ length: rows }, (_, i) => (
-        <SkeletonRow key={i} />
-      ))}
+    <div className={`flex items-center justify-center text-accent ${className}`}>
+      <Loader variant="row" />
     </div>
   );
 }

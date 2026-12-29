@@ -105,6 +105,7 @@ function Results({
           </div>
           <input
             type="search"
+            enterKeyHint="search"
             aria-label={searchLabel}
             placeholder={searchLabel}
             autoFocus

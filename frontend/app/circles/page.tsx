@@ -1,24 +1,15 @@
 "use client";
 
+import { PageLoader } from "@/components/Loader";
 import { useCached } from "@/lib/useCached";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
-import { Skeleton, EmptyState, Button } from "@/components/ui";
+import { EmptyState, Button } from "@/components/ui";
 import { UserGroupIcon, PlusIcon, ChevronRightIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import type { Circle } from "@/lib/types";
-
-function CircleCardSkeleton() {
-  return (
-    <div className="rounded-xl border border-line/40 bg-surface p-5">
-      <Skeleton className="h-11 w-11 rounded-full" />
-      <Skeleton className="mt-4 h-4 w-2/3" />
-      <Skeleton className="mt-2 h-3 w-1/3" />
-    </div>
-  );
-}
 
 export default function CirclesPage() {
   const { user } = useAuth();
@@ -46,11 +37,7 @@ export default function CirclesPage() {
       }
     >
       {circles === null ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 3 }, (_, i) => (
-            <CircleCardSkeleton key={i} />
-          ))}
-        </div>
+        <PageLoader />
       ) : circles.length === 0 ? (
         <div className="mx-auto max-w-lg">
           <EmptyState

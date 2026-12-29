@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLoader } from "@/components/Loader";
 import { useCached } from "@/lib/useCached";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -7,7 +8,7 @@ import AppShell from "@/components/AppShell";
 import ActionSheet from "@/components/savings/ActionSheet";
 import SavingsView from "@/components/savings/SavingsView";
 import type { Panel } from "@/components/savings/types";
-import { Alert, Button, EmptyState, SkeletonList } from "@/components/ui";
+import { Alert, Button, EmptyState } from "@/components/ui";
 import { LockIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { runSavingsAction } from "@/lib/circle/savings";
@@ -129,7 +130,7 @@ function Savings() {
         {!panel && error && <Alert>{error}</Alert>}
 
         {!data ? (
-          !loadError && <SkeletonList rows={3} />
+          !loadError && <PageLoader />
         ) : !data.available ? (
           <EmptyState icon={<LockIcon className="h-5 w-5" />} title="Savings is not switched on yet" subtitle="Check back soon." />
         ) : (

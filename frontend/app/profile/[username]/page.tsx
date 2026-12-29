@@ -1,9 +1,10 @@
 "use client";
 
+import { PageLoader } from "@/components/Loader";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
-import { Button, Card, Avatar, Skeleton, EmptyState } from "@/components/ui";
+import { Button, Card, Avatar, EmptyState } from "@/components/ui";
 import { SendIcon, RequestIcon, SearchIcon } from "@/components/Icons";
 import { useAuth } from "@/lib/useAuth";
 import { formatUSDC } from "@/lib/format";
@@ -55,15 +56,7 @@ export default function ProfilePage() {
   if (!profile) {
     return (
       <AppShell title="Profile" back>
-        <div className="mx-auto flex max-w-lg flex-col items-center py-8">
-          <Skeleton className="h-22 w-22 rounded-full" />
-          <Skeleton className="mt-5 h-6 w-40" />
-          <Skeleton className="mt-2 h-4 w-28" />
-          <div className="mt-8 grid w-full grid-cols-2 gap-3">
-            <Skeleton className="h-20 rounded-xl" />
-            <Skeleton className="h-20 rounded-xl" />
-          </div>
-        </div>
+        <PageLoader />
       </AppShell>
     );
   }

@@ -48,13 +48,13 @@ export default function Sheet({
 
   // Rendered on the body: inside the page it would sit underneath the bottom tab bar on phones.
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="presentation">
+    <div className="fixed inset-x-0 top-0 bottom-[var(--keyboard,0px)] z-[60] flex items-end justify-center sm:items-center" role="presentation">
       <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={busy ? undefined : onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={label}
-        className="animate-slide-up pb-safe relative flex max-h-[92dvh] w-full max-w-md flex-col overflow-y-auto rounded-t-2xl bg-surface shadow-e4 sm:rounded-2xl"
+        className="animate-slide-up pb-safe relative flex max-h-[92%] w-full max-w-md flex-col overflow-y-auto rounded-t-2xl bg-surface shadow-e4 sm:rounded-2xl"
       >
         {children}
       </div>

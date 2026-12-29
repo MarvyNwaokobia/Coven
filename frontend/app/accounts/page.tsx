@@ -1,5 +1,6 @@
 "use client";
 
+import { PageLoader } from "@/components/Loader";
 import { useCached } from "@/lib/useCached";
 import Private from "@/components/Private";
 import MainSheet from "@/components/accounts/MainSheet";
@@ -9,7 +10,7 @@ import AppShell from "@/components/AppShell";
 import AccountTiles from "@/components/accounts/AccountTiles";
 import OldFlex from "@/components/accounts/OldFlex";
 import { AccountSheet, NewAccountSheet } from "@/components/accounts/AccountSheets";
-import { Alert, Button, SkeletonList } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
 import { useActivityRealtime } from "@/lib/useActivityRealtime";
@@ -58,7 +59,7 @@ function Accounts() {
           </div>
         )}
         {!summary ? (
-          !error && <SkeletonList rows={3} />
+          !error && <PageLoader />
         ) : !summary.available ? (
           <Alert tone="info">Accounts are not switched on yet. Check back soon.</Alert>
         ) : (

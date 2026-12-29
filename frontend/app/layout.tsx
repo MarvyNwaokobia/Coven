@@ -1,4 +1,5 @@
 import RefreshBoundary from "@/components/RefreshBoundary";
+import KeyboardAware from "@/components/KeyboardAware";
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -34,6 +35,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Deliberately no maximumScale/userScalable: pinch-zoom must stay available.
   viewportFit: "cover",
+  // Android shrinks the page for the keyboard; iPhone is handled by KeyboardAware.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -53,6 +56,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col">
         <InstallCapture />
         <UpdatePrompt />
+        <KeyboardAware />
         <RefreshBoundary>{children}</RefreshBoundary>
         <SiteFooter />
       </body>

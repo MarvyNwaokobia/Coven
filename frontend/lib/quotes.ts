@@ -1,4 +1,4 @@
-import { NETWORK } from "@/lib/network";
+import { SAVINGS_ON } from "@/lib/network";
 
 /**
  * One money-management tip a day, for people with a salary, business owners, freelancers and anyone
@@ -89,7 +89,6 @@ export const SAVINGS_QUOTES = [
   "Opening a lock early costs a fee.",
 ];
 
-const SAVINGS_ON = NETWORK === "testnet" && Boolean(process.env.NEXT_PUBLIC_SAVINGS_VAULT_CONTRACT);
 
 /** The same tip all day on this device, the next one tomorrow. */
 export function quoteOfTheDay(now = new Date(), savings = SAVINGS_ON): string {

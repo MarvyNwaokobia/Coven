@@ -64,3 +64,6 @@ export function assertNetworkEnv(): void {
 export function assertCrossChainEnabled(): void {
   if (NETWORK === "mainnet") throw new Error("Cross-chain payments are not enabled on mainnet");
 }
+
+/** Locks and goals: testnet only until the savings contract has been audited. */
+export const SAVINGS_ON = NETWORK === "testnet" && Boolean(process.env.NEXT_PUBLIC_SAVINGS_VAULT_CONTRACT);

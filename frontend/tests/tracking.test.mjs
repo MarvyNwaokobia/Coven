@@ -244,3 +244,11 @@ test("one limit can cover everything spent in the month", async () => {
   assert.deepEqual((await limits("ada")).map((b) => [b.category, b.spent]), [["all", 40], ["food", 30]]);
   assert.equal((await put("ada", "p1", "all")).status, 400, "it is not a category to file a payment under");
 });
+
+test("example earnings follow how long a lock was made for, and count no real money", async () => {
+  const { demoMonthly, demoRateOf } = await load("lib/savings.ts");
+  const opened = "2026-01-01T00:00:00Z";
+  const lock = { kind: "lock", balance: 1200, openedAt: opened, date: Date.parse(opened) / 1000 + 180 * 86400 };
+  assert.equal(demoRateOf(lock), 10);
+  assert.equal(demoMonthly([lock, { kind: "target", balance: 240 }]), 11);
+});

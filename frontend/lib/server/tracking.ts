@@ -110,6 +110,7 @@ export async function monthOf(userId: string, range: Range, month?: string | nul
     available: categories !== null,
     moneyIn,
     moneyOut,
+    saved: usdc(rows.filter(counts).reduce((sum, r) => sum + (r.kind === "savings_in" ? micro(r.amount) : r.kind === "savings_out" ? -micro(r.amount) : 0), 0)),
     cash: total(cashNow),
     cashAvailable: cash !== null,
     spending,

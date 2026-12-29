@@ -17,6 +17,8 @@ import PaceChart from "@/components/charts/PaceChart";
 import MonthBars from "@/components/charts/MonthBars";
 import HowYouAreDoing from "@/components/tracking/HowYouAreDoing";
 import MoneyTrail from "@/components/tracking/MoneyTrail";
+import Saving from "@/components/tracking/Saving";
+import { SAVINGS_ON } from "@/lib/network";
 import { adviceFor, type Advice } from "@/lib/advice";
 import type { StatementRow } from "@/lib/statement-types";
 import { accountColor, categoryColor } from "@/lib/chartColors";
@@ -368,6 +370,11 @@ export default function TrackingPage() {
                     Set a monthly limit
                   </Button>
                 )}
+                      </Panel>
+                    )}
+                    {SAVINGS_ON && back === 0 && (
+                      <Panel title="Saving" className="order-5">
+                        <Saving savedThisMonth={data.saved ?? 0} month={when.short} />
                       </Panel>
                     )}
                     <Panel title="Money in and out" note="With your balance after each" className="order-6">

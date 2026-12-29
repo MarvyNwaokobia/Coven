@@ -14,6 +14,8 @@ export interface SavingsPosition {
   date: number | null;
   /** True while a lock has not reached its date. */
   locked: boolean;
+  /** When it was opened, if Coven recorded it. */
+  openedAt?: string | null;
 }
 
 export const BREAK_PENALTY_PERCENT = 2;
@@ -28,6 +30,19 @@ export const LOCK_DURATIONS = [
 
 /** Illustrative yearly rates for the testnet demo. Nothing is earned or paid. */
 export const DEMO_RATES = { flex: 4, target: 5 } as const;
+
+/** The example yearly rate of a lock or target. A lock's follows how long it was locked for. */
+export function demoRateOf(p: SavingsPosition): number {
+  if (p.kind !== "lock") return p.kind === "target" ? DEMO_RATES.target : DEMO_RATES.flex;
+  const length = p.openedAt && p.date ? p.date - Date.parse(p.openedAt) / 1000 : null;
+  if (length === null) return LOCK_DURATIONS[1].demoRate;
+  return LOCK_DURATIONS.reduce((best, d) => (Math.abs(d.seconds - length) < Math.abs(best.seconds - length) ? d : best)).demoRate;
+}
+
+/** What the example rates would add in a month. A demonstration: nothing is earned or paid. */
+export function demoMonthly(positions: SavingsPosition[]): number {
+  return Math.round(positions.reduce((sum, p) => sum + (p.balance * demoRateOf(p)) / 100 / 12, 0) * 100) / 100;
+}
 
 export type SavingsAction = {
   /** The account the money leaves, or returns to. Null is Main; absent leaves accounts alone. */

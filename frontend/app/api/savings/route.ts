@@ -14,11 +14,13 @@ export async function GET(req: Request) {
   try {
     const { data } = await getSupabaseAdmin()
       .from("savings_positions")
-      .select("position_id, name")
+      .select("position_id, name, created_at")
       .eq("user_id", user.id)
       .eq("vault", vault);
     const names = new Map((data ?? []).map((p) => [Number(p.position_id), p.name as string]));
-    return NextResponse.json({ available: true, positions: await listPositions(user.wallet_address, names) });
+    const opened = new Map((data ?? []).map((p) => [Number(p.position_id), p.created_at as string]));
+    const positions = await listPositions(user.wallet_address, names);
+    return NextResponse.json({ available: true, positions: positions.map((p) => ({ ...p, openedAt: opened.get(p.id) ?? null })) });
   } catch (e) {
     console.error("Could not load savings:", e);
     return NextResponse.json({ error: "Could not load your savings" }, { status: 502 });

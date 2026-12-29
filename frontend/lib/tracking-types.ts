@@ -30,6 +30,8 @@ export interface Month {
   moneyIn: number;
   /** Everything spent, the cash written down included. */
   moneyOut: number;
+  /** Put into locks and goals this month, less what was taken back. */
+  saved?: number;
   /** The part of moneyOut that was cash. */
   cash: number;
   /** False before the database has the cash table. */

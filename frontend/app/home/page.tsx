@@ -47,13 +47,12 @@ import { approveTransfer } from "@/lib/circle/pay";
 import { useAuth } from "@/lib/useAuth";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { useActivityRealtime } from "@/lib/useActivityRealtime";
-import { NETWORK } from "@/lib/network";
+import { NETWORK, SAVINGS_ON } from "@/lib/network";
 import { FAUCET_URL } from "@/lib/testnet";
 import { formatUSDC } from "@/lib/format";
 import type { AccountsSummary } from "@/lib/accounts";
 import type { Payment, PaymentRequest } from "@/lib/types";
 
-const SAVINGS_ON = NETWORK === "testnet" && Boolean(process.env.NEXT_PUBLIC_SAVINGS_VAULT_CONTRACT);
 
 type Snapshot = HomeSnapshot<
   { usdc: string } | null,

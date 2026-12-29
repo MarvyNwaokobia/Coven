@@ -71,6 +71,14 @@ function Savings() {
     if (user) load();
   }, [user, load]);
 
+  // While testing auto-save, look again every half minute so each turn happens and shows.
+  const running = (data?.positions ?? []).some((p) => p.autoSave);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || !running || busy) return;
+    const timer = setInterval(load, 30_000);
+    return () => clearInterval(timer);
+  }, [running, busy, load]);
+
   // A link can ask for a new lock or goal. Opened here because the pop-up only exists in the browser.
   useEffect(() => {
     if (wanted === "lock") setPanel({ type: "new-lock" });

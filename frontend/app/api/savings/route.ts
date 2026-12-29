@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
-import { autoSaveReady, rulesOf } from "@/lib/server/auto-save";
+import { autoSaveReady, rulesOf, runAutoSaves } from "@/lib/server/auto-save";
 import { listPositions, savingsVaultAddress } from "@/lib/server/savings";
 
 /** GET /api/savings - the user's savings, read from SavingsVault, with the names from the database. */
@@ -13,6 +13,10 @@ export async function GET(req: Request) {
   if (!user.wallet_address) return NextResponse.json({ error: "Wallet not set up yet" }, { status: 400 });
 
   try {
+    // Nothing runs the daily job on a developer's computer, so looking at the screen makes what is due.
+    if (process.env.NODE_ENV === "development") {
+      await runAutoSaves({ userId: user.id }).catch((e) => console.error("Could not run auto-save:", e));
+    }
     const { data } = await getSupabaseAdmin()
       .from("savings_positions")
       .select("position_id, name, created_at")

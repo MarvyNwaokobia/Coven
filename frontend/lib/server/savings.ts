@@ -6,7 +6,7 @@ import { ethers } from "ethers";
 import { getArcProvider, getUsdcContract, SAVINGS_VAULT_ABI, toUsdcUnits, fromUsdcUnits } from "@/lib/contracts";
 import { NETWORK } from "@/lib/network";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { AUTO_SAVE_EVERY, LOCK_DURATIONS, type SavingsPosition } from "@/lib/savings";
+import { autoSaveChoices, autoSaveRuleOf, LOCK_DURATIONS, type SavingsPosition } from "@/lib/savings";
 
 const KIND = { None: 0, Flex: 1, Lock: 2, Target: 3 } as const;
 const ZERO = BigInt(0);
@@ -171,11 +171,12 @@ export async function prepareCall(wallet: string, body: Record<string, unknown>)
       if (id === 0 || p.kind === KIND.None) throw new SavingsError("That savings plan was not found");
       if (p.closed) throw new SavingsError("That savings plan is already closed");
       if (p.kind === KIND.Lock && now >= p.unlockAt) throw new SavingsError("This lock has unlocked - start a new one");
-      const every = AUTO_SAVE_EVERY.find((e) => e.id === body.every);
+      const every = autoSaveChoices().find((e) => e.id === body.every);
       const times = every?.times.find((t) => t === body.times);
       if (!every || !times) throw new SavingsError("Choose how often and how many times");
       const units = amountUnits(body.amountUsdc);
-      return { ...call("setAutoSave(uint256,uint256,uint256)", [id, units, every.seconds]), auto: { positionId: id, total: units * BigInt(times) } };
+      const rule = autoSaveRuleOf(every, units, times);
+      return { ...call("setAutoSave(uint256,uint256,uint256)", [id, rule.max, rule.period]), auto: { positionId: id, total: units * BigInt(times) } };
     }
     case "stop-auto-save": {
       const id = positionId(body.positionId);

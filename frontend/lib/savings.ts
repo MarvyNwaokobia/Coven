@@ -24,8 +24,21 @@ export interface SavingsPosition {
 export const AUTO_SAVE_EVERY = [
   { id: "1w", label: "Every week", each: "every week", seconds: 7 * 86400, times: [4, 12, 26] },
   { id: "1mo", label: "Every month", each: "every month", seconds: 30 * 86400, times: [3, 6, 12] },
-  { id: "1h", label: "Every hour (testing)", each: "every hour", seconds: 3600, times: [3] },
+  // Testing, on a developer's computer only. The contract's shortest period is an hour, so it is told to
+  // allow every turn within one hour, and the server leaves 3 minutes between them. `seconds` only
+  // tells this choice apart in the database.
+  { id: "3m", label: "Every 3 minutes (testing)", each: "every 3 minutes", seconds: 3780, times: [3], quick: { gap: 180, period: 3600 } },
 ] as const;
+
+/** The choices on offer here. The quick one never leaves development. */
+export function autoSaveChoices() {
+  return AUTO_SAVE_EVERY.filter((e) => !("quick" in e) || process.env.NODE_ENV === "development");
+}
+
+/** What the contract is told: how much in each period, and how long a period is. */
+export function autoSaveRuleOf(every: (typeof AUTO_SAVE_EVERY)[number], amount: bigint, times: number) {
+  return "quick" in every ? { max: amount * BigInt(times), period: every.quick.period } : { max: amount, period: every.seconds };
+}
 
 export const BREAK_PENALTY_PERCENT = 2;
 

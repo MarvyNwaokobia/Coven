@@ -7,7 +7,7 @@ import { isSavingsAccount, type AccountsSummary } from "@/lib/accounts";
 import Sheet, { Chip } from "@/components/Sheet";
 import AccountPicker from "@/components/accounts/AccountPicker";
 import { formatUSDC } from "@/lib/format";
-import { AUTO_SAVE_EVERY, BREAK_PENALTY_PERCENT, LOCK_DURATIONS, type SavingsAction } from "@/lib/savings";
+import { autoSaveChoices, BREAK_PENALTY_PERCENT, LOCK_DURATIONS, type SavingsAction } from "@/lib/savings";
 import type { Panel } from "./types";
 
 const QUICK_AMOUNTS = [1, 5, 10, 50];
@@ -57,7 +57,7 @@ export default function ActionSheet({
   const [date, setDate] = useState(() => monthsFromNow(3));
   const [duration, setDuration] = useState<(typeof LOCK_DURATIONS)[number]["id"]>("1mo");
 
-  const [every, setEvery] = useState<(typeof AUTO_SAVE_EVERY)[number]["id"]>("1w");
+  const [every, setEvery] = useState<ReturnType<typeof autoSaveChoices>[number]["id"]>("1w");
   const [count, setCount] = useState<number>();
 
   // Undefined until the person picks, so Savings is the default even if accounts load late.
@@ -81,7 +81,8 @@ export default function ActionSheet({
   const lock = LOCK_DURATIONS.find((d) => d.id === duration)!;
   const unlocks = new Date(Date.now() + lock.seconds * 1000);
   const fee = position ? (position.balance * BREAK_PENALTY_PERCENT) / 100 : 0;
-  const rhythm = AUTO_SAVE_EVERY.find((e) => e.id === every)!;
+  const choices = autoSaveChoices();
+  const rhythm = choices.find((e) => e.id === every)!;
   // The middle choice unless one that this rhythm offers was tapped.
   const times = (rhythm.times as readonly number[]).find((t) => t === count) ?? rhythm.times[Math.min(1, rhythm.times.length - 1)];
 
@@ -204,7 +205,7 @@ export default function ActionSheet({
               <fieldset>
                 <legend className="mb-2 text-xs font-semibold text-ink-soft">How often?</legend>
                 <div className="flex flex-wrap gap-2">
-                  {AUTO_SAVE_EVERY.map((e) => (
+                  {choices.map((e) => (
                     <Chip key={e.id} on={every === e.id} onClick={() => setEvery(e.id)}>
                       {e.label}
                     </Chip>

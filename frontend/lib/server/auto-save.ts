@@ -10,7 +10,7 @@ import { recordActivity } from "@/lib/server/activity";
 import { savingsAlerts } from "@/lib/server/alerts";
 import { missingTable } from "@/lib/server/categories";
 import { chainNow, movementFromTx, readPosition, savingsVaultAddress, vaultContract } from "@/lib/server/savings";
-import { AUTO_SAVE_EVERY } from "@/lib/savings";
+import { AUTO_SAVE_EVERY, autoSaveChoices, autoSaveRuleOf } from "@/lib/savings";
 import type { ActivityType } from "@/lib/types";
 
 const ZERO = BigInt(0);
@@ -22,6 +22,7 @@ interface Row {
   amount_usdc: number | string;
   period_seconds: number;
   turns_left: number;
+  updated_at: string;
 }
 
 function keeper(): ethers.Wallet | null {
@@ -44,7 +45,7 @@ export async function autoSaveReady(): Promise<boolean> {
 async function rowsOf(vault: string, only?: { userId?: string; positionId?: number }): Promise<Row[]> {
   let query = getSupabaseAdmin()
     .from("auto_saves")
-    .select("user_id, position_id, amount_usdc, period_seconds, turns_left")
+    .select("user_id, position_id, amount_usdc, period_seconds, turns_left, updated_at")
     .eq("vault", vault);
   if (only?.userId) query = query.eq("user_id", only.userId);
   if (only?.positionId !== undefined) query = query.eq("position_id", only.positionId);
@@ -54,7 +55,13 @@ async function rowsOf(vault: string, only?: { userId?: string; positionId?: numb
   return (data ?? []) as Row[];
 }
 
-const describe = (seconds: number) => AUTO_SAVE_EVERY.find((e) => e.seconds === seconds)?.each ?? "regularly";
+const choiceOf = (seconds: number) => AUTO_SAVE_EVERY.find((e) => e.seconds === seconds);
+const describe = (seconds: number) => choiceOf(seconds)?.each ?? "regularly";
+/** Seconds between turns for the testing choice; null for a real one, which the contract times. */
+const quickGap = (seconds: number) => {
+  const choice = choiceOf(seconds);
+  return choice && "quick" in choice ? choice.quick.gap : null;
+};
 
 /** One person's running auto-saves, by plan. */
 export async function rulesOf(userId: string, vault: string) {
@@ -81,15 +88,16 @@ export async function saveRule(userId: string, wallet: string, vault: string, ru
   const id = Number(rule.positionId);
   if (!Number.isInteger(id) || id < 1) return false;
   const stopping = rule.action === "stop-auto-save";
-  const every = AUTO_SAVE_EVERY.find((e) => e.id === rule.every);
+  const every = autoSaveChoices().find((e) => e.id === rule.every);
   const times = every?.times.find((t) => t === rule.times);
   if (!stopping && (!every || !times)) return false;
-  const wanted = stopping ? ZERO : toUsdcUnits(String(rule.amountUsdc));
+  const amount = stopping ? ZERO : toUsdcUnits(String(rule.amountUsdc));
+  const wanted = stopping ? { max: ZERO, period: 0 } : autoSaveRuleOf(every!, amount, times!);
 
   let shown = false;
   for (let i = 0; i < 8 && !shown; i++) {
     const onChain = await vaultContract().getAutoSave(wallet, id);
-    shown = onChain.maxPerPeriod === wanted && (stopping || Number(onChain.period) === every!.seconds);
+    shown = onChain.maxPerPeriod === wanted.max && (stopping || Number(onChain.period) === wanted.period);
     if (!shown && i < 7) await new Promise((r) => setTimeout(r, 700));
   }
   if (!shown) return false;
@@ -102,9 +110,11 @@ export async function saveRule(userId: string, wallet: string, vault: string, ru
     user_id: userId,
     vault,
     position_id: id,
-    amount_usdc: fromUsdcUnits(wanted),
+    amount_usdc: fromUsdcUnits(amount),
     period_seconds: every!.seconds,
     turns_left: times!,
+    // Never run yet, so the first turn is due at once.
+    updated_at: new Date(0).toISOString(),
   });
   if (error) throw new Error(error.message);
   return true;
@@ -153,7 +163,19 @@ async function runOne(row: Row, vault: string, signer: ethers.Wallet, now: numbe
   // The vault counts periods from when the rule was set, one turn in each.
   const elapsed = now - Number(rule.periodStart);
   const period = Number(rule.period);
-  if (elapsed < period && rule.saved !== ZERO) return "waiting";
+  const gap = quickGap(row.period_seconds);
+  if (gap === null) {
+    if (elapsed < period && rule.saved !== ZERO) return "waiting";
+  } else {
+    if (Date.now() - Date.parse(row.updated_at) < gap * 1000) return "waiting";
+    // Claimed before sending: the contract would allow a second one straight away.
+    await admin
+      .from("auto_saves")
+      .update({ updated_at: new Date().toISOString() })
+      .eq("user_id", row.user_id)
+      .eq("vault", vault)
+      .eq("position_id", id);
+  }
 
   const set = toUsdcUnits(String(row.amount_usdc));
   const units = set < rule.maxPerPeriod ? set : (rule.maxPerPeriod as bigint);
@@ -213,7 +235,7 @@ async function runOne(row: Row, vault: string, signer: ethers.Wallet, now: numbe
 }
 
 /** Makes the turns that are due, for everyone or for one plan. One failure does not stop the rest. */
-export async function runAutoSaves(only?: { userId: string; positionId: number }) {
+export async function runAutoSaves(only?: { userId: string; positionId?: number }) {
   const result = { saved: 0, skipped: 0, ended: 0, failed: 0 };
   const vault = savingsVaultAddress();
   const signer = keeper();

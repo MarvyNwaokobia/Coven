@@ -29,7 +29,7 @@
 - [ ] Pull to refresh on a phone
 
 ## Mainnet and launch
-- [ ] Bring the mainnet database back, then run migrations 008 to 031 (016 first: it protects email addresses)
+- [ ] Bring the mainnet database back, then run migrations 008 to 032 (016 first: it protects email addresses)
 - [ ] Add `ADMIN_EMAILS` to the mainnet project in Vercel
 - [ ] Outside audit before locks and goals go on mainnet
 - [ ] Before cash out opens: stop a cash out and the same cash being logged counting twice
@@ -37,6 +37,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
+- [x] "Other" asks what it was, optionally (not pushed; needs migration 032 to keep the words)
 - [x] Sign out ends this device only (all devices is a separate choice); an ended sign-in asks you to sign in instead of showing "Unauthorized"
 - [x] Unpaid invoices show under Owed to you and You owe, with reminders (not pushed)
 - [x] Save when you pay: round up or a percent, into one account (live, and seen working). Saving from money coming in was already there

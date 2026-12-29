@@ -1,5 +1,5 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { isCategory, type CategoryId } from "@/lib/categories";
+import { isCategory, MAX_DETAIL, type CategoryId } from "@/lib/categories";
 
 /** A request that was refused, with a reason the user can read. */
 export class TrackingError extends Error {}
@@ -17,8 +17,15 @@ export async function categoriesOf(userId: string): Promise<Map<string, Category
   return new Map((data ?? []).map((r: { ref: string; category: CategoryId }) => [r.ref, r.category]));
 }
 
+/** What the user typed for payments marked "Other". Empty before migration 032. */
+export async function detailsOf(userId: string): Promise<Map<string, string>> {
+  const { data, error } = await getSupabaseAdmin().from("payment_categories").select("ref, detail").eq("user_id", userId).eq("category", "other");
+  if (error) return new Map();
+  return new Map((data ?? []).flatMap((r: { ref: string; detail: string | null }) => (r.detail ? [[r.ref, r.detail] as [string, string]] : [])));
+}
+
 /** Says what one of the user's own payments or cash outs was for. A null category takes it back. */
-export async function setCategory(userId: string, ref: unknown, category: unknown): Promise<void> {
+export async function setCategory(userId: string, ref: unknown, category: unknown, detail?: unknown): Promise<void> {
   if (category !== null && !isCategory(category)) throw new TrackingError("Pick a category from the list");
   const admin = getSupabaseAdmin();
   const id = String(ref ?? "");
@@ -33,13 +40,11 @@ export async function setCategory(userId: string, ref: unknown, category: unknow
   if (missingTable(removed.error)) throw new TrackingError(NOT_SET_UP);
   if (removed.error) throw new Error(removed.error.message);
   if (category === null) return;
-  const { error } = await admin.from("payment_categories").insert({
-    user_id: userId,
-    ref: id,
-    category,
-    to_user_id: paid ? payment.data!.to_user_id : null,
-    updated_at: new Date().toISOString(),
-  });
+  const row = { user_id: userId, ref: id, category, to_user_id: paid ? payment.data!.to_user_id : null, updated_at: new Date().toISOString() };
+  const said = category === "other" && typeof detail === "string" ? detail.trim().replace(/\s+/g, " ").slice(0, MAX_DETAIL) : "";
+  let { error } = await admin.from("payment_categories").insert({ ...row, ...(said ? { detail: said } : {}) });
+  // Before migration 032 there is nowhere to keep the words; the category still saves.
+  if (said && (error?.code === "PGRST204" || error?.code === "42703")) ({ error } = await admin.from("payment_categories").insert(row));
   if (error) throw new Error(error.message);
 }
 

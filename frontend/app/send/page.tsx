@@ -56,6 +56,7 @@ function SendFlow() {
   const [walletFailed, setWalletFailed] = useState(false);
   // What the payment is for: optional. `picked` stays undefined until the sender touches the chips.
   const [picked, setPicked] = useState<string | null | undefined>(params.get("category") ?? undefined);
+  const [detail, setDetail] = useState("");
   const [tracking, setTracking] = useState<(Suggestions & { to: string }) | null>(null);
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
@@ -138,7 +139,7 @@ function SendFlow() {
       });
       if (category && known?.available) {
         // Only a label: if it does not save, it can be chosen later from Your month.
-        await api("/api/categories", { method: "PUT", json: { ref: payment.id, category } }).catch(() => {});
+        await api("/api/categories", { method: "PUT", json: { ref: payment.id, category, detail } }).catch(() => {});
       }
       // A scheduled payment moves on to its next date, only if it went to the person it was for.
       if (params.get("scheduled") && recipient === params.get("to")) {
@@ -303,7 +304,7 @@ function SendFlow() {
                     We picked {categoryLabel(suggestion.category)} from {suggestion.because}.
                   </p>
                 )}
-                <CategoryChips value={category} onChange={setPicked} />
+                <CategoryChips value={category} onChange={setPicked} detail={detail} onDetail={setDetail} />
                 {budget && after && after.level !== "ok" && (
                   <p role="status" className={`rounded-xl px-3 py-2.5 text-xs font-semibold ${after.level === "over" ? "bg-neg-soft text-neg" : "bg-warn-soft text-warn"}`}>
                     {after.level === "over"

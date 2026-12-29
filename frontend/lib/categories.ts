@@ -17,6 +17,9 @@ export type CategoryId = (typeof CATEGORIES)[number]["id"];
 
 export const isCategory = (value: unknown): value is CategoryId => CATEGORIES.some((c) => c.id === value);
 
+/** How much can be typed to say what "Other" was. */
+export const MAX_DETAIL = 30;
+
 /** A limit on everything spent in the month, kept beside the category limits. Not a category to pick. */
 export const OVERALL = "all";
 

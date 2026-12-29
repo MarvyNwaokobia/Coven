@@ -10,6 +10,8 @@ export interface SpendingItem {
   amount: number;
   /** A category id, or "none". */
   category: string;
+  /** What the user typed for "Other". */
+  detail?: string;
   /** The account it was paid from; "Main" when none. */
   account: string;
   /** Whether a category can be chosen for it. */

@@ -684,3 +684,6 @@ alter table account_entries add constraint account_entries_type_check
 
 -- A payment sets money aside once.
 create unique index if not exists idx_account_entries_spare on account_entries(payment_id) where type = 'spare';
+
+-- What "Other" was, in the payer's own words. Seen only by them.
+alter table payment_categories add column if not exists detail text check (char_length(detail) <= 30);

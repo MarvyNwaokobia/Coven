@@ -29,6 +29,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
   const [accounts, setAccounts] = useState<AccountsSummary["accounts"]>([]);
   const [account, setAccount] = useState("");
   const [category, setCategory] = useState<string | null | undefined>(undefined);
+  const [detail, setDetail] = useState("");
   // A request from someone new has to be recognised before there is anything to pay with.
   const [trusted, setTrusted] = useState(!request || owed.known !== false);
   const [stage, setStage] = useState<"pin" | "confirming" | null>(null);
@@ -68,7 +69,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
         setStage("confirming");
         paymentId = (await api<{ payment?: { id: string } }>(`/api/splits/${owed.id}/pay`, { json: {} })).payment?.id;
       }
-      await saveCategory(paymentId, chosenCategory(category, owed.what));
+      await saveCategory(paymentId, chosenCategory(category, owed.what), detail);
       let note = `You paid @${owed.username} ${formatUSDC(amount)}.`;
       if (from && paymentId) {
         await api("/api/accounts/spend", { json: { accountId: from, paymentId } }).catch(() => {
@@ -132,7 +133,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
                   />
                 )}
                 {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
-                <PaidFor value={chosenCategory(category, owed.what)} onChange={setCategory} />
+                <PaidFor value={chosenCategory(category, owed.what)} onChange={setCategory} detail={detail} onDetail={setDetail} />
                 <LocalQuote amount={amount} />
                 <SpareNote accounts={accounts} amount={amount} />
                 {stage && <PaymentSteps confirming={stage === "confirming"} />}

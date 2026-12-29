@@ -64,6 +64,7 @@ export default function CircleDetailPage() {
   const [error, setError] = useState("");
   const [payingSplit, setPayingSplit] = useState<string | null>(null);
   const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
+  const [paidDetail, setPaidDetail] = useState<Record<string, string>>({});
 
   const [showGoal, setShowGoal] = useState(false);
   const [goalDescription, setGoalDescription] = useState("");
@@ -120,7 +121,7 @@ export default function CircleDetailPage() {
         await approveTransfer({ kind: "split", splitId }); // legacy split: a direct transfer to the creator
         paymentId = (await api<{ payment?: { id: string } }>(`/api/splits/${splitId}/pay`, { json: {} })).payment?.id;
       }
-      await saveCategory(paymentId, chosenCategory(paidFor[splitId], split?.description));
+      await saveCategory(paymentId, chosenCategory(paidFor[splitId], split?.description), paidDetail[splitId]);
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Payment failed");
@@ -429,7 +430,7 @@ export default function CircleDetailPage() {
                   )}
 
                   {mine && !mine.paid && (
-                    <PaidFor value={chosenCategory(paidFor[s.id], s.description)} onChange={(c) => setPaidFor((now) => ({ ...now, [s.id]: c }))} />
+                    <PaidFor value={chosenCategory(paidFor[s.id], s.description)} onChange={(c) => setPaidFor((now) => ({ ...now, [s.id]: c }))} detail={paidDetail[s.id] ?? ""} onDetail={(d) => setPaidDetail((now) => ({ ...now, [s.id]: d }))} />
                   )}
 
                   {mine && !mine.paid && (

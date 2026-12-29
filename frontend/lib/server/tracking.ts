@@ -1,7 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase";
 import { categoryLabel } from "@/lib/categories";
 import { counts, loadStatement, summarize, type Range } from "@/lib/server/statement";
-import { categoriesOf } from "@/lib/server/categories";
+import { categoriesOf, detailsOf } from "@/lib/server/categories";
 import { budgetsFor } from "@/lib/server/budgets";
 import { cashSpending } from "@/lib/server/cash";
 import type { StatementRow } from "@/lib/statement-types";
@@ -18,7 +18,7 @@ export type PaidFrom = Map<string, { account: string; amount: number }>;
  * The money that left you in `rows`, as History counts it: moving your own money to or from savings
  * is not spending, though a penalty for opening a lock early is.
  */
-export function spendingOf(rows: StatementRow[], categories: Map<string, string>, paidFrom: PaidFrom): SpendingItem[] {
+export function spendingOf(rows: StatementRow[], categories: Map<string, string>, paidFrom: PaidFrom, details = new Map<string, string>()): SpendingItem[] {
   return rows.filter(counts).flatMap((r) => {
     const savings = r.kind === "savings_in" || r.kind === "savings_out";
     const amount = savings ? r.fee : r.direction === "out" ? r.amount : 0;
@@ -31,6 +31,7 @@ export function spendingOf(rows: StatementRow[], categories: Map<string, string>
         amount,
         category: savings ? "other" : (categories.get(r.id) ?? "none"),
         account: paidFrom.get(r.id)?.account ?? "Main",
+        detail: categories.get(r.id) === "other" ? details.get(r.id) : undefined,
         canSort: ["sent", "split_pay", "circle_send", "cash_out"].includes(r.kind),
       },
     ];
@@ -85,16 +86,17 @@ export async function monthOf(userId: string, range: Range, month?: string | nul
   const asked = month && /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : null;
   const months = asked ? monthsEnding(asked, 6) : [];
   const since = asked ? new Date(Date.parse(`${months[0]}-01T00:00:00Z`) + offset * 60_000).toISOString() : range.from;
-  const [{ rows: all }, categories, { paidFrom, accounts }, cash] = await Promise.all([
+  const [{ rows: all }, categories, { paidFrom, accounts }, cash, details] = await Promise.all([
     loadStatement(userId, { from: since, to: range.to }),
     categoriesOf(userId),
     accountSpends(userId),
     cashSpending(userId, { from: since, to: range.to }),
+    detailsOf(userId),
   ]);
   const inMonth = (at: string) => !range.from || Date.parse(at) >= Date.parse(range.from);
   const rows = all.filter((r) => inMonth(r.at));
   const cashNow = (cash ?? []).filter((c) => inMonth(c.at));
-  const spending = [...spendingOf(rows, categories ?? new Map(), paidFrom), ...cashNow].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const spending = [...spendingOf(rows, categories ?? new Map(), paidFrom, details), ...cashNow].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const total = (items: { amount: number }[]) => usdc(items.reduce((sum, s) => sum + micro(s.amount), 0));
   const { moneyIn, moneyOut: walletOut } = summarize(rows);
   const moneyOut = usdc(micro(walletOut) + micro(total(cashNow)));

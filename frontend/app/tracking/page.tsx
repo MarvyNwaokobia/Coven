@@ -109,11 +109,15 @@ export default function TrackingPage() {
     }
   }, []);
 
-  async function sort(category: string | null) {
+  /** Set while "Other" is chosen and its words are being typed. */
+  const [other, setOther] = useState<string | null>(null);
+
+  async function sort(category: string | null, detail?: string) {
     const item = sorting!;
+    setOther(null);
     setSorting(null);
     try {
-      await api("/api/categories", { method: "PUT", json: { ref: item.ref, category } });
+      await api("/api/categories", { method: "PUT", json: { ref: item.ref, category, detail } });
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save the category");
@@ -372,7 +376,7 @@ export default function TrackingPage() {
                                   )}
                                   {s.canSort && data.available && (
                                     <button type="button" onClick={() => setSorting(s)} className="min-h-10 shrink-0 cursor-pointer rounded-full border border-line-strong px-3 text-xs font-bold text-accent">
-                                      {s.category === "none" ? "Add category" : categoryLabel(s.category)}
+                                      {s.category === "none" ? "Add category" : (s.detail ?? categoryLabel(s.category))}
                                     </button>
                                   )}
                                 </li>
@@ -438,10 +442,21 @@ export default function TrackingPage() {
         />
       )}
       {sorting && (
-        <Sheet label="Choose a category" busy={false} onClose={() => setSorting(null)}>
+        <Sheet label="Choose a category" busy={false} onClose={() => { setSorting(null); setOther(null); }}>
           <div className="space-y-4 p-5">
             <p className="text-base font-bold text-ink">What was {sorting.title} for?</p>
-            <CategoryChips value={sorting.category} onChange={sort} />
+            <CategoryChips
+              value={other !== null ? "other" : sorting.category}
+              // Other waits for its words; everything else saves at once.
+              onChange={(c) => (c === "other" ? setOther(sorting.detail ?? "") : sort(c))}
+              detail={other ?? ""}
+              onDetail={other !== null ? setOther : undefined}
+            />
+            {other !== null && (
+              <Button fullWidth onClick={() => sort("other", other)}>
+                Save
+              </Button>
+            )}
           </div>
         </Sheet>
       )}

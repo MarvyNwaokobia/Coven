@@ -30,6 +30,7 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
   const [accounts, setAccounts] = useState<AccountsSummary["accounts"]>([]);
   const [account, setAccount] = useState("");
   const [category, setCategory] = useState<string | null | undefined>(undefined);
+  const [detail, setDetail] = useState("");
   const [trusted, setTrusted] = useState(invoice.known !== false);
   const [stage, setStage] = useState<"pin" | "confirming" | null>(null);
   const [error, setError] = useState("");
@@ -57,7 +58,7 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
       await approveTransfer({ kind: "invoice", invoiceId: invoice.id });
       setStage("confirming");
       const { payment } = await api<{ payment: { id: string } }>(`/api/invoices/${invoice.id}/pay`, { json: {} });
-      await saveCategory(payment.id, chosenCategory(category, what));
+      await saveCategory(payment.id, chosenCategory(category, what), detail);
       if (from) await api("/api/accounts/spend", { json: { accountId: from, paymentId: payment.id } }).catch(() => {});
       onPaid();
     } catch (e) {
@@ -78,7 +79,7 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
   return (
     <div className="space-y-3">
       {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
-      <PaidFor value={chosenCategory(category, what)} onChange={setCategory} />
+      <PaidFor value={chosenCategory(category, what)} onChange={setCategory} detail={detail} onDetail={setDetail} />
       <LocalQuote amount={amount} />
       <SpareNote accounts={accounts} amount={amount} />
       {stage && <PaymentSteps confirming={stage === "confirming"} />}

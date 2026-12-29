@@ -11,6 +11,8 @@ export interface Owed {
   circleId: string | null;
   /** A split past its deadline can no longer be paid into. */
   late: boolean;
+  /** A split whose money is held by the contract until everyone pays. */
+  escrow?: boolean;
   /** When you last reminded them, if within the past day. */
   remindedAt: string | null;
   /** Whether you have paid each other before. */

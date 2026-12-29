@@ -115,7 +115,7 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
     case "request_declined":
       return "/history";
     case "request_received":
-      return "/home";
+      return "/owed?you";
     case "circle_invited":
       return "/circles";
     case "circle_accepted":

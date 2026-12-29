@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import PaySheet from "@/components/PaySheet";
 import RequestSafety from "@/components/RequestSafety";
 import SafetyNotes from "@/components/SafetyNotes";
 import { PageLoader } from "@/components/Loader";
@@ -25,6 +26,7 @@ export default function OwedPage() {
   const [data, setData] = useCached<OwedSummary | null>("owed", null);
   const [side, setSide] = useState<"toYou" | "byYou">("toYou");
   const [busy, setBusy] = useState("");
+  const [paying, setPaying] = useState<Owed | null>(null);
   const [error, setError] = useState("");
 
   const load = useCallback(() => {
@@ -131,19 +133,27 @@ export default function OwedPage() {
                               {o.remindedAt ? "✓ Reminded today" : `Remind @${o.username}`}
                             </Button>
                           )
-                        ) : o.kind === "request" ? (
-                          <div className="space-y-2">
-                            <div className="grid grid-cols-2 gap-2">
-                              <Button variant="secondary" size="md" loading={busy === "no" + o.id} onClick={() => decline(o)}>
-                                Decline
-                              </Button>
-                              <OpenButton href="/home#requests" label={`Pay ${formatUSDC(o.amount)}`} />
-                            </div>
-                            <SafetyNotes known={o.known} warnings={o.warnings} first="First request from them" />
-                            <RequestSafety from={{ requestId: o.id }} username={o.username} onBlocked={load} />
-                          </div>
+                        ) : o.late ? (
+                          <OpenButton href={o.circleId ? `/circles/${o.circleId}` : "/circles"} label="Open the split" />
                         ) : (
-                          <OpenButton href={o.circleId ? `/circles/${o.circleId}` : "/circles"} label={o.late ? "Open the split" : `Pay ${formatUSDC(o.amount)}`} />
+                          <div className="space-y-2">
+                            <div className={o.kind === "request" ? "grid grid-cols-2 gap-2" : ""}>
+                              {o.kind === "request" && (
+                                <Button variant="secondary" size="md" loading={busy === "no" + o.id} onClick={() => decline(o)}>
+                                  Decline
+                                </Button>
+                              )}
+                              <Button size="md" fullWidth onClick={() => setPaying(o)}>
+                                Pay {formatUSDC(o.amount)}
+                              </Button>
+                            </div>
+                            {o.kind === "request" && (
+                              <>
+                                <SafetyNotes known={o.known} warnings={o.warnings} first="First request from them" />
+                                <RequestSafety from={{ requestId: o.id }} username={o.username} onBlocked={load} />
+                              </>
+                            )}
+                          </div>
                         )}
                       </div>
                     </Card>
@@ -154,6 +164,7 @@ export default function OwedPage() {
           </>
         )}
       </div>
+      {paying && <PaySheet key={paying.id} owed={paying} onClose={() => setPaying(null)} onPaid={load} />}
     </AppShell>
   );
 }

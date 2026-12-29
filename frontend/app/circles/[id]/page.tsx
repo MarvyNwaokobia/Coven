@@ -27,6 +27,7 @@ import {
   goalAction,
   type GoalAction,
 } from "@/lib/circle/goals";
+import CircleMembership from "@/components/CircleMembership";
 import { createSplit as createEscrowSplit, paySplitShare, splitAction, type SplitAction } from "@/lib/circle/splits";
 import { useAuth } from "@/lib/useAuth";
 import { formatUSDC, relativeTime } from "@/lib/format";
@@ -296,6 +297,8 @@ export default function CircleDetailPage() {
             </Button>
           </div>
         </Card>
+
+        <CircleMembership circleId={circle.id} name={circle.name} onInvited={load} />
 
         {invited.length > 0 && (
           <p className="text-xs font-semibold text-ink-mute">Waiting for {invited.map((n) => `@${n}`).join(", ")} to accept.</p>

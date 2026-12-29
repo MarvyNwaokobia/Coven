@@ -55,9 +55,10 @@ Nothing left from this round. It is live; see Check by hand.
 - Run `022_blocks.sql` on testnet, then mainnet, so people can block scam requests.
 
 
-## Generatinf revenue
+## Generating revenue
 
 ## Protection
 
 - Run `023_circle_invites.sql` on testnet, then mainnet. Until then circles cannot invite anyone.
-- Not done: leaving a circle, inviting someone after a circle is made.
+- Leave circle and Invite more people are built.
+- Reports only save a row in `blocks`; nobody is alerted.

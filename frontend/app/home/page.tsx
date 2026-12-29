@@ -8,19 +8,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
 import OwedCard from "@/components/OwedCard";
-import RequestSafety from "@/components/RequestSafety";
-import SafetyNotes from "@/components/SafetyNotes";
 import CircleInvites from "@/components/CircleInvites";
 import ScheduledDue from "@/components/ScheduledDue";
-import PaymentSteps from "@/components/PaymentSteps";
-import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import SalesCard from "@/components/SalesCard";
 import AppShell from "@/components/AppShell";
 import AccountOptions, { type AccountOption } from "@/components/accounts/AccountOptions";
 import BalanceCarousel from "@/components/accounts/BalanceCarousel";
 import Money from "@/components/Money";
 import { AccountSheet } from "@/components/accounts/AccountSheets";
-import PayFrom from "@/components/accounts/PayFrom";
 import { ENTRY_LABELS, isSavingsAccount } from "@/lib/accounts";
 import type { SavingsPosition } from "@/lib/savings";
 import { clearHome, readHome, writeHome, type HomeSnapshot } from "@/lib/homeCache";
@@ -30,9 +25,6 @@ import InstallBanner from "@/components/InstallBanner";
 import DailyQuote from "@/components/DailyQuote";
 import {
   Card,
-  Avatar,
-  Input,
-  Button,
   ProgressBar,
   SectionHeading,
   Alert,
@@ -50,7 +42,6 @@ import {
   SwapIcon,
 } from "@/components/Icons";
 import { api } from "@/lib/api-client";
-import { approveTransfer } from "@/lib/circle/pay";
 import { useAuth } from "@/lib/useAuth";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { useActivityRealtime } from "@/lib/useActivityRealtime";
@@ -58,7 +49,6 @@ import { NETWORK, SAVINGS_ON } from "@/lib/network";
 import { FAUCET_URL } from "@/lib/testnet";
 import { formatUSDC } from "@/lib/format";
 import type { AccountsSummary } from "@/lib/accounts";
-import type { Payment, PaymentRequest } from "@/lib/types";
 
 
 type Snapshot = HomeSnapshot<
@@ -71,23 +61,12 @@ export default function HomePage() {
   const { user } = useAuth();
   const money = useDisplayMoney();
   const [balance, setBalance] = useState<{ usdc: string } | null>(null);
-  const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [accounts, setAccounts] = useState<AccountsSummary | null>(null);
   const [sheet, setSheet] = useState<{ id: string; view: "home" | "add" | "take" | AccountOption } | null>(null);
   const [selected, setSelected] = useState("all");
   const [savings, setSavings] = useState<SavingsPosition[]>([]);
-  const [stage, setStage] = useState<"pin" | "confirming" | null>(null);
-  const [payFrom, setPayFrom] = useState<Record<string, string>>({});
-  // What you chose to pay on a request, when it is not what was asked.
-  const [paying, setPaying] = useState<Record<string, string>>({});
-  // Requests from people new to you that you have said you know.
-  const [trusted, setTrusted] = useState<Record<string, boolean>>({});
-  const [paidFor, setPaidFor] = useState<Record<string, string | null>>({});
   const [hidden] = useBalanceHidden("main");
   const [plansHidden] = useBalanceHidden("plans");
-  const [pendingId, setPendingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
-
   const [loadError, setLoadError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   // Draw what was here last time straight away; fresh figures replace it as they arrive.
@@ -113,14 +92,6 @@ export default function HomePage() {
     }
   }, [user, balance, accounts, savings]);
 
-  const loadRequests = useCallback(async () => {
-    try {
-      setRequests((await api<{ requests: PaymentRequest[] }>("/api/payments/request")).requests);
-    } catch (e) {
-      setLoadError(`Could not load your requests: ${e instanceof Error ? e.message : "request failed"}`);
-    }
-  }, []);
-
   // Also records deposits from outside and splits them into accounts.
   const loadAccounts = useCallback(async () => {
     // Accounts are an extra: the rest of Home works without them.
@@ -133,11 +104,10 @@ export default function HomePage() {
   }, []);
 
   const refresh = useCallback(() => {
-    loadRequests();
     loadAccounts();
     loadSavings();
     setRetryKey((k) => k + 1);
-  }, [loadRequests, loadAccounts, loadSavings]);
+  }, [loadAccounts, loadSavings]);
 
   const retry = () => {
     setLoadError("");
@@ -146,10 +116,9 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!user) return;
-    loadRequests();
     loadAccounts();
     loadSavings();
-  }, [user, loadRequests, loadAccounts, loadSavings]);
+  }, [user, loadAccounts, loadSavings]);
 
   // Coming back from Send or Request returns to the card you were on.
   useEffect(() => {
@@ -223,63 +192,12 @@ export default function HomePage() {
 
   const sheetAccount = accounts?.accounts.find((a) => a.id === sheet?.id);
 
-  /** The account chosen to pay a request from: what was picked, else the card you are on if it covers it. */
-  function payFromFor(requestId: string, amount: number): string {
-    const id = payFrom[requestId] ?? (accounts?.accounts.some((a) => a.id === selected) ? selected : "");
-    return accounts?.accounts.some((a) => a.id === id && a.balance >= amount) ? id : "";
-  }
-
-  async function payRequest(id: string, amount: number) {
-    const fromAccount = payFromFor(id, amount);
-    setPendingId(id);
-    setStage("pin");
-    setError("");
-    try {
-      await approveTransfer({ kind: "request", requestId: id, amountUsdc: amount });
-      setStage("confirming");
-      const { payment } = await api<{ payment: Payment }>(`/api/payments/${id}/pay`, { json: { amountUsdc: amount } });
-      await saveCategory(payment.id, chosenCategory(paidFor[id], requests.find((r) => r.id === id)?.note));
-      // Paying part of it leaves the rest waiting here.
-      setRequests((rs) => rs.flatMap((r) => (r.id !== id ? [r] : Number(r.amount_usdc) - amount < 0.01 ? [] : [{ ...r, amount_usdc: Number(r.amount_usdc) - amount }])));
-      setPaying(({ [id]: _done, ...rest }) => rest);
-      if (fromAccount) {
-        await api("/api/accounts/spend", { json: { accountId: fromAccount, paymentId: payment.id } }).catch(() =>
-          setError("Paid, but it could not be taken off your account. Move it out on the Accounts page.")
-        );
-      }
-      refresh();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Payment failed");
-    } finally {
-      setStage(null);
-      setPendingId(null);
-    }
-  }
-
-  async function rejectRequest(id: string) {
-    setPendingId(id);
-    setError("");
-    try {
-      await api(`/api/payments/${id}/reject`, { json: {} });
-      setRequests((rs) => rs.filter((r) => r.id !== id));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not decline request");
-    } finally {
-      setPendingId(null);
-    }
-  }
-
   return (
     <AppShell
       wide
       title={user ? `Hey, @${user.username}` : "Home"}
       subtitle="Your money, your circles"
     >
-      {error && (
-        <div className="mb-4">
-          <Alert>{error}</Alert>
-        </div>
-      )}
       {loadError && (
         <div className="mb-4 space-y-2">
           <Alert>{loadError}</Alert>
@@ -401,7 +319,7 @@ export default function HomePage() {
 
           {view === "all" && (
             <div className="order-3 empty:hidden">
-              <OwedCard userId={user?.id} changed={requests.length} />
+              <OwedCard userId={user?.id} />
             </div>
           )}
         </div>
@@ -410,113 +328,6 @@ export default function HomePage() {
           <div className="order-4 empty:hidden">
             <CircleInvites userId={user?.id} />
           </div>
-
-          {/* Requests waiting on you */}
-          {requests.length > 0 && (
-            <section id="requests" aria-label="Payment requests" className="order-4">
-              <SectionHeading title="Waiting on you" count={requests.length} />
-              <ul className="stagger space-y-2.5">
-                {requests.map((r, i) => {
-                  const typed = paying[r.id] ?? String(Number(r.amount_usdc));
-                  const pay = Number(typed) || 0;
-                  const difference = Math.round((pay - Number(r.amount_usdc)) * 100) / 100;
-                  if (r.known === false && !trusted[r.id]) {
-                    return (
-                      <li key={r.id}>
-                        <Card className="space-y-3 border-warn-line">
-                          <div className="flex items-center gap-3">
-                            <Avatar username={r.from_user?.username ?? "?"} avatarUrl={r.from_user?.avatar_url} />
-                            <p className="min-w-0 flex-1 text-sm font-semibold text-ink">
-                              <span className="font-bold">@{r.from_user?.username}</span>, who you have never paid, asks for{" "}
-                              <span className="amount font-bold">{formatUSDC(r.amount_usdc)}</span>
-                              {r.note && <span className="block truncate text-xs font-normal text-ink-soft">“{r.note}”</span>}
-                            </p>
-                          </div>
-                          <SafetyNotes known={r.known} warnings={r.warnings} first="Only continue if you know who this is." />
-                          <div className="grid grid-cols-2 gap-2">
-                            <Button variant="secondary" size="md" loading={pendingId === r.id} onClick={() => rejectRequest(r.id)}>
-                              Decline
-                            </Button>
-                            <Button size="md" onClick={() => setTrusted((t) => ({ ...t, [r.id]: true }))}>
-                              I know them
-                            </Button>
-                          </div>
-                          <RequestSafety from={{ requestId: r.id }} username={r.from_user?.username ?? "them"} onBlocked={loadRequests} />
-                        </Card>
-                      </li>
-                    );
-                  }
-                  return (
-                  <li key={r.id} style={{ ["--i" as string]: i }}>
-                    <Card className="border-warn-line bg-warn-soft/40">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <Avatar
-                          username={r.from_user?.username ?? "?"}
-                          avatarUrl={r.from_user?.avatar_url}
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-ink">
-                            <span className="font-bold">@{r.from_user?.username}</span> requests{" "}
-                            <span className="amount font-bold">{formatUSDC(r.amount_usdc)}</span>
-                          </p>
-                          {r.note && (
-                            <p className="truncate text-xs text-ink-soft">“{r.note}”</p>
-                          )}
-                        </div>
-                        <div className="w-full">
-                          <Input
-                            label="How much are you paying?"
-                            prefix="$"
-                            inputMode="decimal"
-                            value={typed}
-                            disabled={pendingId === r.id}
-                            onChange={(e) => setPaying((now) => ({ ...now, [r.id]: e.target.value.replace(/[^0-9.]/g, "") }))}
-                            hint={difference < 0 && pay > 0 ? `${formatUSDC(-difference)} will still be owed` : difference > 0 ? `${formatUSDC(difference)} more than asked` : undefined}
-                          />
-                        </div>
-                        {accounts && accounts.accounts.length > 0 && (
-                          <div className="w-full">
-                            <PayFrom
-                              compact
-                              accounts={accounts.accounts}
-                              amount={pay}
-                              value={payFromFor(r.id, pay)}
-                              onChange={(accountId) => setPayFrom((p) => ({ ...p, [r.id]: accountId }))}
-                            />
-                          </div>
-                        )}
-                        {pendingId === r.id && stage && <div className="w-full"><PaymentSteps confirming={stage === "confirming"} /></div>}
-                        <PaidFor value={chosenCategory(paidFor[r.id], r.note)} onChange={(c) => setPaidFor((now) => ({ ...now, [r.id]: c }))} />
-                        <SafetyNotes known={r.known} warnings={r.warnings} first="First request from them" />
-                        <RequestSafety from={{ requestId: r.id }} username={r.from_user?.username ?? "them"} onBlocked={loadRequests} />
-                        <div className="flex w-full gap-2 sm:w-auto">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="flex-1 sm:flex-none"
-                            disabled={pendingId === r.id}
-                            onClick={() => rejectRequest(r.id)}
-                          >
-                            Decline
-                          </Button>
-                          <Button
-                            size="sm"
-                            className="flex-1 sm:flex-none"
-                            loading={pendingId === r.id}
-                            disabled={!(pay > 0)}
-                            onClick={() => payRequest(r.id, pay)}
-                          >
-                            {pay > 0 ? `Pay ${formatUSDC(pay)}` : "Enter an amount"}
-                          </Button>
-                        </div>
-                      </div>
-                    </Card>
-                  </li>
-                  );
-                })}
-              </ul>
-            </section>
-          )}
 
           {account && (
             <PrivacyScope.Provider value={account.id}>

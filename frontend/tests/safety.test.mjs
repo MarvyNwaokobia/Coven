@@ -92,3 +92,36 @@ test("someone you blocked cannot invite you, and no one is added while invitatio
   assert.equal((await callRoute(create, "mal", { name: "Two", memberUsernames: ["bob"] })).status, 503);
   assert.equal(db.circles.length, 1);
 });
+
+const inviteRoute = await load("app/api/circles/[id]/invite/route.ts");
+const leaveRoute = await load("app/api/circles/[id]/leave/route.ts");
+
+const circle = () => {
+  db.circles = [{ id: "c1", name: "Trip" }];
+  db.circle_members = [{ circle_id: "c1", user_id: "ada" }, { circle_id: "c1", user_id: "bob" }];
+};
+
+test("a member can invite more, an outsider cannot, and no one twice", async () => {
+  circle();
+  const ask = (who, names) => callRoute(inviteRoute, who, { usernames: names }, { id: "c1" });
+  assert.equal((await ask("mal", ["ada"])).status, 400);
+  assert.equal((await ask("ada", ["@mal", "bob"])).body.invited, 1);
+  assert.equal((await ask("bob", ["mal"])).status, 400);
+  assert.deepEqual(db.circle_invites.map((i) => i.user_id), ["mal"]);
+  assert.equal(db.circle_members.length, 2);
+});
+
+test("leaving waits while a split or goal depends on you", async () => {
+  circle();
+  const leave = () => callRoute(leaveRoute, "bob", {}, { id: "c1" });
+  db.splits = [{ id: "s1", circle_id: "c1", creator_id: "ada", status: "open" }];
+  db.split_members = [{ split_id: "s1", user_id: "bob", paid: false }];
+  assert.match((await leave()).body.error, /split/);
+  db.splits[0].status = "complete";
+  db.circle_goals = [{ id: "g1", circle_id: "c1", status: "open" }];
+  db.goal_members = [{ goal_id: "g1", user_id: "bob" }];
+  assert.match((await leave()).body.error, /goal/);
+  db.circle_goals[0].status = "withdrawn";
+  assert.equal((await leave()).status, 200);
+  assert.deepEqual(db.circle_members.map((m) => m.user_id), ["ada"]);
+});

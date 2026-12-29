@@ -26,6 +26,7 @@ interface Split {
   description: string;
   deadline: string | null;
   created_at: string;
+  contract_split_id?: string | null;
 }
 interface Share {
   split_id: string;
@@ -79,6 +80,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
     at: s.created_at,
     circleId: s.circle_id,
     late: Boolean(s.deadline && s.deadline < now),
+    escrow: Boolean(s.contract_split_id),
   });
 
   const toYou = [

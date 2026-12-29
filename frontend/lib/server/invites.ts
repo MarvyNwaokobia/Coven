@@ -64,3 +64,60 @@ export async function answer(userId: string, circleId: unknown, accept: boolean)
     await recordActivity([{ user_id: found.invited_by, type: "circle_accepted", reference_id: id, actor_id: userId, note: circle?.name ?? null }]);
   }
 }
+
+async function membersOf(circleId: string): Promise<string[]> {
+  const { data } = await getSupabaseAdmin().from("circle_members").select("user_id").eq("circle_id", circleId);
+  return (data ?? []).map((m) => m.user_id as string);
+}
+
+/** Any member may ask more people in; each still has to accept. Returns how many names were new. */
+export async function inviteMore(userId: string, circleId: string, usernames: unknown): Promise<number> {
+  const admin = getSupabaseAdmin();
+  const members = await membersOf(circleId);
+  if (!members.includes(userId)) throw new TrackingError("You are not in this circle");
+  if (!(await invitesReady())) throw new TrackingError("Circle invitations are not switched on yet");
+  const names = (Array.isArray(usernames) ? usernames : []).map((u) => String(u).replace(/^@/, "").toLowerCase()).slice(0, 20);
+  if (names.length === 0) throw new TrackingError("Choose someone to invite");
+
+  const [{ data: circle }, { data: people }, { data: asked }] = await Promise.all([
+    admin.from("circles").select("id, name").eq("id", circleId).maybeSingle(),
+    admin.from("users").select("id").in("username", names),
+    admin.from("circle_invites").select("user_id").eq("circle_id", circleId),
+  ]);
+  if (!circle) throw new TrackingError("Circle not found");
+  const already = new Set([...members, ...(asked ?? []).map((i) => i.user_id as string)]);
+  const fresh = [...new Set((people ?? []).map((p) => p.id as string))].filter((id) => !already.has(id));
+  if (fresh.length === 0) throw new TrackingError("They are already in the circle or invited");
+  await invite(circle, userId, fresh);
+  return fresh.length;
+}
+
+/** Leaving is refused while money of yours, or anyone waiting on you, is tied to the circle. */
+export async function leave(userId: string, circleId: string): Promise<void> {
+  const admin = getSupabaseAdmin();
+  if (!(await membersOf(circleId)).includes(userId)) throw new TrackingError("You are not in this circle");
+
+  const { data: splits } = await admin.from("splits").select("id, creator_id, status").eq("circle_id", circleId);
+  const ids = (splits ?? []).map((s) => s.id);
+  const { data: shares } = ids.length
+    ? await admin.from("split_members").select("split_id, paid, refunded_at").eq("user_id", userId).in("split_id", ids)
+    : { data: [] };
+  for (const split of splits ?? []) {
+    const mine = (shares ?? []).find((m) => m.split_id === split.id);
+    if (split.status === "open" && (split.creator_id === userId || mine)) {
+      throw new TrackingError("A bill split you are part of is still open. Pay your share or wait for it to close.");
+    }
+    if (split.status === "cancelled" && mine?.paid && !mine.refunded_at) {
+      throw new TrackingError("Claim your refund from the cancelled split first");
+    }
+  }
+
+  const { data: goals } = await admin.from("circle_goals").select("id").eq("circle_id", circleId).eq("status", "open");
+  if (goals?.length) {
+    const { data: mine } = await admin.from("goal_members").select("goal_id").eq("user_id", userId).in("goal_id", goals.map((g) => g.id));
+    if (mine?.length) throw new TrackingError("A savings goal you are part of is still open. It needs your approval to pay out.");
+  }
+
+  const { error } = await admin.from("circle_members").delete().eq("circle_id", circleId).eq("user_id", userId);
+  if (error) throw new Error(error.message);
+}

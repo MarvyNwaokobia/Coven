@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 
 /**
- * GET /api/users/[username] - someone's profile, for signed-in people. What a person has sent and
- * received is returned only to that person, and the wallet address to nobody.
+ * GET /api/users/[username] - someone's picture, for signed-in people, where a screen only has their
+ * username. Nothing else about them is returned.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ username: string }> }) {
   const viewer = await getAuthedUser(req);
@@ -12,16 +12,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ username
   const { username } = await params;
   const clean = username.replace(/^@/, "").toLowerCase();
 
-  const { data: found, error } = await getSupabaseAdmin()
-    .from("users")
-    .select("id, username, display_name, avatar_url, bio, total_sent, total_received, created_at")
-    .eq("username", clean)
-    .maybeSingle();
+  const { data: found, error } = await getSupabaseAdmin().from("users").select("username, avatar_url").eq("username", clean).maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   if (!found) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
-  const { id, display_name, avatar_url, bio, created_at, total_sent, total_received } = found;
-  const user = { id, username: found.username, display_name, avatar_url, bio, created_at };
-  return NextResponse.json({ user: id === viewer.id ? { ...user, total_sent, total_received } : user });
+  return NextResponse.json({ user: { username: found.username, avatar_url: found.avatar_url } });
 }

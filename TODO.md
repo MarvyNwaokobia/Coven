@@ -7,6 +7,7 @@
 - [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
 - [ ] Cash out (waiting on the payout provider; try business verification again as Kobia Orbis)
 - [ ] Paying from another blockchain
+- [ ] Shareable profiles, when needed (such as a seller's page), with the owner choosing what is shown
 
 ## Generating revenue
 - [ ] Decide how Coven earns
@@ -38,7 +39,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
-- [x] Profiles need a sign-in, show totals only to their owner and never the wallet address (not pushed)
+- [x] Removed the profile page; looking someone up needs a sign-in and returns only their picture (not pushed)
 - [x] A phone with alerts on is saved again when the app opens, so "on" means the server has it
 - [x] "Other" asks what it was, optionally
 - [x] Sign out ends this device only (all devices is a separate choice); an ended sign-in asks you to sign in instead of showing "Unauthorized"

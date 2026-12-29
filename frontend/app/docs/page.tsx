@@ -409,7 +409,6 @@ export default function DocsPage() {
                 "3 to 20 characters: letters, numbers and underscore.",
                 "Not case-sensitive: @Ada and @ada are the same account.",
                 <>Some names are reserved, such as <Code>coven</Code>, <Code>admin</Code>, <Code>support</Code>, <Code>help</Code> and <Code>official</Code>.</>,
-                <>Your public profile is at <Code>/profile/yourname</Code>.</>,
               ]}
             />
           </Section>

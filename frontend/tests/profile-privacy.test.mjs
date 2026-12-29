@@ -11,23 +11,20 @@ async function look(who, username) {
   return { status: res.status, body: await res.json() };
 }
 
-test("other people's totals and wallet address stay private", async () => {
+test("looking someone up needs a sign-in and returns only their picture", async () => {
   reset();
-  db.users = ["ada", "bob"].map((id) => ({ id, username: id, wallet_address: "0x" + id }));
-  const [alice, bob] = db.users;
-  Object.assign(bob, { total_sent: 40, total_received: 90 });
+  db.users = [
+    { id: "ada", username: "ada" },
+    { id: "bob", username: "bob", avatar_url: "https://example.test/bob.png", display_name: "Bob B", bio: "hi", wallet_address: "0xbob", total_sent: 40, total_received: 90 },
+  ];
 
-  const signedOut = await look(null, bob.username);
+  const signedOut = await look(null, "bob");
   assert.equal(signedOut.status, 401);
   assert.equal(signedOut.body.user, undefined);
 
-  const other = await look(alice.username, bob.username);
-  assert.equal(other.status, 200);
-  assert.equal(other.body.user.username, bob.username);
-  for (const key of ["total_sent", "total_received", "wallet_address"]) assert.equal(other.body.user[key], undefined, key);
-
-  const own = await look(bob.username, bob.username);
-  assert.equal(own.body.user.total_sent, 40);
-  assert.equal(own.body.user.total_received, 90);
-  assert.equal(own.body.user.wallet_address, undefined);
+  for (const who of ["ada", "bob"]) {
+    const seen = await look(who, "bob");
+    assert.equal(seen.status, 200);
+    assert.deepEqual(seen.body.user, { username: "bob", avatar_url: "https://example.test/bob.png" });
+  }
 });

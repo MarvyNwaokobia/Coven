@@ -1,6 +1,5 @@
 "use client";
 
-import Private from "@/components/Private";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -8,7 +7,9 @@ import UserSearch from "@/components/UserSearch";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
 import { AmountPad } from "@/components/NumberPad";
-import PayFrom from "@/components/accounts/PayFrom";
+import SendFrom from "@/components/accounts/SendFrom";
+import { checkAmount, type Source } from "@/lib/sendFrom";
+import { useBalanceHidden } from "@/lib/useBalanceHidden";
 import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { SendIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
@@ -40,15 +41,25 @@ function SendFlow() {
   const [accounts, setAccounts] = useState<AccountsSummary["accounts"]>([]);
   const [accountId, setAccountId] = useState(params.get("account") ?? "");
   const [accountNote, setAccountNote] = useState("");
+  const [wallet, setWallet] = useState<number | null>(null);
 
   useEffect(() => {
     // Accounts are optional: sending works without them.
-    if (user) api<AccountsSummary>("/api/accounts").then((s) => setAccounts(s.accounts)).catch(() => {});
+    if (!user) return;
+    api<AccountsSummary>("/api/accounts").then((s) => setAccounts(s.accounts)).catch(() => {});
+    api<{ usdc: string }>("/api/balance").then((b) => setWallet(Number(b.usdc))).catch(() => {});
   }, [user]);
 
   const amt = parseFloat(amount) || 0;
-  const from = accounts.find((a) => a.id === accountId && a.balance >= amt)?.id ?? "";
-  const wanted = accounts.find((a) => a.id === accountId);
+  const assigned = accounts.reduce((sum, a) => sum + a.balance, 0);
+  const sources: Source[] = [
+    { id: "", name: "Main", balance: wallet === null ? null : Math.max(0, wallet - assigned) },
+    ...accounts.map((a) => ({ id: a.id, name: a.name, balance: a.balance })),
+  ];
+  const source = sources.find((s) => s.id === accountId) ?? sources[0];
+  const from = source.id;
+  const [hidden] = useBalanceHidden(from || "main");
+  const check = checkAmount(amt, source, wallet, (n) => (hidden ? "that much" : formatUSDC(n)));
   const stepIndex = { who: 0, amount: 1, confirm: 2 }[step];
 
   async function confirm() {
@@ -102,25 +113,21 @@ function SendFlow() {
 
         {step === "amount" && recipient && (
           <div className="mt-4 space-y-3">
-            <Card className="flex items-center gap-3 py-2">
-              <Avatar username={recipient} size={36} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-bold text-ink">@{recipient}</p>
-                <p className="text-xs text-ink-mute">Receives instantly on Arc</p>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setRecipient(null);
-                  setStep("who");
-                }}
-              >
-                Change
-              </Button>
-            </Card>
-
-            <AmountInput value={amount} onChange={setAmount} autoFocus />
+            <AmountInput
+              value={amount}
+              onChange={setAmount}
+              autoFocus
+              secondary={
+                <>
+                  <SendFrom sources={sources} chosen={source} amount={amt} onChange={setAccountId} />
+                  {(check.stop || check.note) && (
+                    <p role="alert" className={`mt-2 text-xs font-semibold ${check.stop ? "text-neg" : "text-ink-soft"}`}>
+                      {check.stop ?? check.note}
+                    </p>
+                  )}
+                </>
+              }
+            />
 
             <div className="flex flex-wrap justify-center gap-2">
               {PRESETS.map((v) => (
@@ -149,8 +156,8 @@ function SendFlow() {
 
             <AmountPad value={amount} onChange={setAmount} />
 
-            <Button fullWidth size="lg" disabled={!amt} onClick={() => setStep("confirm")}>
-              {amt ? "Continue" : "Enter an amount"}
+            <Button fullWidth size="lg" disabled={!amt || Boolean(check.stop)} onClick={() => setStep("confirm")}>
+              {!amt ? "Enter an amount" : check.stop ? "Not enough to send" : "Continue"}
             </Button>
           </div>
         )}
@@ -174,6 +181,10 @@ function SendFlow() {
                   </dd>
                 </div>
                 <div className="flex items-baseline justify-between gap-4">
+                  <dt className="text-ink-soft">From</dt>
+                  <dd className="font-semibold text-ink">{source.name}</dd>
+                </div>
+                <div className="flex items-baseline justify-between gap-4">
                   <dt className="text-ink-soft">Network fee</dt>
                   <dd className="amount font-semibold text-pos">$0.00</dd>
                 </div>
@@ -189,13 +200,6 @@ function SendFlow() {
                 </div>
               </dl>
             </Card>
-
-            <PayFrom accounts={accounts} amount={amt} value={from} onChange={setAccountId} />
-            {wanted && !from && (
-              <Alert tone="info">
-                {wanted.name} only holds <Private scope={wanted.id}>{formatUSDC(wanted.balance)}</Private>, so this will come from the rest of your wallet.
-              </Alert>
-            )}
 
             {error && <Alert>{error}</Alert>}
 

@@ -6,12 +6,12 @@ import { pressKey, typeKey } from "@/lib/amountKeys";
 import { useTouch } from "@/lib/useTouch";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "back"];
-
 const LETTERS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
-const SYMBOLS = ["1234567890", "@_.-+()", "&'/,"];
+const SYMBOLS = ["1234567890", "@_.-+()?!", "&'/,:;#"];
 
+/** One key design for letters and numbers, so the two keyboards line up and look alike. */
 const KEY =
-  "flex h-11 cursor-pointer items-center justify-center rounded-xl bg-surface-2 font-semibold text-ink transition-[scale,background-color] duration-100 active:scale-90 active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "flex h-13 cursor-pointer items-center justify-center rounded-xl bg-surface-2 font-semibold text-ink shadow-e1 transition-[scale,background-color] duration-100 active:scale-90 active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 function BackIcon() {
   return (
@@ -30,35 +30,54 @@ function useHold(onHeld: () => void) {
   return { onPointerDown: () => (hold.current = window.setTimeout(onHeld, 600)), onPointerUp: release, onPointerLeave: release };
 }
 
-/** Coven's letters, for search boxes. Lower case only: searches ignore case. */
+/** Coven's letters, for search boxes. Shift capitalises one letter; tapped twice it stays on. */
 function Letters({ onKey, onSearch }: { onKey: (key: string) => void; onSearch: () => void }) {
   const [symbols, setSymbols] = useState(false);
+  const [shift, setShift] = useState<"off" | "once" | "lock">("off");
   const holding = useHold(() => onKey("clear"));
   const rows = symbols ? SYMBOLS : LETTERS;
+  const type = (k: string) => {
+    onKey(shift === "off" || symbols ? k : k.toUpperCase());
+    if (shift === "once") setShift("off");
+  };
   return (
-    <div className="touch-manipulation select-none space-y-2">
+    <div className="touch-manipulation select-none space-y-2.5">
       {rows.map((row, i) => (
-        <div key={row} className="flex justify-center gap-1">
+        <div key={i} className="flex justify-center gap-1.5">
+          {i === 2 && !symbols && (
+            <button
+              type="button"
+              aria-label={shift === "lock" ? "Caps lock on" : "Shift"}
+              aria-pressed={shift !== "off"}
+              onClick={() => setShift((s) => (s === "off" ? "once" : s === "once" ? "lock" : "off"))}
+              className={`${KEY} mr-1 w-[13%] shrink-0 ${shift === "off" ? "" : "!bg-accent !text-[color:var(--on-accent)]"}`}
+            >
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill={shift === "off" ? "none" : "currentColor"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
+                <path d="M12 4 4 12h4v6h8v-6h4z" />
+                {shift === "lock" && <path d="M8 21.5h8" />}
+              </svg>
+            </button>
+          )}
           {Array.from(row, (k) => (
-            <button key={k} type="button" onClick={() => onKey(k)} className={`${KEY} min-w-0 flex-1 text-lg ${i ? "max-w-[9.5%]" : ""}`}>
-              {k}
+            <button key={k} type="button" onClick={() => type(k)} className={`${KEY} min-w-0 flex-1 text-[1.375rem] ${i ? "max-w-[9.5%]" : ""}`}>
+              {shift !== "off" && !symbols ? k.toUpperCase() : k}
             </button>
           ))}
-          {i === rows.length - 1 && (
-            <button type="button" aria-label="Delete" onClick={() => onKey("back")} {...holding} className={`${KEY} ml-1 w-[14%] shrink-0`}>
+          {i === 2 && (
+            <button type="button" aria-label="Delete" onClick={() => onKey("back")} {...holding} className={`${KEY} ml-1 w-[13%] shrink-0`}>
               <BackIcon />
             </button>
           )}
         </div>
       ))}
-      <div className="flex gap-1">
-        <button type="button" onClick={() => setSymbols((s) => !s)} className={`${KEY} w-[18%] text-sm`}>
+      <div className="flex gap-1.5">
+        <button type="button" onClick={() => setSymbols((s) => !s)} className={`${KEY} w-[18%] text-base`}>
           {symbols ? "abc" : "123"}
         </button>
-        <button type="button" aria-label="Space" onClick={() => onKey(" ")} className={`${KEY} flex-1 text-xs text-ink-mute`}>
+        <button type="button" aria-label="Space" onClick={() => onKey(" ")} className={`${KEY} flex-1 text-sm text-ink-mute`}>
           space
         </button>
-        <button type="button" onClick={onSearch} className={`${KEY} w-[24%] !bg-accent text-sm !text-[color:var(--on-accent)]`}>
+        <button type="button" onClick={onSearch} className={`${KEY} w-[26%] !bg-accent text-base !text-[color:var(--on-accent)]`}>
           Search
         </button>
       </div>
@@ -69,7 +88,7 @@ function Letters({ onKey, onSearch }: { onKey: (key: string) => void; onSearch: 
 function Keys({ onKey }: { onKey: (key: string) => void }) {
   const holding = useHold(() => onKey("clear"));
   return (
-    <div className="grid touch-manipulation select-none grid-cols-3 gap-2">
+    <div className="grid touch-manipulation select-none grid-cols-3 gap-1.5">
       {KEYS.map((k) => (
         <button
           key={k}
@@ -77,7 +96,7 @@ function Keys({ onKey }: { onKey: (key: string) => void }) {
           aria-label={k === "back" ? "Delete" : k === "." ? "Decimal point" : k}
           onClick={() => onKey(k)}
           {...(k === "back" ? holding : {})}
-          className="amount flex h-12 cursor-pointer items-center justify-center rounded-full bg-surface-2 text-xl font-bold text-ink transition-[scale,background-color] duration-100 active:scale-90 active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className={`${KEY} amount text-2xl`}
         >
           {k === "back" ? <BackIcon /> : k}
         </button>
@@ -97,7 +116,7 @@ export function AmountPad({ value, onChange }: { value: string; onChange: (value
   latest.current = value;
   if (!touch) return null;
   return (
-    <div role="group" aria-label="Number pad" className="mx-auto max-w-sm">
+    <div role="group" aria-label="Number pad" className="mx-auto max-w-md">
       <Keys onKey={(k) => onChange(pressKey(latest.current, k).value)} />
     </div>
   );
@@ -124,6 +143,22 @@ function press(field: HTMLInputElement, key: string) {
 export default function NumberPad() {
   const [field, setField] = useState<HTMLInputElement | null>(null);
   const pad = useRef<HTMLDivElement>(null);
+  // The last field served, kept while the keyboard slides away.
+  const [last, setLast] = useState<HTMLInputElement | null>(null);
+  const [up, setUp] = useState(false);
+  const shown = field ?? last;
+
+  useEffect(() => {
+    if (field) {
+      setLast(field);
+      // Two frames: one to put it below the screen, one to start it rising.
+      let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setUp(true))));
+      return () => cancelAnimationFrame(frame);
+    }
+    setUp(false);
+    const timer = setTimeout(() => setLast(null), 300);
+    return () => clearTimeout(timer);
+  }, [field]);
 
   useEffect(() => {
     const current = () => {
@@ -166,12 +201,12 @@ export default function NumberPad() {
     };
   }, [field]);
 
-  if (!field) return null;
-  const search = field.dataset.pad === "search";
+  if (!shown) return null;
+  const search = shown.dataset.pad === "search";
   // What the phone's Search key would do: act on the first result, then put the keyboard away.
   const submit = () => {
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    field.blur();
+    shown.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    shown.blur();
   };
   return createPortal(
     <div
@@ -181,22 +216,25 @@ export default function NumberPad() {
       // Touching the pad must not take focus from the field being filled.
       onPointerDown={(e) => e.preventDefault()}
       onMouseDown={(e) => e.preventDefault()}
-      className={`animate-slide-up fixed inset-x-0 bottom-0 z-[70] border-t border-line bg-surface pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-e4 ${search ? "rounded-t-2xl px-1.5 pt-2" : "rounded-t-3xl px-4 pt-1"}`}
+      // Both keyboards share one tray: same edge, spacing and key size.
+      className={`fixed inset-x-0 bottom-0 z-[70] rounded-t-3xl border-t border-line bg-surface px-1.5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-e4 transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+        up ? "translate-y-0" : "pointer-events-none translate-y-full"
+      }`}
     >
-      {search ? (
-        <div className="mx-auto max-w-md">
-          <Letters onKey={(k) => press(field, k)} onSearch={submit} />
-        </div>
-      ) : (
-        <div className="mx-auto max-w-sm">
-          <div className="flex justify-end">
-            <button type="button" onClick={() => field.blur()} className="min-h-9 cursor-pointer rounded-full px-4 text-sm font-bold text-accent">
-              Done
-            </button>
-          </div>
-          <Keys onKey={(k) => press(field, k)} />
-        </div>
-      )}
+      <div className="mx-auto max-w-md">
+        {search ? (
+          <Letters onKey={(k) => press(shown, k)} onSearch={submit} />
+        ) : (
+          <>
+            <div className="-mt-2 flex justify-end">
+              <button type="button" onClick={() => shown.blur()} className="min-h-10 cursor-pointer rounded-full px-4 text-base font-bold text-accent">
+                Done
+              </button>
+            </div>
+            <Keys onKey={(k) => press(shown, k)} />
+          </>
+        )}
+      </div>
     </div>,
     document.body
   );

@@ -118,6 +118,12 @@ export async function monthOf(userId: string, range: Range, month?: string | nul
     trend,
     daily: asked ? dailyTotals(everything, asked, offset) : [],
     dailyBefore: asked ? dailyTotals(everything, months[4], offset) : [],
+    before: asked
+      ? [...spendingOf(all, categories ?? new Map(), paidFrom), ...(cash ?? [])]
+          .map((s) => ({ date: localDate(s.at, offset), category: s.category, amount: s.amount }))
+          .filter((s) => s.date.startsWith(months[4]))
+          .map((s) => ({ day: Number(s.date.slice(8)), category: s.category, amount: s.amount }))
+      : [],
     ...groups,
   };
 }

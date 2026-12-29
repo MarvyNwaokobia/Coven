@@ -24,7 +24,7 @@ export default function MonthBars({ trend, selected, onSelect }: { trend: MonthT
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-sm bg-[var(--series-1)]" />
-          Out <strong className="amount text-ink">{money(now?.out ?? 0)}</strong>
+          Spent <strong className="amount text-ink">{money(now?.out ?? 0)}</strong>
         </span>
       </div>
       <div className="mt-3 grid grid-cols-6 gap-1">
@@ -37,11 +37,14 @@ export default function MonthBars({ trend, selected, onSelect }: { trend: MonthT
             onClick={() => onSelect(t.month)}
             className={`cursor-pointer rounded-xl px-1 pb-1.5 pt-2 transition-colors duration-200 ${t.month === selected ? "bg-surface-2" : ""}`}
           >
-            <span className="flex h-24 items-end justify-center gap-0.5 border-b border-line">
+            <span className="flex h-24 items-end justify-center gap-0.5 border-b border-line lg:h-36">
               {bar(t.in, "var(--series-3)")}
               {bar(t.out, "var(--series-1)")}
             </span>
             <span className={`mt-1 block text-[11px] ${t.month === selected ? "font-bold text-ink" : "text-ink-mute"}`}>{named(t.month, "short")}</span>
+            <span className="amount block truncate text-[10px] text-ink-mute">
+              <Private scope="history">${Math.round(t.out).toLocaleString("en-US")}</Private>
+            </span>
           </button>
         ))}
       </div>

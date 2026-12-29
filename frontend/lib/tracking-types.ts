@@ -46,4 +46,6 @@ export interface Month {
   /** Spent on each day of the month asked for, and of the month before. */
   daily: number[];
   dailyBefore: number[];
+  /** Last month's spending by day of the month and category, to see what went up or down. */
+  before: { day: number; category: string; amount: number }[];
 }

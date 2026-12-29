@@ -209,3 +209,30 @@ test("refuses cash that makes no sense", async () => {
   }
   assert.equal((db.cash_expenses ?? []).length, 0);
 });
+
+const { adviceFor } = await load("lib/advice.ts");
+
+test("says what went well, what to watch and what to do next", () => {
+  const advice = adviceFor({
+    current: true,
+    lastMonth: "Nov",
+    spent: 150,
+    spentBefore: 200,
+    moneyIn: 400,
+    kept: 250,
+    categories: [
+      { id: "food", label: "Food", amount: 90, before: 40 },
+      { id: "transport", label: "Transport", amount: 20, before: 80 },
+      { id: "none", label: "Not sorted", amount: 40, before: 0 },
+    ],
+    limits: [{ category: "transport", label: "Transport", level: "over", over: 5, left: 0, perDay: 0 }],
+  });
+  const titles = (tone) => advice.filter((a) => a.tone === tone).map((a) => a.title);
+  assert.deepEqual(titles("watch"), ["Transport is over its limit", "Food is up"]);
+  assert.deepEqual(titles("good"), ["You are spending less", "You kept 63% of your money", "Transport is down"]);
+  assert.deepEqual(titles("next"), ["Say what your spending was for", "Set a limit for Food"]);
+});
+
+test("has nothing to say about an empty month", () => {
+  assert.deepEqual(adviceFor({ current: true, lastMonth: "Nov", spent: 0, spentBefore: 0, moneyIn: 0, kept: 0, categories: [], limits: [] }), []);
+});

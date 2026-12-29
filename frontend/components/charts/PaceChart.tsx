@@ -37,7 +37,8 @@ export default function PaceChart({ daily, before, upTo, names }: { daily: numbe
         </span>
         <span className="ml-auto text-ink-mute">day {at + 1}</span>
       </div>
-      <div className="relative mt-3 h-32 touch-pan-y" onPointerDown={read} onPointerMove={read} onPointerLeave={() => setDay(null)}>
+      <p className="mt-3 text-right text-[11px] text-ink-mute">top line {money(top)}</p>
+      <div className="relative mt-1 h-32 touch-pan-y lg:h-44" onPointerDown={read} onPointerMove={read} onPointerLeave={() => setDay(null)}>
         <svg viewBox="0 0 100 44" preserveAspectRatio="none" className="h-full w-full overflow-visible" role="img" aria-label={`Spending through ${names[0]} compared with ${names[1]}`}>
           {[4, 24, 44].map((g) => (
             <line key={g} x1="0" x2="100" y1={g} y2={g} stroke="var(--color-line)" strokeWidth="1" vectorEffect="non-scaling-stroke" />

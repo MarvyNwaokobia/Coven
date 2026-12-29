@@ -334,6 +334,24 @@ export default function HomePage() {
             <section key={account.id} aria-label={`${account.name} activity`} className="animate-fade-in order-5">
               {SAVINGS_ON && isSavingsAccount(account) && (
                 <div className="mb-5 grid grid-cols-2 gap-3">
+                  {/* The way to the page itself; the buttons below open a form on it. */}
+                  <Link href="/savings" className="col-span-2 flex items-center gap-3 rounded-2xl border border-accent-line bg-accent-soft p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    <TargetIcon className="h-6 w-6 shrink-0 text-accent" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-ink">Your locks and goals</span>
+                      <span className="block text-xs text-ink-soft">
+                        {savings.length === 0 ? (
+                          "Nothing put away yet"
+                        ) : (
+                          <>
+                            <strong className="text-ink"><Private scope="plans">{money.format(saved)}</Private></strong> in {savings.length}{" "}
+                            {savings.length === 1 ? "plan" : "plans"}
+                          </>
+                        )}
+                      </span>
+                    </span>
+                    <ChevronRightIcon aria-hidden="true" className="h-4 w-4 shrink-0 text-accent" />
+                  </Link>
                   {[
                     { href: "/savings?new=lock", title: "Lock money", detail: "Until a date you pick", icon: LockIcon },
                     { href: "/savings?new=target", title: "Set a goal", detail: "Save toward something", icon: TargetIcon },
@@ -357,12 +375,6 @@ export default function HomePage() {
                       <span className="block text-sm font-bold text-ink">Auto-save into a lock or goal</span>
                       <span className="block text-xs text-ink-mute">Week by week or month by month, approved once with your PIN</span>
                     </span>
-                  </Link>
-                  <Link href="/savings" className="col-span-2 flex items-center justify-between gap-3 text-xs text-ink-soft">
-                    <span>
-                      Already put away: <strong className="text-ink"><Private scope="plans">{money.format(saved)}</Private></strong>
-                    </span>
-                    <span className="font-bold text-accent">See them</span>
                   </Link>
                 </div>
               )}

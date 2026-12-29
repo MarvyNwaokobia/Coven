@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import Private, { EyeToggle } from "@/components/Private";
@@ -24,7 +25,7 @@ export default function CurrencySettingsPage() {
   const { user } = useAuth();
   const { currency, ready, preference, setPreference } = useCurrency();
   const [unit, setUnit] = useBalanceUnit();
-  const [balance, setBalance] = useState<Balance | null>(null);
+  const [balance, setBalance] = useCached<Balance | null>("balance", null);
   const [error, setError] = useState("");
 
   useEffect(() => {

@@ -1,3 +1,5 @@
+import { clearCache } from "./useCached";
+
 /**
  * What Home showed last, kept on this device so it can be drawn at once while fresh figures load.
  * Payment requests are left out: an old one might already be paid. Cleared on sign-out.
@@ -29,6 +31,7 @@ export function writeHome(snapshot: unknown) {
 }
 
 export function clearHome() {
+  clearCache();
   try {
     localStorage.removeItem(KEY);
   } catch {}

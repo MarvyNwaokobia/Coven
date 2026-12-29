@@ -19,8 +19,8 @@ export function SettingsGroup({ title, tone = "default", children }: {
         </h2>
       )}
       <div
-        className={`divide-y overflow-hidden rounded-xl border bg-surface shadow-e1 ${
-          tone === "danger" ? "divide-neg-line border-neg-line" : "divide-line border-line"
+        className={`divide-y overflow-hidden rounded-xl border bg-surface shadow-e2 ${
+          tone === "danger" ? "divide-neg-line border-neg-line/40" : "divide-line/50 border-line/40"
         }`}
       >
         {children}

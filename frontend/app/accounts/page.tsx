@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import Private from "@/components/Private";
 import MainSheet from "@/components/accounts/MainSheet";
 import { Suspense, useCallback, useEffect, useState } from "react";
@@ -19,7 +20,7 @@ function Accounts() {
   const { user } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
-  const [summary, setSummary] = useState<AccountsSummary | null>(null);
+  const [summary, setSummary] = useCached<AccountsSummary | null>("accounts", null);
   const [openId, setOpenId] = useState<string | null>(params.get("open"));
   const [creating, setCreating] = useState(params.get("new") === "1");
   const [error, setError] = useState("");

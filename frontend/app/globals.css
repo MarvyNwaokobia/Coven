@@ -14,7 +14,7 @@
   --color-surface-3: #e7edf6;
 
   /* --- Ink / text --- */
-  --color-ink: #0a192f; /* primary text AND brand navy */
+  --color-ink: #1f2a3d; /* primary text */
   --color-ink-2: #12294d;
   --color-ink-soft: #4a5b74; /* 7.0:1 on surface, secondary text */
   --color-ink-mute: #6b7c96; /* 4.6:1 on surface, tertiary, still AA */
@@ -43,12 +43,19 @@
   --color-warn-line: #fde68a;
 
   /* --- Radii --- */
-  --radius-xs: 8px;
-  --radius-sm: 10px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
+  --radius-xs: 10px;
+  --radius-sm: 14px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-2xl: 32px;
+
+  /* --- Weight: one step lighter than the class names say, so screens read calmly --- */
+  --font-weight-medium: 450;
+  --font-weight-semibold: 500;
+  --font-weight-bold: 550;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 650;
 
   /* --- Elevation: one consistent scale, navy-tinted (never black) --- */
   --shadow-e1: 0 1px 2px rgba(10, 25, 47, 0.05), 0 1px 1px rgba(10, 25, 47, 0.03);
@@ -62,7 +69,7 @@
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
 
   --animate-fade-up: fade-up 0.42s var(--ease-out-soft) both;
-  --animate-fade-in: fade-in 0.28s var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 0.16s var(--ease-out-soft) both;
   --animate-scale-in: scale-in 0.24s var(--ease-spring) both;
   --animate-slide-up: slide-up 0.3s var(--ease-out-soft) both;
   --animate-shimmer: shimmer 1.4s linear infinite;
@@ -74,9 +81,9 @@
   --animate-sweep: sweep 0.7s var(--ease-out-soft);
 
   /* --- Type --- */
-  --font-display: var(--font-jakarta), ui-sans-serif, -apple-system,
+  --font-display: var(--font-sans-app), ui-sans-serif, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-numeric: var(--font-jakarta), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-numeric: var(--font-sans-app), ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 /* ============================================================================
@@ -209,7 +216,7 @@ body {
   --color-surface: #ffffff;
   --color-surface-2: #ffe8f1;
   --color-surface-3: #fbd5e5;
-  --color-ink: #3d0b22;
+  --color-ink: #4f2338;
   --color-ink-2: #571433;
   --color-ink-soft: #7a3d58;
   --color-ink-mute: #90536e;

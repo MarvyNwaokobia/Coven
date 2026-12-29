@@ -154,7 +154,7 @@ function ReceiveFlow() {
             </div>
           </Card>
 
-          <div className="flex items-start gap-3 rounded-xl border border-line bg-surface p-4">
+          <div className="flex items-start gap-3 rounded-xl border border-line/40 bg-surface p-4">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
               <ReceiveIcon className="h-4 w-4" />
             </span>

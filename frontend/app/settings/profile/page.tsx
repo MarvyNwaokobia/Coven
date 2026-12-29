@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/AppShell";
 import SearchPicker from "@/components/SearchPicker";
@@ -58,9 +59,19 @@ export default function ProfileSettingsPage() {
     setNumber(phone.number);
   }
 
+  const [remembered, setRemembered] = useCached<{ details: ProfileDetails | null } | null>("profile", null);
+  // Show what was there last time at once; the reply below replaces it.
+  useEffect(() => {
+    if (!remembered?.details || loaded) return;
+    setStored(remembered.details);
+    fill(remembered.details);
+    setLoaded(true);
+  }, [remembered]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     api<{ details: ProfileDetails | null }>("/api/profile")
       .then(({ details }) => {
+        setRemembered({ details });
         setAvailable(details !== null);
         const d = details ?? EMPTY_DETAILS;
         setStored(d);
@@ -97,6 +108,7 @@ export default function ProfileSettingsPage() {
       });
       setUser((u) => (u ? { ...u, display_name: reply.displayName, bio: reply.bio } : u));
       setStored(reply.details);
+      setRemembered({ details: reply.details });
       fill(reply.details);
       setEditing(false);
       setSaved(true);
@@ -263,7 +275,7 @@ export default function ProfileSettingsPage() {
             </Group>
 
             <Group title="Work and income" note="Only you can see these.">
-              <Choices label="Where your money comes from (required)" choices={INCOME_SOURCES} value={form.incomeSource} onChange={(v) => set("incomeSource", v)} />
+              <Choices label="Where your money comes from (optional)" choices={INCOME_SOURCES} value={form.incomeSource} onChange={(v) => set("incomeSource", v)} />
               <Input label="Job (optional)" value={form.jobTitle} maxLength={80} placeholder="e.g. Designer" onChange={(e) => set("jobTitle", e.target.value)} />
               <Input label="Employer or business (optional)" value={form.employer} maxLength={80} onChange={(e) => set("employer", e.target.value)} />
               <Input label="Salary each time it is paid, in USDC (optional)" inputMode="decimal" value={salary} placeholder="e.g. 500" onChange={(e) => { setSalary(e.target.value.replace(/[^0-9.]/g, "")); setSaved(false); }} />

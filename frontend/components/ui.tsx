@@ -306,7 +306,7 @@ export function AmountInput({
 }) {
   const id = useId();
   return (
-    <div className="rounded-xl border border-line bg-surface px-5 py-8 text-center shadow-e1 transition-shadow duration-200 focus-within:border-accent focus-within:shadow-e2">
+    <div className="rounded-xl border border-line/40 bg-surface px-5 py-8 text-center shadow-e1 transition-shadow duration-200 focus-within:border-accent focus-within:shadow-e2">
       <label htmlFor={id} className="sr-only">
         Amount in {currency}
       </label>
@@ -357,7 +357,7 @@ export function Card({
   return (
     <Tag
       className={`
-        rounded-xl border border-line bg-surface p-4 shadow-e1
+        rounded-xl border border-line/40 bg-surface p-4 shadow-e2
         ${
           interactive
             ? "cursor-pointer transition-[border-color,box-shadow,translate,scale] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-accent-line hover:shadow-e3 active:translate-y-0 active:shadow-e1"
@@ -552,7 +552,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 /** Placeholder shaped like a real row, so nothing shifts when data lands. */
 export function SkeletonRow() {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-4">
+    <div className="flex items-center gap-3 rounded-xl border border-line/40 bg-surface p-4">
       <Skeleton className="h-10 w-10 rounded-full" />
       <div className="min-w-0 flex-1 space-y-2">
         <Skeleton className="h-3.5 w-2/5" />

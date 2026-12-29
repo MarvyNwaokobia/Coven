@@ -74,7 +74,7 @@ export default function UserSearch({
 
       {results.length > 0 && (
         <ul
-          className="stagger divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-e1"
+          className="stagger divide-y divide-line/50 overflow-hidden rounded-xl border border-line/40 bg-surface shadow-e1"
           aria-label="Search results"
         >
           {results.map((u, i) => (

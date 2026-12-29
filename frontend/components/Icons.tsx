@@ -364,7 +364,7 @@ export function CashoutIcon(props: SVGProps<SVGSVGElement>) {
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
-        d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.5M4.5 21V10.5M2.25 21h19.5"
+        d="M12 10V3m0 0L9 6m3-3 3 3M7 10H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2M14.25 15.5a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z"
       />
     </svg>
   );

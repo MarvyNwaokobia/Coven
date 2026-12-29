@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api-client";
@@ -13,7 +14,7 @@ const POLL_MS = 120_000;
 /** Bell with an unread-count badge, linking to /notifications. */
 export default function NotificationBell() {
   const { user } = useAuth({ optional: true });
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useCached("unread", 0);
 
   const fetchCount = useCallback(async () => {
     try {

@@ -27,7 +27,7 @@ export default function AppearancePage() {
   return (
     <AppShell title="Appearance" subtitle="Choose your look" back>
       <div className="mx-auto max-w-xl">
-        <div role="radiogroup" aria-label="Theme" className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-e1">
+        <div role="radiogroup" aria-label="Theme" className="divide-y divide-line/50 overflow-hidden rounded-xl border border-line/40 bg-surface shadow-e1">
           {OPTIONS.map((o) => {
             const on = preference === o.id;
             return (

@@ -705,7 +705,7 @@ export default function CircleDetailPage() {
               subtitle="Split a bill or start a savings goal to get things moving."
             />
           ) : (
-            <ul className="stagger divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-e1">
+            <ul className="stagger divide-y divide-line/50 overflow-hidden rounded-xl border border-line/40 bg-surface shadow-e1">
               {payments.map((p, i) => (
                 <li
                   key={p.id}

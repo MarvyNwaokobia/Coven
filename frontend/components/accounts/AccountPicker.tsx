@@ -42,7 +42,7 @@ export default function AccountPicker({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-line/40 bg-surface px-4 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <span className="min-w-0">
           <span className="block text-[0.6875rem] font-semibold text-ink-mute">{label}</span>
@@ -79,7 +79,7 @@ export default function AccountPicker({
               // Tapping the current choice does not "change" it, but should still close the list.
               onClick={() => setOpen(false)}
             />
-            <span className="flex min-h-16 flex-col justify-center rounded-xl border border-line bg-surface px-3 py-2 transition-colors duration-200 peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:ring-1 peer-checked:ring-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
+            <span className="flex min-h-16 flex-col justify-center rounded-xl border border-line/40 bg-surface px-3 py-2 transition-colors duration-200 peer-checked:border-accent peer-checked:bg-accent-soft peer-checked:ring-1 peer-checked:ring-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent">
               <span className="truncate text-xs font-semibold text-ink-soft">{o.name}</span>
               {o.balance !== undefined && <span className="amount truncate text-sm font-extrabold text-ink">{amount(o)}</span>}
             </span>

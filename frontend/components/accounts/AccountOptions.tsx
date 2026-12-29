@@ -22,7 +22,7 @@ export default function AccountOptions({ account, onPick }: { account: Account; 
         ]),
   ];
   return (
-    <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">
+    <ul className="divide-y divide-line/50 overflow-hidden rounded-2xl border border-line/40 bg-surface">
       {rows.map((r) => (
         <li key={r.id}>
           <button

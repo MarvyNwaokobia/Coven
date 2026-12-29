@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
@@ -11,7 +12,7 @@ import type { Circle } from "@/lib/types";
 
 function CircleCardSkeleton() {
   return (
-    <div className="rounded-xl border border-line bg-surface p-5">
+    <div className="rounded-xl border border-line/40 bg-surface p-5">
       <Skeleton className="h-11 w-11 rounded-full" />
       <Skeleton className="mt-4 h-4 w-2/3" />
       <Skeleton className="mt-2 h-3 w-1/3" />
@@ -21,7 +22,7 @@ function CircleCardSkeleton() {
 
 export default function CirclesPage() {
   const { user } = useAuth();
-  const [circles, setCircles] = useState<Circle[] | null>(null);
+  const [circles, setCircles] = useCached<Circle[] | null>("circles", null);
 
   useEffect(() => {
     if (!user) return;
@@ -74,7 +75,7 @@ export default function CirclesPage() {
             <li key={c.id} style={{ ["--i" as string]: i }}>
               <Link
                 href={`/circles/${c.id}`}
-                className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-e1 transition-[border-color,box-shadow,translate,scale] duration-200 ease-out-soft hover:-translate-y-1 hover:border-accent-line hover:shadow-e3 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                className="group flex h-full flex-col rounded-xl border border-line/40 bg-surface p-5 shadow-e1 transition-[border-color,box-shadow,translate,scale] duration-200 ease-out-soft hover:-translate-y-1 hover:border-accent-line hover:shadow-e3 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               >
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent-soft text-lg text-accent transition-[background-color,color,scale,rotate] duration-300 ease-spring group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-white">
                   {c.emoji ? (

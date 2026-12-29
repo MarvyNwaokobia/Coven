@@ -51,7 +51,7 @@ export default function SearchPicker({
             onClick={() => setOpen(true)}
             className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            <span className={`truncate ${chosen ? "font-semibold text-ink" : "text-ink-mute"}`}>{chosen?.label ?? placeholder}</span>
+            <span className={`truncate ${chosen ? "font-medium text-ink" : "text-ink-mute"}`}>{chosen?.label ?? placeholder}</span>
             <span className="shrink-0 text-xs font-bold text-accent">{chosen ? "Change" : "Search"}</span>
           </button>
         </div>
@@ -130,7 +130,7 @@ function Results({
                 }`}
               >
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-ink">{o.label}</span>
+                  <span className="block truncate text-[0.9375rem] font-medium text-ink">{o.label}</span>
                   {o.detail && <span className="block truncate text-xs text-ink-mute">{o.detail}</span>}
                 </span>
                 {o.value === value && <span aria-hidden="true" className="text-sm font-bold text-accent">✓</span>}

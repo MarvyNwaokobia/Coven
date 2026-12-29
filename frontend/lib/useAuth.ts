@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "./supabase";
 import { api } from "./api-client";
 import { clearHome } from "./homeCache";
+import { claimCache } from "./useCached";
 import type { User } from "./types";
 
 /**
@@ -30,6 +31,7 @@ function loadUser(): Promise<User | null> {
     if (!data.session) return null;
     try {
       const { user } = await api<{ user: User }>("/api/me");
+      claimCache(user.id);
       broadcast(user);
       return user;
     } catch {

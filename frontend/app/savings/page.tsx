@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -34,9 +35,9 @@ function doneMessage(action: SavingsAction, panel: Panel, to: string): string {
 function Savings() {
   const { user } = useAuth();
   const wanted = useSearchParams().get("new");
-  const [data, setData] = useState<{ available: boolean; positions: SavingsPosition[] } | null>(null);
-  const [wallet, setWallet] = useState<number | null>(null);
-  const [accounts, setAccounts] = useState<AccountsSummary | null>(null);
+  const [data, setData] = useCached<{ available: boolean; positions: SavingsPosition[] } | null>("savings", null);
+  const [wallet, setWallet] = useCached<number | null>("wallet", null);
+  const [accounts, setAccounts] = useCached<AccountsSummary | null>("accounts", null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");

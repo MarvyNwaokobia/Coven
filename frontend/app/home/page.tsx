@@ -13,6 +13,7 @@ import { ENTRY_LABELS, isSavingsAccount } from "@/lib/accounts";
 import type { SavingsPosition } from "@/lib/savings";
 import { clearHome, readHome, writeHome, type HomeSnapshot } from "@/lib/homeCache";
 import { PrivacyScope } from "@/lib/useBalanceHidden";
+import { useBeforePaint } from "@/lib/useCached";
 import InstallBanner from "@/components/InstallBanner";
 import DailyQuote from "@/components/DailyQuote";
 import {
@@ -80,7 +81,7 @@ export default function HomePage() {
   const [loadError, setLoadError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
   // Draw what was here last time straight away; fresh figures replace it as they arrive.
-  useEffect(() => {
+  useBeforePaint(() => {
     const last = readHome<Snapshot>();
     if (!last) return;
     setBalance((now) => now ?? last.balance);

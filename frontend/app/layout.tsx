@@ -1,14 +1,14 @@
 import RefreshBoundary from "@/components/RefreshBoundary";
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
+import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import SiteFooter from "@/components/SiteFooter";
 import InstallCapture from "@/components/InstallCapture";
 import UpdatePrompt from "@/components/UpdatePrompt";
 import { THEME_INIT_SCRIPT } from "@/lib/useTheme";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+const sans = DM_Sans({
+  variable: "--font-sans-app",
   subsets: ["latin"],
   display: "swap",
 });
@@ -44,7 +44,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${jakarta.variable} ${jetbrains.variable} h-full antialiased`}
+      className={`${sans.variable} ${jetbrains.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>

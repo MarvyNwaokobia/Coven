@@ -42,7 +42,7 @@ export default function OldFlex({ onMoved }: { onMoved: () => void }) {
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-line bg-surface p-4">
+    <div className="space-y-2 rounded-xl border border-line/40 bg-surface p-4">
       <p className="text-sm text-ink">
         You have <strong className="amount"><Private>{formatUSDC(balance)}</Private></strong> in the old Flex savings. Bring it back to
         Main to use it in your accounts.

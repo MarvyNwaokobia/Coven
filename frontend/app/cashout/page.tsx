@@ -109,7 +109,7 @@ export default function CashoutPage() {
       <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-2 lg:items-start">
         {/* ------------------------------------------------ Amount + quote */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-line bg-surface px-4 py-3.5 shadow-e1">
+          <div className="flex items-center justify-between rounded-xl border border-line/40 bg-surface px-4 py-3.5 shadow-e1">
             <span className="text-xs font-semibold text-ink-soft">Available balance</span>
             {balance !== null ? (
               <span className="amount text-sm font-bold text-ink">

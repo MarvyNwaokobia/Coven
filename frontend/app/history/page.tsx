@@ -1,5 +1,6 @@
 "use client";
 
+import { useCached } from "@/lib/useCached";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { SkeletonList, EmptyState, Button, Alert } from "@/components/ui";
@@ -135,12 +136,7 @@ export default function HistoryPage() {
   const [customTo, setCustomTo] = useState("");
   const [direction, setDirection] = useState<Direction>("all");
 
-  const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [open, setOpen] = useState<StatementRow | null>(null);
-  const [total, setTotal] = useState(0);
-  const [totals, setTotals] = useState<Totals | null>(null);
-  const [nextOffset, setNextOffset] = useState<number | null>(null);
-  const [truncated, setTruncated] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState("");
@@ -155,33 +151,35 @@ export default function HistoryPage() {
   const customInvalid = preset === "custom" && !!customFrom && !!customTo && customFrom > customTo;
 
   type Page = { rows: StatementRow[]; total: number; nextOffset: number | null; totals: Totals; truncated: boolean };
+  // Remembered per filter, so going back to one shows it at once. The preset names it, since a
+  // range like "last 7 days" moves by the second.
+  const filter = `${preset}:${preset === "custom" ? `${customFrom}:${customTo}` : ""}:${direction}`;
+  const [page, setPage] = useCached<Page | null>(`history:${filter}`, null);
+  const rows = page?.rows ?? null;
+  const total = page?.total ?? 0;
+  const totals = page?.totals ?? null;
+  const nextOffset = page?.nextOffset ?? null;
+  const truncated = page?.truncated ?? false;
 
   // A new range or direction starts again from the newest.
   useEffect(() => {
     if (!user || customInvalid) return;
     let stale = false;
-    setRows(null);
     setError("");
     const q = new URLSearchParams(rangeQuery);
     q.set("direction", direction);
     api<Page>(`/api/history?${q}`)
-      .then((p) => {
-        if (stale) return;
-        setRows(p.rows);
-        setTotal(p.total);
-        setTotals(p.totals);
-        setNextOffset(p.nextOffset);
-        setTruncated(p.truncated);
-      })
+      .then((p) => !stale && setPage(p))
       .catch((e) => {
         if (stale) return;
-        setRows([]);
+        // Keep what was already on screen; only an empty screen becomes empty-with-a-reason.
+        setPage((have) => have ?? { rows: [], total: 0, nextOffset: null, totals: { moneyIn: 0, moneyOut: 0, fees: 0, count: 0 }, truncated: false });
         setError(e instanceof Error ? e.message : "Could not load your history");
       });
     return () => {
       stale = true;
     };
-  }, [user, rangeQuery, direction, customInvalid]);
+  }, [user, rangeQuery, direction, customInvalid, setPage]);
 
   const loadMore = useCallback(async () => {
     if (nextOffset === null) return;
@@ -191,8 +189,7 @@ export default function HistoryPage() {
       q.set("direction", direction);
       q.set("offset", String(nextOffset));
       const p = await api<Page>(`/api/history?${q}`);
-      setRows((r) => [...(r ?? []), ...p.rows]);
-      setNextOffset(p.nextOffset);
+      setPage((have) => (have ? { ...have, rows: [...have.rows, ...p.rows], nextOffset: p.nextOffset } : p));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load more");
     } finally {
@@ -270,11 +267,11 @@ export default function HistoryPage() {
         {/* In / out for the whole range, not just the rows loaded so far */}
         {totals && rows !== null && totals.count > 0 && (
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-line bg-surface p-4 shadow-e1">
+            <div className="rounded-xl border border-line/40 bg-surface p-4 shadow-e1">
               <p className="text-xs font-semibold text-ink-soft">Money in</p>
               <p className="amount mt-1 text-xl font-extrabold text-pos">+{formatUSDC(totals.moneyIn)}</p>
             </div>
-            <div className="rounded-xl border border-line bg-surface p-4 shadow-e1">
+            <div className="rounded-xl border border-line/40 bg-surface p-4 shadow-e1">
               <p className="text-xs font-semibold text-ink-soft">Money out</p>
               <p className="amount mt-1 text-xl font-extrabold text-ink">−{formatUSDC(totals.moneyOut)}</p>
             </div>
@@ -340,7 +337,7 @@ export default function HistoryPage() {
             {grouped.map((g) => (
               <section key={g.day} aria-label={g.day} className="space-y-2">
                 <h2 className="px-1 text-xs font-bold uppercase tracking-[0.08em] text-ink-mute">{g.day}</h2>
-                <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-e1">
+                <ul className="divide-y divide-line/50 overflow-hidden rounded-xl border border-line/40 bg-surface shadow-e1">
                   {g.rows.map((r) => (
                     <Row key={r.id} r={r} onOpen={(row) => setOpen(row)} />
                   ))}

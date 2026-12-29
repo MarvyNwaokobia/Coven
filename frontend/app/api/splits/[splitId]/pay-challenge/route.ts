@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthedUser } from "@/lib/supabase";
+import { isSuspended } from "@/lib/server/suspension";
+import { PAYEE_SUSPENDED_MESSAGE } from "@/lib/suspension";
 import { createContractExecutionChallenge, getCircleUserToken, getUsdcAllowance } from "@/lib/circle/wallets";
 import { getSplitForParticipant, readSplitState, SPLIT_STATUS, splitEscrowAddress } from "@/lib/server/splits";
 
@@ -27,6 +29,10 @@ export async function POST(
   }
   if (!found.split.contract_split_id) {
     return NextResponse.json({ error: "This split is not held in escrow" }, { status: 409 });
+  }
+
+  if (await isSuspended(found.split.creator_id)) {
+    return NextResponse.json({ error: PAYEE_SUSPENDED_MESSAGE }, { status: 403 });
   }
 
   try {

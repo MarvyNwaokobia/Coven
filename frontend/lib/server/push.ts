@@ -17,6 +17,22 @@ export const PUSH_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "offramp_failed",
 ]);
 
+type Subscription = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
+
+/** Sends one push. A dead subscription (404/410) is removed; any other failure is logged. */
+async function deliver(s: Subscription, payload: string): Promise<void> {
+  try {
+    await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
+  } catch (err) {
+    const status = (err as { statusCode?: number }).statusCode;
+    if (status === 404 || status === 410) {
+      await getSupabaseAdmin().from("push_subscriptions").delete().eq("id", s.id);
+    } else {
+      console.warn("[push-failed]", status, (err as Error).message);
+    }
+  }
+}
+
 type PushableActivity = {
   user_id: string;
   type: ActivityType;
@@ -75,22 +91,21 @@ export async function pushActivity(items: PushableActivity[]): Promise<void> {
         };
         const { title, body } = toNotification(row);
         const payload = JSON.stringify({ title, body, href: notificationHref(row) ?? "/notifications", tag: item.type });
-        return subs
-          .filter((s) => s.user_id === item.user_id)
-          .map(async (s) => {
-            try {
-              await sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24 });
-            } catch (err) {
-              const status = (err as { statusCode?: number }).statusCode;
-              if (status === 404 || status === 410) {
-                await admin.from("push_subscriptions").delete().eq("id", s.id);
-              } else {
-                console.warn("[push-failed]", status, (err as Error).message);
-              }
-            }
-          });
+        return subs.filter((s) => s.user_id === item.user_id).map((s) => deliver(s, payload));
       })
     );
+  } catch (err) {
+    console.warn("[push-failed]", (err as Error).message);
+  }
+}
+
+/** A push that is not an activity, to the devices of `userIds`. Never throws. */
+export async function pushMessage(userIds: string[], message: { title: string; body: string; href: string; tag: string }): Promise<void> {
+  try {
+    if (userIds.length === 0 || !configure()) return;
+    const { data: subs } = await getSupabaseAdmin().from("push_subscriptions").select("*").in("user_id", userIds);
+    const payload = JSON.stringify(message);
+    await Promise.allSettled((subs ?? []).map((s) => deliver(s, payload)));
   } catch (err) {
     console.warn("[push-failed]", (err as Error).message);
   }

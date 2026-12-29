@@ -550,3 +550,7 @@ create index if not exists idx_reports_reported on reports(reported_id);
 insert into reports (reporter_id, reported_id, created_at)
 select b.user_id, b.blocked_id, b.created_at from blocks b
 where not exists (select 1 from reports r where r.reporter_id = b.user_id and r.reported_id = b.blocked_id);
+
+-- A suspended account cannot ask others for money or invite them. It can still sign in and move
+-- its own money. Only the server writes this column: users have no update policy.
+alter table users add column if not exists suspended_at timestamptz;

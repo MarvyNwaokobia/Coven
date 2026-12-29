@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { isSuspended } from "@/lib/server/suspension";
+import { PAYEE_SUSPENDED_MESSAGE } from "@/lib/suspension";
 import { getCircleUserToken, createTransferChallenge, findUSDCBalance } from "@/lib/circle/wallets";
 import { offrampCollectionAddress, offrampCredentialsConfigured, roundUsdc } from "@/lib/server/offramp";
 
@@ -73,7 +75,7 @@ export async function POST(req: Request) {
     } else if (body.kind === "split") {
       const { data: split } = await admin
         .from("splits")
-        .select("status, contract_split_id, creator:users!splits_creator_id_fkey(wallet_address)")
+        .select("status, contract_split_id, creator_id, creator:users!splits_creator_id_fkey(wallet_address)")
         .eq("id", body.splitId)
         .maybeSingle();
       if (!split) return NextResponse.json({ error: "Split not found" }, { status: 404 });
@@ -82,6 +84,9 @@ export async function POST(req: Request) {
       }
       if (split.contract_split_id) {
         return NextResponse.json({ error: "This split is paid through escrow" }, { status: 409 });
+      }
+      if (await isSuspended(split.creator_id)) {
+        return NextResponse.json({ error: PAYEE_SUSPENDED_MESSAGE }, { status: 403 });
       }
       const { data: share } = await admin
         .from("split_members")

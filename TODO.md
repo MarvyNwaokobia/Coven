@@ -1,8 +1,7 @@
 # Coven to-do
 
 ## Next
-- [ ] Alert the team when a report comes in
-- [ ] Suspend an account from the Reports page
+Nothing left from the last round; see Check by hand.
 
 ## Features
 - [ ] Help page with a chat assistant for problems and questions
@@ -17,7 +16,9 @@
 - [ ] Decide how Coven earns
 
 ## Check by hand (covenpay.com is testnet)
-- [ ] Settings → Reports shows when signed in as the team
+- [ ] Run `frontend/supabase/migrations/025_suspension.sql` on testnet
+- [ ] Settings → Reports shows when signed in as the team, and a report alerts that phone
+- [ ] Suspend a spare account, try to request from it, then lift it
 - [ ] Delete account, with a spare account
 - [ ] Lock money with one PIN
 - [ ] Pay a request from Who owes what, with a PIN
@@ -27,7 +28,7 @@
 - [ ] Pull to refresh on a phone
 
 ## Mainnet and launch
-- [ ] Bring the mainnet database back, then run migrations 008 to 024 (016 first: it protects email addresses)
+- [ ] Bring the mainnet database back, then run migrations 008 to 025 (016 first: it protects email addresses)
 - [ ] Add `ADMIN_EMAILS` to the mainnet project in Vercel
 - [ ] Outside audit before locks and goals go on mainnet
 - [ ] Before cash out opens: stop a cash out and the same cash being logged counting twice
@@ -35,7 +36,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
-- [x] Reports with an optional reason, and a page for the team
+- [x] Reports with an optional reason, a page for the team, team alerts and suspension
 - [x] Decline a request with an optional reason
 - [x] Leave a circle, invite more people, and join only by accepting
 - [x] Warnings on risky requests, blocking, and unblocking in Settings

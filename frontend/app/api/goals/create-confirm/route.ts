@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { refuseSuspended } from "@/lib/server/suspension";
 import { resolveAndVerifyRecentContractExecution } from "@/lib/circle/wallets";
 import { fromUsdcUnits, getGoalPoolContract } from "@/lib/contracts";
 import { goalPoolAddress, parseEventFromTx, sameAddress } from "@/lib/server/goals";
@@ -24,6 +25,8 @@ type GoalCreatedArgs = { goalId: string; creator: string; targetAmount: bigint; 
 export async function POST(req: Request) {
   const creator = await getAuthedUser(req);
   if (!creator) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = refuseSuspended(creator);
+  if (limited) return limited;
   if (!creator.circle_wallet_id || !creator.wallet_address) {
     return NextResponse.json({ error: "Wallet not set up yet" }, { status: 400 });
   }

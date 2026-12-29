@@ -7,6 +7,8 @@ import { recordActivity } from "@/lib/server/activity";
 import { TrackingError } from "@/lib/server/categories";
 import { safetyFor } from "@/lib/server/safety";
 import type { Owed, OwedSummary } from "@/lib/owed";
+import { isSuspended } from "@/lib/server/suspension";
+import { SUSPENDED_MESSAGE } from "@/lib/suspension";
 
 /** One reminder a day for each thing owed. */
 const REMIND_EVERY_MS = 24 * 60 * 60 * 1000;
@@ -124,6 +126,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
 }
 
 export async function remind(userId: string, what: { id?: unknown; personId?: unknown }): Promise<void> {
+  if (await isSuspended(userId)) throw new TrackingError(SUSPENDED_MESSAGE);
   const owed = (await owedFor(userId)).toYou.find((o) => o.id === what.id && o.personId === what.personId);
   if (!owed) throw new TrackingError("That has already been paid or closed");
   if (owed.late) throw new TrackingError("That split is past its deadline, so it can no longer be paid");

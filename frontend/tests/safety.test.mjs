@@ -163,3 +163,26 @@ test("a block leaves a report that only the team can read, and unblocking keeps 
   assert.equal((await get("boss")).body.people[0].open, 0);
   delete process.env.ADMIN_EMAILS;
 });
+
+test("a suspended account cannot ask for anything, and restoring it undoes that", async () => {
+  process.env.ADMIN_EMAILS = "team@coven.test";
+  db.users.push({ id: "boss", username: "boss", email: "team@coven.test" });
+  db.circle_invites = [{ circle_id: "c1", user_id: "bob", invited_by: "mal" }];
+  db.circle_members = [{ circle_id: "c1", user_id: "mal" }];
+  const team = await load("app/api/admin/reports/route.ts");
+  const circles = await load("app/api/circles/[id]/invite/route.ts");
+  const { teamIds } = await load("lib/server/admin.ts");
+  assert.deepEqual(await teamIds(), ["boss"]);
+
+  assert.equal((await callRoute(team, "ada", { suspend: "mal" })).status, 404);
+  assert.equal((await callRoute(team, "boss", { suspend: "boss" })).status, 400);
+  assert.equal((await callRoute(team, "boss", { suspend: "mal" })).status, 200);
+  assert.deepEqual(db.payment_requests.map((r) => r.status), ["pending", "cancelled", "cancelled"]);
+  assert.equal(db.circle_invites.length, 0);
+  assert.equal((await callRoute(requests, "mal", { toUsername: "bob", amountUsdc: 2 })).status, 403);
+  assert.equal((await callRoute(circles, "mal", { usernames: ["bob"] }, { id: "c1" })).status, 400);
+
+  assert.equal((await callRoute(team, "boss", { restore: "mal" })).status, 200);
+  assert.equal((await callRoute(requests, "mal", { toUsername: "bob", amountUsdc: 2 })).status, 200);
+  delete process.env.ADMIN_EMAILS;
+});

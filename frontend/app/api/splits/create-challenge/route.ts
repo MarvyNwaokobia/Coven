@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { refuseSuspended } from "@/lib/server/suspension";
 import { createContractExecutionChallenge, getCircleUserToken } from "@/lib/circle/wallets";
 import { splitEscrowAddress } from "@/lib/server/splits";
 import { usdcBaseUnits } from "@/lib/server/goals";
@@ -20,6 +21,8 @@ const MAX_DEADLINE_HOURS = 24 * 30;
 export async function POST(req: Request) {
   const creator = await getAuthedUser(req);
   if (!creator) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = refuseSuspended(creator);
+  if (limited) return limited;
   if (!creator.circle_wallet_id || !creator.wallet_address) {
     return NextResponse.json({ error: "Wallet not set up yet" }, { status: 400 });
   }

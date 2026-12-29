@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { refuseSuspended } from "@/lib/server/suspension";
 import { invite, invitesReady } from "@/lib/server/invites";
 
 /** POST /api/circles/create - body: { name, emoji?, memberUsernames?: string[] } */
@@ -12,6 +13,8 @@ export async function POST(req: Request) {
 
   const admin = getSupabaseAdmin();
   const wanted = Array.isArray(memberUsernames) ? memberUsernames.map((u: string) => u.replace(/^@/, "").toLowerCase()) : [];
+  const limited = wanted.length > 0 ? refuseSuspended(creator) : null;
+  if (limited) return limited;
   // Rather than add people without asking, refuse until invitations can be kept.
   if (wanted.length > 0 && !(await invitesReady())) {
     return NextResponse.json({ error: "Circle invitations are not switched on yet" }, { status: 503 });

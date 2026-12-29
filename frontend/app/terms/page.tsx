@@ -150,7 +150,8 @@ export default function TermsPage() {
           />
           <p>
             We can limit, suspend or close access to the app for anyone who does. We cannot move money out of your wallet,
-            but we can stop the app from working for you.
+            but we can stop the app from working for you. A suspended account cannot request money or invite people, and what it was asking
+            for is cancelled. It can still move its own money.
           </p>
         </Sec>
 

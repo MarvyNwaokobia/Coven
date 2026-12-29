@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import AppShell from "@/components/AppShell";
 import { PageLoader } from "@/components/Loader";
+import Sheet from "@/components/Sheet";
 import { Alert, Button, Card, EmptyState } from "@/components/ui";
 import { ShieldIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
@@ -16,6 +17,7 @@ export default function ReportsPage() {
   const [data, setData] = useState<{ available: boolean; people: ReportedPerson[] } | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [asking, setAsking] = useState<ReportedPerson | null>(null);
 
   const load = useCallback(() => {
     if (!user) return;
@@ -25,11 +27,12 @@ export default function ReportsPage() {
   }, [user]);
   useEffect(load, [load]);
 
-  async function check(person: ReportedPerson) {
+  async function send(person: ReportedPerson, json: object) {
     setBusy(person.id);
     setError("");
     try {
-      await api("/api/admin/reports", { json: { reviewed: person.reports.filter((r) => !r.reviewed).map((r) => r.id) } });
+      await api("/api/admin/reports", { json });
+      setAsking(null);
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
@@ -59,7 +62,7 @@ export default function ReportsPage() {
                   </p>
                 </div>
                 {p.open > 0 ? (
-                  <Button variant="secondary" size="md" loading={busy === p.id} onClick={() => check(p)}>
+                  <Button variant="secondary" size="md" loading={busy === p.id} onClick={() => send(p, { reviewed: p.reports.filter((r) => !r.reviewed).map((r) => r.id) })}>
                     Mark checked
                   </Button>
                 ) : (
@@ -77,10 +80,44 @@ export default function ReportsPage() {
                   </li>
                 ))}
               </ul>
+              {p.suspended ? (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-neg">Suspended: they cannot ask anyone for money or invite them.</p>
+                  <Button variant="secondary" size="md" fullWidth loading={busy === p.id} onClick={() => send(p, { restore: p.id })}>
+                    Lift suspension
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="danger" size="md" fullWidth onClick={() => setAsking(p)}>
+                  Suspend @{p.username}
+                </Button>
+              )}
             </Card>
           ))
         )}
       </div>
+      {asking && (
+        <Sheet label="Suspend account" busy={busy === asking.id} onClose={() => setAsking(null)}>
+          <div className="space-y-4 p-5">
+            <p className="text-base font-bold text-ink">Suspend @{asking.username}?</p>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-ink-soft">
+              <li>They cannot request money, start splits or goals, or invite people.</li>
+              <li>What they are asking for now is cancelled.</li>
+              <li>They can still sign in, pay others and move their own money.</li>
+              <li>You can lift it here at any time.</li>
+            </ul>
+            {error && <Alert>{error}</Alert>}
+            <div className="flex gap-2.5">
+              <Button variant="secondary" size="lg" className="flex-1" disabled={busy === asking.id} onClick={() => setAsking(null)}>
+                Cancel
+              </Button>
+              <Button variant="danger" size="lg" className="flex-1" loading={busy === asking.id} onClick={() => send(asking, { suspend: asking.id })}>
+                Suspend
+              </Button>
+            </div>
+          </div>
+        </Sheet>
+      )}
     </AppShell>
   );
 }

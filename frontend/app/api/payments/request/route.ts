@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { refuseSuspended } from "@/lib/server/suspension";
 import { recordActivity } from "@/lib/server/activity";
 import { ownsAccount } from "@/lib/server/accounts";
 import { hasBlocked, requestRefusal, safetyFor } from "@/lib/server/safety";
@@ -11,6 +12,8 @@ import { hasBlocked, requestRefusal, safetyFor } from "@/lib/server/safety";
 export async function POST(req: Request) {
   const requester = await getAuthedUser(req);
   if (!requester) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const limited = refuseSuspended(requester);
+  if (limited) return limited;
 
   const { toUsername, amountUsdc, note, intoAccountId } = await req.json();
   const amount = Number(amountUsdc);

@@ -11,4 +11,4 @@ export type Report = {
   reviewed: boolean;
 };
 
-export type ReportedPerson = { id: string; username: string; reporters: number; open: number; reports: Report[] };
+export type ReportedPerson = { id: string; username: string; reporters: number; open: number; suspended: boolean; reports: Report[] };

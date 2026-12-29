@@ -3,6 +3,8 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { recordActivity } from "@/lib/server/activity";
 import { missingTable, TrackingError } from "@/lib/server/categories";
 import { safetyFor } from "@/lib/server/safety";
+import { isSuspended } from "@/lib/server/suspension";
+import { SUSPENDED_MESSAGE } from "@/lib/suspension";
 import type { Safety } from "@/lib/safety";
 
 export interface Invite extends Safety {
@@ -75,6 +77,7 @@ export async function inviteMore(userId: string, circleId: string, usernames: un
   const admin = getSupabaseAdmin();
   const members = await membersOf(circleId);
   if (!members.includes(userId)) throw new TrackingError("You are not in this circle");
+  if (await isSuspended(userId)) throw new TrackingError(SUSPENDED_MESSAGE);
   if (!(await invitesReady())) throw new TrackingError("Circle invitations are not switched on yet");
   const names = (Array.isArray(usernames) ? usernames : []).map((u) => String(u).replace(/^@/, "").toLowerCase()).slice(0, 20);
   if (names.length === 0) throw new TrackingError("Choose someone to invite");

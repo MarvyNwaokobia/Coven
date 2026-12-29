@@ -49,12 +49,45 @@ export interface Suggestion {
   because: string;
 }
 
+export interface Suggestions {
+  available: boolean;
+  /** From your own last choice, or what the seller says they sell. Stronger than a guess from the note. */
+  suggestion: Suggestion | null;
+  /** From what other payers chose, for sellers who did not say. Weaker than the note. */
+  others?: Suggestion | null;
+  /** Set when the person has told Coven they sell something. */
+  business?: { name: string; category: CategoryId | null } | null;
+}
+
+/** How many different payers must have chosen, and the share that must agree, before it is suggested. */
+const ENOUGH_PAYERS = 5;
+const AGREEMENT = 0.6;
+
+/** The category most payers gave this seller, counting each payer once. */
+async function crowdChoice(recipientId: string, userId: string): Promise<CategoryId | null> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("payment_categories")
+    .select("user_id, category, updated_at")
+    .eq("to_user_id", recipientId)
+    .order("updated_at", { ascending: false })
+    .limit(1000);
+  if (error) throw new Error(error.message);
+  const latest = new Map<string, CategoryId>();
+  for (const r of [...(data ?? [])].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))) {
+    if (r.user_id !== userId && !latest.has(r.user_id)) latest.set(r.user_id, r.category);
+  }
+  if (latest.size < ENOUGH_PAYERS) return null;
+  const votes = new Map<CategoryId, number>();
+  for (const category of latest.values()) votes.set(category, (votes.get(category) ?? 0) + 1);
+  const [top, count] = [...votes].sort((a, b) => b[1] - a[1])[0];
+  return count / latest.size >= AGREEMENT ? top : null;
+}
+
 /** What a payment to `username` is likely for. */
-export async function suggestFor(userId: string, username: string): Promise<{ available: boolean; suggestion: Suggestion | null }> {
+export async function suggestFor(userId: string, username: string): Promise<Suggestions> {
   const admin = getSupabaseAdmin();
   const { data: recipient } = await admin.from("users").select("id").eq("username", username.replace(/^@/, "").toLowerCase()).maybeSingle();
-  const none = { available: true, suggestion: null };
-  if (!recipient) return none;
+  if (!recipient) return { available: true, suggestion: null };
 
   const { data, error } = await admin
     .from("payment_categories")
@@ -66,6 +99,15 @@ export async function suggestFor(userId: string, username: string): Promise<{ av
   if (missingTable(error)) return { available: false, suggestion: null };
   if (error) throw new Error(error.message);
   const last = [...(data ?? [])].sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))[0];
-  if (last) return { available: true, suggestion: { category: last.category, because: "what you chose last time" } };
-  return none;
+
+  const seller = await admin.from("business_profiles").select("business_name, category").eq("user_id", recipient.id);
+  if (seller.error && !missingTable(seller.error)) throw new Error(seller.error.message);
+  const row = seller.data?.[0];
+  const business = row ? { name: row.business_name as string, category: (row.category as CategoryId | null) ?? null } : null;
+
+  if (last) return { available: true, business, suggestion: { category: last.category, because: "what you chose last time" } };
+  if (business?.category) return { available: true, business, suggestion: { category: business.category, because: "what they sell" } };
+  // Only sellers: a private person must not end up labelled by what others paid them for.
+  const crowd = business ? await crowdChoice(recipient.id, userId) : null;
+  return { available: true, business, suggestion: null, others: crowd && { category: crowd, because: "what other people chose for them" } };
 }

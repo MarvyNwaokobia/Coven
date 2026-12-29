@@ -35,11 +35,11 @@ create table if not exists budget_extras (
 );
 alter table budget_extras enable row level security;
 
--- People who sell something, and what they sell.
+-- People who sell something. With no category, what their customers choose decides the suggestion.
 create table if not exists business_profiles (
   user_id uuid primary key references users(id) on delete cascade,
   business_name text not null,
-  category text not null,
+  category text,
   updated_at timestamptz default now()
 );
 alter table business_profiles enable row level security;

@@ -7,6 +7,7 @@ import Private, { EyeToggle } from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
+import SalesCard from "@/components/SalesCard";
 import AppShell from "@/components/AppShell";
 import AccountOptions, { type AccountOption } from "@/components/accounts/AccountOptions";
 import BalanceCarousel from "@/components/accounts/BalanceCarousel";
@@ -492,6 +493,7 @@ export default function HomePage() {
 
           {view === "all" && (
             <>
+          <SalesCard userId={user?.id} />
           <MonthCard userId={user?.id} />
           {goal && (
             <div className="relative">

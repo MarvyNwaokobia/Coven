@@ -104,3 +104,41 @@ test("changes and removes a limit, and refuses nonsense", async () => {
   }
   assert.equal((await budget("ada", "POST", { category: "rent", month: "2026-13", amount: 5 })).status, 400);
 });
+
+const business = await load("app/api/business/route.ts");
+const { salesTotals } = await load("lib/sales.ts");
+const sell = (user, name, category) => call(business.PUT, user, "http://t/api/business", "PUT", { name, category });
+const ask = async (user, to) => (await call(suggest.GET, user, `http://t/api/categories/suggest?to=${to}`)).body;
+const chosen = (user, category, to = "bayo") =>
+  db.payment_categories.push({ user_id: user, ref: `r${db.payment_categories.length}`, category, to_user_id: to, updated_at: "2026-01-02T00:00:00Z" });
+
+test("suggests what a seller says they sell, after your own last choice", async () => {
+  assert.equal((await sell("bayo", "Mama Put", "food")).status, 200);
+  let s = await ask("ada", "bayo");
+  assert.deepEqual([s.suggestion.category, s.suggestion.because, s.business.name], ["food", "what they sell", "Mama Put"]);
+  await put("ada", "p1", "family");
+  s = await ask("ada", "bayo");
+  assert.equal(s.suggestion.category, "family");
+});
+
+test("uses other people's choices only for a seller, and only when enough of them agree", async () => {
+  for (const u of ["u1", "u2", "u3"]) chosen(u, "food");
+  chosen("u4", "rent");
+  await sell("bayo", "Mama Put", null);
+  assert.equal((await ask("ada", "bayo")).others, null, "four payers are not enough");
+  chosen("u4", "rent");
+  chosen("u5", "food");
+  assert.equal((await ask("ada", "bayo")).others.category, "food");
+  await sell("bayo", null, null);
+  const s = await ask("ada", "bayo");
+  assert.deepEqual([s.business, s.others], [null, null], "nobody is labelled unless they sell");
+});
+
+test("lists and totals a seller's payments from other Coven users", async () => {
+  await sell("ada", "Ada Stores", null);
+  const body = (await call(business.GET, "ada", "http://t/api/business?from=2026-01-01T00:00:00Z")).body;
+  assert.deepEqual(body.sales.map((x) => [x.id, x.amount, x.from]), [["p3", 100, "bayo"]]);
+  const totals = salesTotals(body.sales, new Date("2026-01-05T23:00:00Z"));
+  assert.deepEqual([totals.month, totals.monthCount, totals.customers], [100, 1, 1]);
+  assert.equal((await sell("ada", "  ", null)).status, 400);
+});

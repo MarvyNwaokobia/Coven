@@ -46,6 +46,7 @@ export default function SettingsPage() {
             <SettingsRow href="/settings/network" icon={<CreditCardIcon className="h-4 w-4" />} label="Free test USDC" hint="Get it from Circle and see your testnet progress" />
           )}
           <SettingsRow href="/settings/currency" icon={<GlobeIcon className="h-4 w-4" />} label="Balance and currency" hint="See your balance and choose what it is shown in" />
+          <SettingsRow href="/settings/business" icon={<BanknoteIcon className="h-4 w-4" />} label="Sell with Coven" hint="Say what you sell and see your sales" />
           <SettingsRow href="/settings/cashout" icon={<BanknoteIcon className="h-4 w-4" />} label="Cash out" hint="Bank accounts for payouts" />
         </SettingsGroup>
 

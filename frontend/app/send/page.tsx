@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
 import CategoryChips from "@/components/CategoryChips";
+import type { Suggestions } from "@/lib/server/categories";
 import { categoryFromNote, categoryLabel } from "@/lib/categories";
 import { budgetState, thisMonth, type Budget } from "@/lib/budgets";
 import PaymentSuccess from "@/components/PaymentSuccess";
@@ -48,7 +49,7 @@ function SendFlow() {
   const [walletFailed, setWalletFailed] = useState(false);
   // What the payment is for: optional. `picked` stays undefined until the sender touches the chips.
   const [picked, setPicked] = useState<string | null | undefined>(undefined);
-  const [tracking, setTracking] = useState<{ available: boolean; suggestion: { category: string; because: string } | null; to: string } | null>(null);
+  const [tracking, setTracking] = useState<(Suggestions & { to: string }) | null>(null);
 
   const [budgets, setBudgets] = useState<Budget[]>([]);
   useEffect(() => {
@@ -60,7 +61,7 @@ function SendFlow() {
     if (!user || !recipient) return;
     let stale = false;
     setPicked(undefined);
-    api<{ available: boolean; suggestion: { category: string; because: string } | null }>(`/api/categories/suggest?to=${encodeURIComponent(recipient)}`)
+    api<Suggestions>(`/api/categories/suggest?to=${encodeURIComponent(recipient)}`)
       .then((s) => !stale && setTracking({ ...s, to: recipient }))
       .catch(() => {});
     return () => {
@@ -98,7 +99,7 @@ function SendFlow() {
   const stepIndex = { who: 0, amount: 1, confirm: 2 }[step];
   const known = tracking?.to === recipient ? tracking : null;
   const fromNote = categoryFromNote(note);
-  const suggestion = known?.suggestion ?? (fromNote ? { category: fromNote, because: "your note" } : null);
+  const suggestion = known?.suggestion ?? (fromNote ? { category: fromNote, because: "your note" } : (known?.others ?? null));
   const category = picked === undefined ? (suggestion?.category ?? null) : picked;
   const budget = budgets.find((b) => b.category === category);
   const after = budget && budgetState(budget, amt);
@@ -221,7 +222,9 @@ function SendFlow() {
                 <Avatar username={recipient} size={48} />
                 <div className="min-w-0">
                   <p className="truncate text-base font-bold text-ink">@{recipient}</p>
-                  <p className="text-xs text-ink-mute">Coven balance → Arc</p>
+                  <p className="truncate text-xs text-ink-mute">
+                    {known?.business ? `${known.business.name}${known.business.category ? ` · sells ${categoryLabel(known.business.category).toLowerCase()}` : ""}` : "Coven balance → Arc"}
+                  </p>
                 </div>
               </div>
 

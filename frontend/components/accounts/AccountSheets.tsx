@@ -13,7 +13,7 @@ import AccountOptions from "@/components/accounts/AccountOptions";
 import { Alert, Button, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { formatUSDC } from "@/lib/format";
-import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, isSavingsAccount, ruleLabel, scheduleChoices, SCHEDULE_EVERY, type Account, type AccountsSummary, type AutoType, type Schedule, type ScheduleEvery } from "@/lib/accounts";
+import { ACCOUNT_SUGGESTIONS, ENTRY_LABELS, ROUND_TO, SPEND_PERCENTS, spareOf, type SpendSave, isSavingsAccount, ruleLabel, scheduleChoices, SCHEDULE_EVERY, type Account, type AccountsSummary, type AutoType, type Schedule, type ScheduleEvery } from "@/lib/accounts";
 
 const amountOnly = (v: string) => v.replace(/[^0-9.]/g, "");
 
@@ -251,7 +251,14 @@ export function NewAccountSheet({
   );
 }
 
-type View = "home" | "add" | "take" | "rule" | "rename" | "delete";
+type View = "home" | "add" | "take" | "rule" | "rename" | "delete" | "spare";
+
+const SPARE_CHOICES: (SpendSave | null)[] = [
+  null,
+  ...ROUND_TO.map((value) => ({ rule: "round" as const, value })),
+  ...SPEND_PERCENTS.map((value) => ({ rule: "percent" as const, value })),
+];
+const spareName = (s: SpendSave | null) => (!s ? "Off" : s.rule === "round" ? `Round up to $${s.value}` : `${s.value}% of it`);
 
 export function AccountSheet({
   account,
@@ -273,6 +280,7 @@ export function AccountSheet({
   const [to, setTo] = useState("");
   const [name, setName] = useState(account.name);
   const [filling, setFilling] = useState<Filling>(() => fillingOf(account));
+  const [spare, setSpare] = useState<SpendSave | null>(account.spendSave ?? null);
   const { busy, error, change } = useChange(onDone);
 
   const others = summary.accounts.filter((a) => a.id !== account.id);
@@ -285,6 +293,7 @@ export function AccountSheet({
     setAmount("");
     setTo("");
     setFilling(fillingOf(account));
+    setSpare(account.spendSave ?? null);
     setView(next);
   }
 
@@ -297,6 +306,7 @@ export function AccountSheet({
       ok = await change("/api/accounts/money", { json: { fromId: account.id, toId: to || null, amountUsdc: amount } });
     } else if (view === "rename") ok = await change(path, { method: "PATCH", json: { name } });
     else if (view === "rule") ok = await change(path, { method: "PATCH", json: fillingBody(filling) });
+    else if (view === "spare") ok = await change(path, { method: "PATCH", json: { spendSave: spare ?? { rule: "none" } } });
     else if (view === "delete" && (await change(path, { method: "DELETE" }))) return onClose();
     if (ok) go("home");
   }
@@ -362,6 +372,9 @@ export function AccountSheet({
 
             {isSavingsAccount(account) && (
               <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => go("spare")} className="col-span-2 flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-accent-line bg-accent-soft px-3 text-center text-sm font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  {account.spendSave ? `Saving as you pay: ${spareName(account.spendSave).toLowerCase()}` : "Save when I pay"}
+                </button>
                 <button type="button" onClick={() => go("rule")} className="col-span-2 flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-accent-line bg-accent-soft px-3 text-center text-sm font-bold text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                   Auto-add to Savings
                 </button>
@@ -429,6 +442,25 @@ export function AccountSheet({
           />
         )}
 
+        {view === "spare" && (
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-xs font-semibold text-ink-soft">Each time you pay someone, set aside</legend>
+            <div className="flex flex-wrap gap-2">
+              {SPARE_CHOICES.map((c) => (
+                <Chip key={spareName(c)} on={spareName(c) === spareName(spare)} onClick={() => setSpare(c)}>
+                  {spareName(c)}
+                </Chip>
+              ))}
+            </div>
+            <p className="text-sm text-ink-soft">
+              {spare
+                ? `Pay $4.30 and ${formatUSDC(spareOf(4.3, spare))} goes into ${account.name}.`
+                : "Nothing extra is set aside."}
+            </p>
+            <p className="text-xs text-ink-mute">It comes from Main and stays in your wallet. If Main is short, it keeps trying for a day, then skips it. One account at a time collects it.</p>
+          </fieldset>
+        )}
+
         {view === "delete" && (
           <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">
             The account and its history are removed. The <Private>{money.format(account.balance)}</Private> in it goes back to Main.
@@ -443,7 +475,7 @@ export function AccountSheet({
           <div className="flex gap-2">
             <Button type="button" variant="secondary" disabled={busy} onClick={() => go("home")}>Back</Button>
             <Button type="submit" fullWidth loading={busy} disabled={((tooMuch || !Number(amount)) && (view === "add" || view === "take")) || (view === "rename" && !name.trim())} variant={view === "delete" ? "danger" : "primary"}>
-              {(view === "add" || view === "take") && !Number(amount) ? "Enter an amount" : view === "add" ? "Add money" : view === "take" ? "Move" : view === "rule" || view === "rename" ? "Save" : "Delete"}
+              {(view === "add" || view === "take") && !Number(amount) ? "Enter an amount" : view === "add" ? "Add money" : view === "take" ? "Move" : view === "rule" || view === "rename" || view === "spare" ? "Save" : "Delete"}
             </Button>
           </div>
         )}

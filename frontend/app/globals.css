@@ -116,6 +116,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  /* No page slides sideways under a finger, whatever is inside it. */
+  overflow-x: clip;
 }
 
 body {
@@ -127,6 +129,26 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* iPhone gives date and time boxes a width of their own, wider than the screen. Make them fit. */
+input[type="date"],
+input[type="time"],
+input[type="month"],
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 3rem;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+input,
+textarea {
+  caret-color: var(--color-accent);
+}
+
 /* One visible focus treatment for the whole app (never remove focus rings). */
 :focus-visible {
   outline: 2px solid var(--color-accent);
@@ -134,6 +156,12 @@ body {
   border-radius: 4px;
 }
 :focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* Fields with their own focus ring do not get a second, square one. */
+input.outline-none:focus-visible,
+textarea.outline-none:focus-visible {
   outline: none;
 }
 

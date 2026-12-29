@@ -3,7 +3,7 @@
 import { ChevronRightIcon } from "@/components/Icons";
 import { isSavingsAccount, ruleLabel, type Account } from "@/lib/accounts";
 
-export type AccountOption = "rename" | "rule" | "delete";
+export type AccountOption = "rename" | "rule" | "delete" | "spare";
 
 /** What can be changed about an account, one clear row each. The Savings account only has its filling rule. */
 export default function AccountOptions({ account, onPick }: { account: Account; onPick: (option: AccountOption) => void }) {
@@ -18,6 +18,10 @@ export default function AccountOptions({ account, onPick }: { account: Account; 
           ? "Off. Tap to set it up."
           : "On: when money comes in. Tap to change.",
     },
+    // Savings has its own button for this, beside the others.
+    ...(builtIn
+      ? []
+      : [{ id: "spare" as const, title: "Save when I pay", detail: account.spendSave ? "On. Tap to change." : "Off. Set a little aside each time you pay." }]),
     ...(builtIn
       ? []
       : [

@@ -8,7 +8,7 @@ import { getCircleUserToken, getUSDCBalance } from "@/lib/circle/wallets";
 import { recordActivity } from "@/lib/server/activity";
 import { sendOnce } from "@/lib/server/alerts";
 import { MISSES_BEFORE_PAUSE, type Forecastable, type PlanView } from "@/lib/plans";
-import { isSavingsAccount, MAX_ACCOUNTS, SCHEDULE_EVERY, scheduleChoices, type Schedule, type ScheduleEvery, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
+import { isSavingsAccount, ROUND_TO, spareOf, type SpendSave, MAX_ACCOUNTS, SCHEDULE_EVERY, scheduleChoices, type Schedule, type ScheduleEvery, SAVINGS_ACCOUNT, STARTER_ACCOUNTS, type AccountsSummary, type AutoType, type EntryType } from "@/lib/accounts";
 
 export class AccountError extends Error {}
 
@@ -20,6 +20,10 @@ interface AccountRow {
   auto_value: number | string;
   auto_since: string | null;
   created_at: string;
+  /** Absent until migration 031 is run. */
+  spend_rule?: "none" | "round" | "percent";
+  spend_value?: number | string;
+  spend_since?: string | null;
 }
 
 interface EntryRow {
@@ -109,6 +113,50 @@ export async function applyAutoFunding(userId: string): Promise<void> {
       if (error && error.code !== "23505") throw new Error(error.message);
       left -= share;
     }
+  }
+}
+
+const spendSaveOf = (a: AccountRow): SpendSave | null =>
+  a.spend_rule === "round" || a.spend_rule === "percent" ? { rule: a.spend_rule, value: Number(a.spend_value) } : null;
+
+/** A payment Main could not cover is tried again for this long, then left alone. */
+const SPARE_FOR = 86400_000;
+
+/**
+ * Sets a little aside for each recent payment, into the account that asked for it. Only money that
+ * is in no account is used, and all of it or none. Running it twice adds nothing.
+ */
+export async function applySpendSaving(user: { id: string; circle_wallet_id?: string | null }): Promise<void> {
+  const rows = await loadRows(user.id);
+  const account = rows?.accounts.find((a) => spendSaveOf(a) && a.spend_since);
+  if (!rows || !account) return;
+  const since = Math.max(Date.parse(account.spend_since!), Date.now() - SPARE_FOR);
+  const admin = getSupabaseAdmin();
+  const { data: payments } = await admin
+    .from("payments")
+    .select("id, amount_usdc, created_at")
+    .eq("from_user_id", user.id)
+    .eq("status", "completed")
+    .gte("created_at", new Date(since).toISOString())
+    .order("created_at", { ascending: true });
+  const done = new Set(rows.entries.filter((e) => e.type === "spare").map((e) => e.payment_id));
+  const waiting = (payments ?? []).filter((p) => !done.has(p.id));
+  if (waiting.length === 0) return;
+
+  let free = (await walletMicro(user)) - rows.accounts.reduce((sum, a) => sum + balanceOf(rows.entries, a.id), 0);
+  for (const payment of waiting) {
+    const spare = micro(spareOf(Number(payment.amount_usdc), spendSaveOf(account)!));
+    if (spare <= 0 || spare > free) continue;
+    const { error } = await admin.from("account_entries").insert({
+      user_id: user.id,
+      account_id: account.id,
+      amount_usdc: usdc(spare),
+      type: "spare",
+      payment_id: payment.id,
+      created_at: now(),
+    });
+    if (error && error.code !== "23505") throw new Error(error.message);
+    if (!error) free -= spare;
   }
 }
 
@@ -387,6 +435,7 @@ export async function summarizeAccounts(user: { id: string; circle_wallet_id?: s
   await applyAutoFunding(user.id);
   // A schedule that cannot run must not stop the accounts being shown.
   await applySchedules(user).catch((e) => console.error("[auto-add-failed]", user.id, e));
+  await applySpendSaving(user).catch((e) => console.error("[spare-saving-failed]", user.id, e));
   const [rows, wallet, schedules] = await Promise.all([loadRows(user.id), walletMicro(user), schedulesOf(user.id).catch(() => [])]);
   if (!rows) return { available: false, accounts: [], wallet: usdc(wallet), unassigned: usdc(wallet) };
 
@@ -408,11 +457,12 @@ export async function summarizeAccounts(user: { id: string; circle_wallet_id?: s
       autoValue: Number(a.auto_value),
       spentThisMonth: usdc(-month.filter((e) => e.type === "spend").reduce((s, e) => s + micro(e.amount_usdc), 0)),
       addedThisMonth: usdc(
-        month.filter((e) => e.type === "add" || e.type === "auto").reduce((s, e) => s + micro(e.amount_usdc), 0)
+        month.filter((e) => e.type === "add" || e.type === "auto" || e.type === "spare").reduce((s, e) => s + micro(e.amount_usdc), 0)
       ),
       // Newest first, so each line's balance is today's with every later entry undone.
       recent: recentEntries(mine, balance),
       schedule: scheduleOf(schedules.find((s) => s.account_id === a.id)),
+      spendSave: spendSaveOf(a),
     };
   });
 
@@ -432,6 +482,30 @@ function cleanRule(type: unknown, value: unknown): { auto_type: AutoType; auto_v
   if (!Number.isFinite(amount) || micro(amount) <= 0) throw new AccountError("Enter a number above zero");
   if (type === "percent" && amount > 100) throw new AccountError("A percentage cannot be more than 100");
   return { auto_type: type, auto_value: usdc(micro(amount)) };
+}
+
+/** One account at a time collects what is set aside, so turning it on here turns it off elsewhere. */
+async function setSpendSave(userId: string, account: AccountRow, input: unknown) {
+  const { rule, value } = (input ?? {}) as { rule?: unknown; value?: unknown };
+  const amount = Number(value);
+  const fine =
+    rule === "none" ||
+    (rule === "round" && ROUND_TO.includes(amount)) ||
+    (rule === "percent" && Number.isInteger(amount) && amount >= 1 && amount <= 50);
+  if (!fine) throw new AccountError("Choose how much to set aside");
+  const admin = getSupabaseAdmin();
+  const failed = (error: { message: string; code?: string } | null) => {
+    if (!error) return;
+    throw new AccountError(error.code === "PGRST204" || error.code === "42703" ? "Saving as you pay is not switched on yet" : error.message);
+  };
+  if (rule === "none") {
+    failed((await admin.from("accounts").update({ spend_rule: "none", spend_value: 0, spend_since: null }).eq("id", account.id).eq("user_id", userId)).error);
+    return;
+  }
+  const unchanged = account.spend_rule === rule && Number(account.spend_value) === amount;
+  if (unchanged) return;
+  failed((await admin.from("accounts").update({ spend_rule: "none", spend_value: 0, spend_since: null }).eq("user_id", userId)).error);
+  failed((await admin.from("accounts").update({ spend_rule: rule, spend_value: amount, spend_since: now() }).eq("id", account.id).eq("user_id", userId)).error);
 }
 
 function assertFits(accounts: AccountRow[], name: string, rule: { auto_type: AutoType; auto_value: number }, selfId?: string) {
@@ -470,7 +544,7 @@ function find(accounts: AccountRow[], id: unknown): AccountRow {
   return account;
 }
 
-export async function updateAccount(userId: string, id: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown; schedule?: unknown }) {
+export async function updateAccount(userId: string, id: string, input: { name?: unknown; autoType?: unknown; autoValue?: unknown; schedule?: unknown; spendSave?: unknown }) {
   // Money that already arrived is split under the old rule before the new one takes over.
   await applyAutoFunding(userId);
   const { accounts } = await requireRows(userId);
@@ -491,6 +565,7 @@ export async function updateAccount(userId: string, id: string, input: { name?: 
     .eq("user_id", userId);
   if (error) throw new AccountError(error.message);
   if (input.schedule !== undefined) await setSchedule(userId, id, schedule);
+  if (input.spendSave !== undefined) await setSpendSave(userId, account, input.spendSave);
 }
 
 /** The account's money stays in the wallet and becomes unassigned. */

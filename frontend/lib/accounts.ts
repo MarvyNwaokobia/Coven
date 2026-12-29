@@ -1,7 +1,24 @@
 /** Shared types for accounts: named pots that split up the money in a wallet. */
 
 export type AutoType = "none" | "percent" | "fixed";
-export type EntryType = "add" | "auto" | "take" | "move" | "spend";
+export type EntryType = "add" | "auto" | "take" | "move" | "spend" | "spare";
+
+/** Setting a little aside each time you pay: round the payment up to a multiple, or take a percent of it. */
+export interface SpendSave {
+  rule: "round" | "percent";
+  value: number;
+}
+export const ROUND_TO = [1, 5, 10];
+export const SPEND_PERCENTS = [5, 10, 20];
+
+/** What a payment of this size sets aside, in USDC, to the cent. Nothing when it is already a round figure. */
+export function spareOf(payment: number, save: SpendSave): number {
+  const cents = Math.round(payment * 100);
+  if (!(cents > 0)) return 0;
+  if (save.rule === "percent") return Math.floor((cents * save.value) / 100) / 100;
+  const step = Math.round(save.value * 100);
+  return ((step - (cents % step)) % step) / 100;
+}
 
 export interface AccountEntry {
   id: string;
@@ -44,6 +61,7 @@ export interface Account {
   addedThisMonth: number;
   recent: AccountEntry[];
   schedule?: Schedule | null;
+  spendSave?: SpendSave | null;
 }
 
 export interface AccountsSummary {
@@ -70,9 +88,10 @@ export const ENTRY_LABELS: Record<EntryType, string> = {
   take: "You took out",
   move: "Moved",
   spend: "Paid out",
+  spare: "Saved as you paid",
 };
 
-export function ruleLabel(account: Pick<Account, "autoType" | "autoValue" | "schedule">, hidden = false): string {
+export function ruleLabel(account: Pick<Account, "autoType" | "autoValue" | "schedule" | "spendSave">, hidden = false): string {
   if (account.schedule?.paused) return "Auto-add is paused";
   if (account.schedule) {
     const each = SCHEDULE_EVERY.find((e) => e.id === account.schedule!.every)?.each ?? "regularly";
@@ -80,5 +99,6 @@ export function ruleLabel(account: Pick<Account, "autoType" | "autoValue" | "sch
   }
   if (account.autoType === "percent") return `Gets ${account.autoValue}% of money in`;
   if (account.autoType === "fixed") return hidden ? "Gets a set amount of money in" : `Gets $${account.autoValue.toFixed(2)} of money in`;
+  if (account.spendSave) return "Saves a little when you pay";
   return "You fill it yourself";
 }

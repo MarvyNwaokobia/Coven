@@ -3,8 +3,7 @@
 ## Next
 
 ## Features
-- [ ] Read through the help answers and tell me what people ask that they miss
-- [ ] Auto-save on spend and on receive
+- [ ] Saving when you spend or receive, straight into a lock or goal (accounts have it; locks and goals need their own design)
 - [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
 - [ ] Cash out (waiting on the payout provider; try business verification again as Kobia Orbis)
 - [ ] Paying from another blockchain
@@ -13,6 +12,8 @@
 - [ ] Decide how Coven earns
 
 ## Check by hand (covenpay.com is testnet)
+- [ ] Run `frontend/supabase/migrations/031_save_on_spend.sql` on testnet, turn on Save when I pay, then send $4.30
+- [ ] On the iPhone, New invoice and History date filters no longer slide sideways
 - [ ] Send, pay and decline an invoice with two accounts
 - [ ] The exchange quote before paying, with your currency set to naira
 - [ ] Settings → Reports shows when signed in as the team, and a report alerts that phone
@@ -29,7 +30,7 @@
 - [ ] Pull to refresh on a phone
 
 ## Mainnet and launch
-- [ ] Bring the mainnet database back, then run migrations 008 to 030 (016 first: it protects email addresses)
+- [ ] Bring the mainnet database back, then run migrations 008 to 031 (016 first: it protects email addresses)
 - [ ] Add `ADMIN_EMAILS` to the mainnet project in Vercel
 - [ ] Outside audit before locks and goals go on mainnet
 - [ ] Before cash out opens: stop a cash out and the same cash being logged counting twice
@@ -37,6 +38,9 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
+- [x] Save when you pay: round up or a percent, into one account (on this computer, not pushed). Saving from money coming in was already there
+- [x] Pages no longer slide sideways on iPhone (date boxes)
+- [x] Help answers checked and good
 - [x] Invoices, and an exchange quote before paying (migration 030 run on testnet)
 - [x] Auto-save into a lock or goal, live on testnet with its key in Vercel
 - [x] Low balance: plans wait, warn a day before, pause after 3 misses, and can be skipped, changed or paused on one screen

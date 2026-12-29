@@ -7,6 +7,7 @@ import AppShell from "@/components/AppShell";
 import InvoiceStatusBadge from "@/components/InvoiceStatusBadge";
 import { PageLoader } from "@/components/Loader";
 import LocalQuote from "@/components/LocalQuote";
+import SpareNote from "@/components/SpareNote";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import PaymentSteps from "@/components/PaymentSteps";
 import RequestSafety from "@/components/RequestSafety";
@@ -79,6 +80,7 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
       {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
       <PaidFor value={chosenCategory(category, what)} onChange={setCategory} />
       <LocalQuote amount={amount} />
+      <SpareNote accounts={accounts} amount={amount} />
       {stage && <PaymentSteps confirming={stage === "confirming"} />}
       {(error || stop) && <Alert>{error || stop?.replace("to send", "to pay")}</Alert>}
       <Button size="lg" fullWidth loading={stage !== null} disabled={wallet === null || Boolean(stop)} onClick={pay}>

@@ -4,26 +4,26 @@ import { ReactNode } from "react";
 import { CovenMark, EyeIcon, EyeOffIcon } from "@/components/Icons";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
 
-/** Coven's own stand-in for a hidden figure: a row of little circles of three, sized to the text. */
+/** Coven's own stand-in for a hidden figure: a row of little circles of three, sized to the text but kept small beside large balances. */
 function HiddenAmount() {
   return (
     <span role="img" aria-label="Hidden" className="inline-flex items-center gap-[0.12em] align-[-0.08em]">
       {[0, 1, 2, 3].map((i) => (
-        <CovenMark key={i} className="animate-scale-in h-[0.8em] w-[0.8em]" style={{ animationDelay: `${i * 60}ms` }} />
+        <CovenMark key={i} className="animate-scale-in h-[min(0.8em,1.25rem)] w-[min(0.8em,1.25rem)]" style={{ animationDelay: `${i * 60}ms` }} />
       ))}
     </span>
   );
 }
 
 /** Wrap any balance in this so that hiding balances covers it. */
-export default function Private({ children }: { children: ReactNode }) {
-  const [hidden] = useBalanceHidden();
+export default function Private({ children, scope }: { children: ReactNode; scope?: string }) {
+  const [hidden] = useBalanceHidden(scope);
   return <>{hidden ? <HiddenAmount /> : children}</>;
 }
 
-/** The eye button. It hides or shows every balance in the app, not only the one beside it. */
-export function EyeToggle({ className = "" }: { className?: string }) {
-  const [hidden, toggle] = useBalanceHidden();
+/** The eye button. It hides or shows the balances of the place it sits in, and no other. */
+export function EyeToggle({ className = "", scope }: { className?: string; scope?: string }) {
+  const [hidden, toggle] = useBalanceHidden(scope);
   return (
     <button
       type="button"

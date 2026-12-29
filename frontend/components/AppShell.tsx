@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ReactNode } from "react";
 import NotificationBell from "./NotificationBell";
 import InstallPill from "./InstallPill";
+import PullToRefresh from "./PullToRefresh";
 import { Avatar, Skeleton } from "./ui";
 import { useAuth, signOut } from "@/lib/useAuth";
 import {
@@ -193,6 +194,7 @@ export default function AppShell({
   return (
     <div className="flex-1 bg-canvas text-ink">
       <Sidebar />
+      <PullToRefresh />
 
       <div className="lg:pl-64">
         <header className="pt-safe sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur-lg">

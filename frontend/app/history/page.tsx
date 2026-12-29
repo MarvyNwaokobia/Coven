@@ -113,7 +113,7 @@ function Row({ r, onOpen }: { r: StatementRow; onOpen: (r: StatementRow) => void
           </p>
           {r.balanceAfter != null && (
             <p className="text-[0.6875rem] text-ink-mute">
-              Balance <span className="amount"><Private>{formatUSDC(r.balanceAfter)}</Private></span>
+              Balance <span className="amount"><Private scope="history">{formatUSDC(r.balanceAfter)}</Private></span>
             </p>
           )}
           <StatusBadge status={r.status} />
@@ -225,7 +225,7 @@ export default function HistoryPage() {
   }, [rows]);
 
   return (
-    <AppShell title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle />}>
+    <AppShell title="Transaction history" subtitle="Everything that moved through your account" action={<EyeToggle scope="history" />}>
       <div className="mx-auto max-w-3xl space-y-4">
         {/* Dates */}
         <div className="scroll-fade-x no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-1" role="group" aria-label="Date range">

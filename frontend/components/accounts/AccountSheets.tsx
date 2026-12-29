@@ -1,7 +1,7 @@
 "use client";
 
-import { useBalanceHidden } from "@/lib/useBalanceHidden";
-import Private from "@/components/Private";
+import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
+import Private, { EyeToggle } from "@/components/Private";
 import { FormEvent, useState } from "react";
 import Link from "next/link";
 import Sheet, { Chip } from "@/components/Sheet";
@@ -163,7 +163,8 @@ export function AccountSheet({
   onClose: () => void;
   onDone: () => Promise<void>;
 }) {
-  const [hidden] = useBalanceHidden();
+  const [hidden] = useBalanceHidden(account.id);
+  const [mainHidden] = useBalanceHidden("main");
   const [view, setView] = useState<View>(initialView);
   const [amount, setAmount] = useState("");
   const [to, setTo] = useState("");
@@ -198,8 +199,10 @@ export function AccountSheet({
 
   return (
     <Sheet label={account.name} busy={busy} onClose={onClose}>
+      <PrivacyScope.Provider value={account.id}>
       <form onSubmit={submit} className="space-y-5 p-5">
-        <div>
+        <div className="relative pr-10">
+          <EyeToggle className="absolute -right-2 -top-2 text-ink" />
           <h2 className="text-sm font-bold text-ink-soft">{account.name}</h2>
           <p className="amount text-3xl font-extrabold text-ink"><Private>{formatUSDC(account.balance)}</Private></p>
           <p className="mt-1 text-xs text-ink-mute">
@@ -281,7 +284,7 @@ export function AccountSheet({
                 required
                 autoFocus
                 error={tooMuch ? "That is more than is available" : undefined}
-                hint={hidden ? "Your balances are hidden" : `${view === "add" ? "In Main" : "In this account"}: ${formatUSDC(limit)}`}
+                hint={(view === "add" ? mainHidden : hidden) ? "Balance hidden" : `${view === "add" ? "In Main" : "In this account"}: ${formatUSDC(limit)}`}
               />
               <div className="flex flex-wrap gap-2">
                 {[1, 5, 10, 50].filter((q) => q <= limit).map((q) => (
@@ -318,6 +321,7 @@ export function AccountSheet({
           </div>
         )}
       </form>
+      </PrivacyScope.Provider>
     </Sheet>
   );
 }

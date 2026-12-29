@@ -570,3 +570,10 @@ summary {
     transform: none;
   }
 }
+
+/* The installed app does its own pull to refresh, so the system's must not also run. */
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}

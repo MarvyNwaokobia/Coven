@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowser } from "./supabase";
 import { api } from "./api-client";
+import { clearHome } from "./homeCache";
 import type { User } from "./types";
 
 /**
@@ -97,6 +98,7 @@ export async function signInWithGoogle() {
 
 export async function signOut() {
   clearAuthCache();
+  clearHome();
   await getSupabaseBrowser().auth.signOut();
   window.location.href = "/";
 }

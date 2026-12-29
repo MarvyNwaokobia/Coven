@@ -51,7 +51,6 @@ export default function ActionSheet({
   onClose: () => void;
   onSubmit: (action: SavingsAction) => void;
 }) {
-  const [hidden] = useBalanceHidden();
   const [amount, setAmount] = useState("");
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
@@ -69,6 +68,7 @@ export default function ActionSheet({
   const returns = panel.type === "withdraw" || panel.type === "break";
   const source = picked ?? (savings && (returns || savings.balance > 0) ? savings.id : "");
   const account = accounts?.accounts.find((a) => a.id === source);
+  const [hidden] = useBalanceHidden(panel.type === "withdraw" ? "plans" : source || "main");
   const sourceName = !accounts ? "your wallet" : (account?.name ?? "Main");
   const inSource = !accounts ? wallet : account ? account.balance : Math.max(0, accounts.unassigned);
   const limit = panel.type === "withdraw" ? position!.balance : adding ? inSource : null;
@@ -172,7 +172,7 @@ export default function ActionSheet({
                 onChange={(e) => setAmount(amountOnly(e.target.value))}
                 required={panel.type !== "new-target"}
                 error={tooMuch ? (panel.type === "withdraw" ? "That is more than you have saved here" : `That is more than ${sourceName} holds`) : undefined}
-                hint={limit === null ? undefined : hidden ? "Your balances are hidden" : `${panel.type === "withdraw" ? "Saved here" : `In ${sourceName}`}: ${formatUSDC(limit)}`}
+                hint={limit === null ? undefined : hidden ? "Balance hidden" : `${panel.type === "withdraw" ? "Saved here" : `In ${sourceName}`}: ${formatUSDC(limit)}`}
               />
               <div className="flex flex-wrap gap-2">
                 {QUICK_AMOUNTS.filter((q) => limit === null || q <= limit).map((q) => (

@@ -189,7 +189,7 @@ function SendFlow() {
             <PayFrom accounts={accounts} amount={amt} value={from} onChange={setAccountId} />
             {wanted && !from && (
               <Alert tone="info">
-                {wanted.name} only holds <Private>{formatUSDC(wanted.balance)}</Private>, so this will come from the rest of your wallet.
+                {wanted.name} only holds <Private scope={wanted.id}>{formatUSDC(wanted.balance)}</Private>, so this will come from the rest of your wallet.
               </Alert>
             )}
 

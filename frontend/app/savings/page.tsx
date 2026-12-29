@@ -136,6 +136,7 @@ function Savings() {
             positions={data.positions}
             wallet={wallet}
             savingsBalance={accounts?.accounts.find(isSavingsAccount)?.balance ?? null}
+            savingsId={accounts?.accounts.find(isSavingsAccount)?.id ?? null}
             busy={busy}
             open={open}
           />

@@ -1,6 +1,7 @@
 "use client";
 
-import Private, { EyeToggle } from "@/components/Private";
+import Private from "@/components/Private";
+import MainSheet from "@/components/accounts/MainSheet";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -47,7 +48,7 @@ function Accounts() {
   }
 
   return (
-    <AppShell title="Accounts" subtitle="Give your money a job" action={<EyeToggle />}>
+    <AppShell title="Accounts" subtitle="Give your money a job">
       <div className="mx-auto max-w-4xl space-y-4">
         {error && (
           <div className="space-y-2">
@@ -72,7 +73,7 @@ function Accounts() {
               Your wallet holds <strong className="amount text-ink"><Private>{formatUSDC(summary.wallet)}</Private></strong>. Accounts split it
               up by purpose, and the rest is in Main. Tap one to add money, pay from it, or have it filled automatically.
             </p>
-            <AccountTiles summary={summary} onOpen={(a) => setOpenId(a.id)} onNew={() => setCreating(true)} />
+            <AccountTiles summary={summary} onOpenMain={() => setOpenId("main")} onOpen={(a) => setOpenId(a.id)} onNew={() => setCreating(true)} />
           </>
         )}
       </div>
@@ -80,6 +81,7 @@ function Accounts() {
       {creating && summary?.available && (
         <NewAccountSheet taken={summary.accounts.map((a) => a.name)} onClose={closeAll} onDone={load} />
       )}
+      {openId === "main" && summary?.available && <MainSheet summary={summary} onClose={closeAll} onDone={load} />}
       {open && summary && <AccountSheet key={open.id} account={open} summary={summary} onClose={closeAll} onDone={load} />}
     </AppShell>
   );

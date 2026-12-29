@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import Private from "@/components/Private";
+import Private, { EyeToggle } from "@/components/Private";
 import { formatUSDC } from "@/lib/format";
 
 export interface PickerOption {
@@ -35,7 +35,7 @@ export default function AccountPicker({
   const chosen = options.find((o) => o.id === value);
 
   const amount = (o: PickerOption) =>
-    o.balance === undefined ? null : <Private>{formatUSDC(o.balance)}</Private>;
+    o.balance === undefined ? null : <Private scope={o.id || "main"}>{formatUSDC(o.balance)}</Private>;
 
   if (compact && !open) {
     return (
@@ -58,6 +58,11 @@ export default function AccountPicker({
   return (
     <fieldset>
       <legend className="mb-2 text-xs font-semibold text-ink-soft">{label}</legend>
+      {chosen?.balance !== undefined && (
+        <div className="-mt-9 mb-1 flex justify-end">
+          <EyeToggle scope={chosen.id || "main"} className="text-ink" />
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2">
         {options.map((o) => (
           <label key={o.id} className={o.disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}>

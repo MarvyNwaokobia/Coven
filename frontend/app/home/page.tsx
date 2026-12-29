@@ -11,6 +11,8 @@ import { AccountSheet } from "@/components/accounts/AccountSheets";
 import PayFrom from "@/components/accounts/PayFrom";
 import { ENTRY_LABELS, isSavingsAccount } from "@/lib/accounts";
 import type { SavingsPosition } from "@/lib/savings";
+import { clearHome, readHome, writeHome, type HomeSnapshot } from "@/lib/homeCache";
+import { PrivacyScope } from "@/lib/useBalanceHidden";
 import InstallBanner from "@/components/InstallBanner";
 import DailyQuote from "@/components/DailyQuote";
 import {
@@ -50,6 +52,13 @@ import type { Payment, PaymentRequest } from "@/lib/types";
 
 const SAVINGS_ON = NETWORK === "testnet" && Boolean(process.env.NEXT_PUBLIC_SAVINGS_VAULT_CONTRACT);
 
+type Snapshot = HomeSnapshot<
+  { usdc: string } | null,
+  { code: string; amount: number } | null,
+  AccountsSummary | null,
+  SavingsPosition[]
+>;
+
 export default function HomePage() {
   const { user } = useAuth();
   const { currency, ready, preference, setPreference } = useCurrency();
@@ -62,12 +71,38 @@ export default function HomePage() {
   const [selected, setSelected] = useState("main");
   const [savings, setSavings] = useState<SavingsPosition[]>([]);
   const [payFrom, setPayFrom] = useState<Record<string, string>>({});
-  const [hidden] = useBalanceHidden();
+  const [hidden] = useBalanceHidden("main");
+  const [plansHidden] = useBalanceHidden("plans");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [error, setError] = useState("");
 
   const [loadError, setLoadError] = useState("");
   const [retryKey, setRetryKey] = useState(0);
+  // Draw what was here last time straight away; fresh figures replace it as they arrive.
+  useEffect(() => {
+    const last = readHome<Snapshot>();
+    if (!last) return;
+    setBalance((now) => now ?? last.balance);
+    setEstimate((now) => now ?? last.estimate);
+    setAccounts((now) => now ?? last.accounts);
+    setSavings((now) => (now.length ? now : last.savings));
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    const last = readHome<Snapshot>();
+    // Someone else signed in on this device: drop what was drawn for the previous person.
+    if (last && last.userId !== user.id) {
+      clearHome();
+      setBalance(null);
+      setEstimate(null);
+      setAccounts(null);
+      setSavings([]);
+      setRetryKey((k) => k + 1);
+    } else if (balance) {
+      writeHome({ userId: user.id, balance, estimate, accounts, savings } satisfies Snapshot);
+    }
+  }, [user, balance, estimate, accounts, savings]);
+
   const loadRequests = useCallback(async () => {
     try {
       setRequests((await api<{ requests: PaymentRequest[] }>("/api/payments/request")).requests);
@@ -279,17 +314,17 @@ export default function HomePage() {
             selected={selected}
             onSelect={select}
             main={
-          <section aria-label="Main balance" className="hero relative flex flex-col overflow-hidden rounded-3xl p-6 shadow-e3 lg:p-8">
-            <div className="relative flex items-start justify-between gap-4">
+          <section aria-label="Main balance" className="hero relative flex flex-col overflow-hidden rounded-3xl p-5 shadow-e3 lg:p-8">
+            <div className="relative">
               <div>
                 <p className="text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-white/55">
                   Everything you have
                 </p>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <div className="mt-2 flex min-h-12 flex-wrap items-center gap-x-2.5 gap-y-1">
                   {balanceText ? (
-                    <p key={unitCode} className="animate-count-in">
-                      <span className="text-5xl">
+                    <p key={unitCode} className="flex h-12 animate-count-in items-center">
+                      <span className="flex items-center text-4xl sm:text-5xl">
                         <Private>
                           <Money text={balanceText} className="tracking-tight" />
                         </Private>
@@ -328,7 +363,7 @@ export default function HomePage() {
                 )}
               </div>
 
-              <EyeToggle className="-mr-1 -mt-1" />
+              <EyeToggle className="absolute -right-1 -top-3" />
             </div>
 
             {balance && (
@@ -449,6 +484,7 @@ export default function HomePage() {
           )}
 
           {account && (
+            <PrivacyScope.Provider value={account.id}>
             <section key={account.id} aria-label={`${account.name} activity`} className="animate-fade-in">
               {SAVINGS_ON && isSavingsAccount(account) && (
                 <div className="mb-5 grid grid-cols-2 gap-3">
@@ -464,7 +500,7 @@ export default function HomePage() {
                   ))}
                   <Link href="/savings" className="col-span-2 flex items-center justify-between gap-3 text-xs text-ink-soft">
                     <span>
-                      Already put away: <strong className="text-ink"><Private>{formatUSDC(saved)}</Private></strong>
+                      Already put away: <strong className="text-ink"><Private scope="plans">{formatUSDC(saved)}</Private></strong>
                     </span>
                     <span className="font-bold text-accent">See them</span>
                   </Link>
@@ -503,25 +539,29 @@ export default function HomePage() {
                 <AccountOptions account={account} onPick={(view) => setSheet({ id: account.id, view })} />
               </div>
             </section>
+            </PrivacyScope.Provider>
           )}
 
           {view === "main" && (
             <>
           {goal && (
-            <Link href="/savings" className="block rounded-2xl bg-surface p-4 shadow-e1">
+            <div className="relative">
+            <Link href="/savings" className="block rounded-2xl bg-surface p-4 pr-14 shadow-e1">
               <span className="flex items-baseline justify-between gap-3">
                 <span className="truncate text-sm font-bold text-ink">{goal.name}</span>
                 <span className="shrink-0 text-xs text-ink-mute">
-                  <Private>{`${formatUSDC(goal.balance)} of ${formatUSDC(goal.goal!)}`}</Private>
+                  <Private scope="plans">{`${formatUSDC(goal.balance)} of ${formatUSDC(goal.goal!)}`}</Private>
                 </span>
               </span>
               <span className="mt-3 block">
                 <ProgressBar value={Math.min(100, Math.floor((goal.balance / goal.goal!) * 100))} label={`${goal.name} progress`} />
               </span>
               <span className="mt-2 block text-xs text-ink-mute">
-                {goal.balance >= goal.goal! ? "Goal reached. Well done." : hidden ? "Keep going." : `${formatUSDC(goal.goal! - goal.balance)} to go`}
+                {goal.balance >= goal.goal! ? "Goal reached. Well done." : plansHidden ? "Keep going." : `${formatUSDC(goal.goal! - goal.balance)} to go`}
               </span>
             </Link>
+            <EyeToggle scope="plans" className="absolute right-2 top-1 text-ink" />
+            </div>
           )}
 
           {SAVINGS_ON && (

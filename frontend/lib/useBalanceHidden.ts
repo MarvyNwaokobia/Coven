@@ -1,29 +1,37 @@
 "use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useSyncExternalStore } from "react";
 
 const KEY = "coven.balance-hidden";
 
-// One choice for the whole app: every eye button and every balance on screen follows it at once.
-const listeners = new Set<() => void>();
-let choice: boolean | null = null; // kept in memory so it still works where storage is blocked
+/**
+ * Which figures a balance belongs to: "main", an account's id, "plans" (locks and goals) or
+ * "history". Each is hidden or shown on its own.
+ */
+export const PrivacyScope = createContext("main");
 
-function read(): boolean {
-  if (choice === null) {
+const listeners = new Set<() => void>();
+const choices = new Map<string, boolean>(); // kept in memory so it still works where storage is blocked
+
+function read(scope: string): boolean {
+  let choice = choices.get(scope);
+  if (choice === undefined) {
     try {
-      choice = localStorage.getItem(KEY) === "1";
+      // The old single setting still counts for anything that has not been chosen since.
+      choice = (localStorage.getItem(`${KEY}:${scope}`) ?? localStorage.getItem(KEY)) === "1";
     } catch {
       choice = false;
     }
+    choices.set(scope, choice);
   }
   return choice;
 }
 
 function subscribe(listener: () => void) {
-  // Another tab changed it.
+  // Another tab changed one.
   const onStorage = (e: StorageEvent) => {
-    if (e.key !== KEY) return;
-    choice = e.newValue === "1";
+    if (!e.key?.startsWith(KEY)) return;
+    choices.clear();
     listener();
   };
   listeners.add(listener);
@@ -35,22 +43,26 @@ function subscribe(listener: () => void) {
 }
 
 /**
- * Whether the user has chosen to hide their balances, remembered on this device. Before the saved
- * choice can be read it reports hidden, so a balance the user hid is never flashed on screen.
+ * Whether the user has hidden the balances of one place (the surrounding PrivacyScope unless one is
+ * named), remembered on this device. Before the saved choice can be read it reports hidden, so a
+ * balance the user hid is never flashed on screen.
  */
-export function useBalanceHidden(): [hidden: boolean, toggle: () => void] {
-  const hidden = useSyncExternalStore(subscribe, read, () => true);
+export function useBalanceHidden(named?: string): [hidden: boolean, toggle: () => void] {
+  const around = useContext(PrivacyScope);
+  const scope = named ?? around;
+  const hidden = useSyncExternalStore(subscribe, () => read(scope), () => true);
 
   const toggle = useCallback(() => {
-    choice = !read();
+    const next = !read(scope);
+    choices.set(scope, next);
     try {
-      if (choice) localStorage.setItem(KEY, "1");
-      else localStorage.removeItem(KEY);
+      // "0" is stored too, so that showing one place wins over the old single setting.
+      localStorage.setItem(`${KEY}:${scope}`, next ? "1" : "0");
     } catch {
       // Private mode: the choice lasts until the page is closed.
     }
     listeners.forEach((l) => l());
-  }, []);
+  }, [scope]);
 
   return [hidden, toggle];
 }

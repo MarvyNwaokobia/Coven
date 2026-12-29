@@ -1,6 +1,6 @@
 "use client";
 
-import { useBalanceHidden } from "@/lib/useBalanceHidden";
+import { PrivacyScope, useBalanceHidden } from "@/lib/useBalanceHidden";
 import Private, { EyeToggle } from "@/components/Private";
 import { ReactNode } from "react";
 import { Button, Card, ProgressBar, SectionHeading } from "@/components/ui";
@@ -108,6 +108,7 @@ export default function SavingsView({
   positions,
   wallet,
   savingsBalance,
+  savingsId,
   busy,
   open,
 }: {
@@ -115,6 +116,7 @@ export default function SavingsView({
   wallet: number | null;
   /** What the Savings account holds; null when accounts are unavailable. */
   savingsBalance: number | null;
+  savingsId: string | null;
   busy: boolean;
   open: (panel: Panel) => void;
 }) {
@@ -124,6 +126,7 @@ export default function SavingsView({
   const total = sum([...locks, ...targets]);
 
   return (
+    <PrivacyScope.Provider value="plans">
     <div className="space-y-6">
       <section aria-label="Your money" className="hero rounded-2xl p-6 shadow-e3">
         <div className="-mb-2 flex justify-end">
@@ -136,7 +139,8 @@ export default function SavingsView({
           </div>
           <div className="border-l border-white/15 pl-4">
             <p className="text-xs font-semibold text-white/60">{savingsBalance === null ? "In your wallet" : "In Savings, ready to use"}</p>
-            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? "…" : <Private>{formatUSDC((savingsBalance ?? wallet)!)}</Private>}</p>
+            <p className="amount mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{(savingsBalance ?? wallet) === null ? "…" : <Private scope={savingsId ?? "main"}>{formatUSDC((savingsBalance ?? wallet)!)}</Private>}</p>
+            <EyeToggle scope={savingsId ?? "main"} className="-ml-2.5" />
           </div>
         </div>
         {wallet === 0 && total === 0 && (
@@ -192,5 +196,6 @@ export default function SavingsView({
 
       <p className="text-center text-xs text-ink-mute">Testnet demo: rates are examples only and nothing is earned or paid.</p>
     </div>
+    </PrivacyScope.Provider>
   );
 }

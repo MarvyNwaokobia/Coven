@@ -12,7 +12,7 @@ const SYMBOLS = ["1234567890", "@#_.-+()?!", "'\"/,:;$%&"];
 
 /** One key design for letters and numbers, so the two keyboards line up and look alike. */
 const KEY =
-  "flex h-13 cursor-pointer items-center justify-center rounded-xl bg-surface-2 font-semibold text-ink shadow-e1 transition-[scale,background-color] duration-100 active:scale-90 active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "relative flex h-13 cursor-pointer touch-none items-center justify-center rounded-xl bg-surface-2 font-semibold text-ink shadow-e1 transition-[scale,background-color] duration-100 before:absolute before:-inset-x-[3px] before:-inset-y-[5px] active:scale-90 active:bg-accent-soft active:duration-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
 
 function BackIcon() {
   return (
@@ -23,12 +23,43 @@ function BackIcon() {
   );
 }
 
-/** Press and hold to empty the field. */
-function useHold(onHeld: () => void) {
-  const hold = useRef(0);
-  const release = () => clearTimeout(hold.current);
-  useEffect(() => release, []);
-  return { onPointerDown: () => (hold.current = window.setTimeout(onHeld, 600)), onPointerUp: release, onPointerLeave: release };
+/**
+ * A key acts the moment a finger lands on it, so quick two-thumb typing loses nothing: waiting for a
+ * "click" drops the second finger. A click with no pointer behind it is a keyboard or screen reader.
+ */
+const onPress = (act: () => void) => ({
+  onPointerDown: (e: React.PointerEvent) => e.button === 0 && act(),
+  onClick: (e: React.MouseEvent) => e.detail === 0 && act(),
+});
+
+/** Delete: once on touch, then again and again while held. */
+function useRepeat(act: () => void) {
+  const timer = useRef(0);
+  const latest = useRef(act);
+  latest.current = act;
+  const stop = () => clearTimeout(timer.current);
+  useEffect(() => stop, []);
+  const again = (wait: number) => {
+    timer.current = window.setTimeout(() => {
+      latest.current();
+      again(70);
+    }, wait);
+  };
+  const press = onPress(() => {
+    stop();
+    act();
+  });
+  return {
+    onClick: press.onClick,
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button !== 0) return;
+      press.onPointerDown(e);
+      again(450);
+    },
+    onPointerUp: stop,
+    onPointerLeave: stop,
+    onPointerCancel: stop,
+  };
 }
 
 /** Whether the next letter typed into `field` should start as a capital, the way phones do it. */
@@ -52,9 +83,14 @@ let undo: { field: HTMLInputElement; value: string; before: string; caret: numbe
 
 /** The three choices above the keys. The height stays the same whether or not there are any. */
 function Suggestions({ field }: { field: HTMLInputElement }) {
-  const [, redraw] = useState(0);
+  const [offered, setOffered] = useState<string[]>([]);
   useEffect(() => {
-    const changed = () => redraw((n) => n + 1);
+    let timer = 0;
+    const work = () => setOffered(words ? suggestions(field.value, field.selectionStart ?? field.value.length, words) : []);
+    const changed = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(work, 90);
+    };
     loadWords().then((loaded) => {
       words = loaded;
       changed();
@@ -62,14 +98,14 @@ function Suggestions({ field }: { field: HTMLInputElement }) {
     field.addEventListener("input", changed);
     document.addEventListener("selectionchange", changed);
     return () => {
+      clearTimeout(timer);
       field.removeEventListener("input", changed);
       document.removeEventListener("selectionchange", changed);
     };
   }, [field]);
 
-  const caret = field.selectionStart ?? field.value.length;
-  const offered = words ? suggestions(field.value, caret, words) : [];
   const pick = (choice: string) => {
+    const caret = field.selectionStart ?? field.value.length;
     const typed = wordBefore(field.value, caret);
     if (choice === typed) kept.add(typed.toLowerCase());
     const next = field.value.slice(0, caret - typed.length) + choice + " " + field.value.slice(caret);
@@ -92,7 +128,7 @@ function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (k
   const search = field.dataset.pad === "search";
   const [symbols, setSymbols] = useState(false);
   const [shift, setShift] = useState<"off" | "once" | "lock">("off");
-  const holding = useHold(() => onKey("clear"));
+  const deleting = useRepeat(() => onKey("back"));
   const rows = symbols ? SYMBOLS : LETTERS;
   useEffect(() => {
     setSymbols(false);
@@ -113,7 +149,7 @@ function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (k
               type="button"
               aria-label={shift === "lock" ? "Caps lock on" : "Shift"}
               aria-pressed={shift !== "off"}
-              onClick={() => setShift((s) => (s === "off" ? "once" : s === "once" ? "lock" : "off"))}
+              {...onPress(() => setShift((s) => (s === "off" ? "once" : s === "once" ? "lock" : "off")))}
               className={`${KEY} mr-1 w-[13%] shrink-0 ${shift === "off" ? "" : "!bg-accent !text-[color:var(--on-accent,#fff)]"}`}
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" className="h-6 w-6" fill={shift === "off" ? "none" : "currentColor"} stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round">
@@ -123,26 +159,26 @@ function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (k
             </button>
           )}
           {Array.from(row, (k) => (
-            <button key={k} type="button" onClick={() => type(k)} className={`${KEY} min-w-0 flex-1 text-[1.375rem] ${i ? "max-w-[9.5%]" : ""}`}>
+            <button key={k} type="button" {...onPress(() => type(k))} className={`${KEY} min-w-0 flex-1 text-[1.375rem] ${i ? "max-w-[9.5%]" : ""}`}>
               {shift !== "off" && !symbols ? k.toUpperCase() : k}
             </button>
           ))}
           {i === 2 && (
-            <button type="button" aria-label="Delete" onClick={() => onKey("back")} {...holding} className={`${KEY} ml-1 w-[13%] shrink-0`}>
+            <button type="button" aria-label="Delete" {...deleting} className={`${KEY} ml-1 w-[13%] shrink-0`}>
               <BackIcon />
             </button>
           )}
         </div>
       ))}
       <div className="flex gap-1.5">
-        <button type="button" onClick={() => setSymbols((s) => !s)} className={`${KEY} w-[18%] text-base`}>
+        <button type="button" {...onPress(() => setSymbols((s) => !s))} className={`${KEY} w-[18%] text-base`}>
           {symbols ? "abc" : "123"}
         </button>
-        <button type="button" aria-label="Space" onClick={() => type(" ")} className={`${KEY} flex-1 text-sm text-ink-mute`}>
+        <button type="button" aria-label="Space" {...onPress(() => type(" "))} className={`${KEY} flex-1 text-sm text-ink-mute`}>
           space
         </button>
         {!search && (
-          <button type="button" aria-label="Full stop" onClick={() => type(".")} className={`${KEY} w-[11%] text-[1.375rem]`}>
+          <button type="button" aria-label="Full stop" {...onPress(() => type("."))} className={`${KEY} w-[11%] text-[1.375rem]`}>
             .
           </button>
         )}
@@ -155,7 +191,7 @@ function Letters({ field, onKey, onEnter }: { field: HTMLInputElement; onKey: (k
 }
 
 function Keys({ onKey, decimal = true }: { onKey: (key: string) => void; decimal?: boolean }) {
-  const holding = useHold(() => onKey("clear"));
+  const deleting = useRepeat(() => onKey("back"));
   return (
     <div className="grid touch-manipulation select-none grid-cols-3 gap-1.5">
       {KEYS.map((k) => (k === "." && !decimal ? (
@@ -165,8 +201,7 @@ function Keys({ onKey, decimal = true }: { onKey: (key: string) => void; decimal
           key={k}
           type="button"
           aria-label={k === "back" ? "Delete" : k === "." ? "Decimal point" : k}
-          onClick={() => onKey(k)}
-          {...(k === "back" ? holding : {})}
+          {...(k === "back" ? deleting : onPress(() => onKey(k)))}
           className={`${KEY} amount text-2xl`}
         >
           {k === "back" ? <BackIcon /> : k}

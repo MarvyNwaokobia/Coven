@@ -23,7 +23,7 @@ export default function MonthBars({ trend, selected, onSelect }: { trend: MonthT
           In <strong className="amount text-ink">{money(now?.in ?? 0)}</strong>
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--series-1)]" />
+          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--color-accent)]" />
           Spent <strong className="amount text-ink">{money(now?.out ?? 0)}</strong>
         </span>
       </div>
@@ -39,7 +39,7 @@ export default function MonthBars({ trend, selected, onSelect }: { trend: MonthT
           >
             <span className="flex h-24 items-end justify-center gap-0.5 border-b border-line lg:h-36">
               {bar(t.in, "var(--series-3)")}
-              {bar(t.out, "var(--series-1)")}
+              {bar(t.out, "var(--color-accent)")}
             </span>
             <span className={`mt-1 block text-[11px] ${t.month === selected ? "font-bold text-ink" : "text-ink-mute"}`}>{named(t.month, "short")}</span>
             <span className="amount block truncate text-[10px] text-ink-mute">

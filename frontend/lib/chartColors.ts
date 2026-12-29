@@ -8,5 +8,7 @@ export const categoryColor = (id: string) => (CATEGORY_SERIES[id] ? `var(--serie
 /** Main first, then accounts in the order they were made. Past eight they share the neutral. */
 export function accountColor(accounts: string[], name: string) {
   const i = accounts.indexOf(name);
+  // Main is the wallet itself, so it wears the theme's own colour.
+  if (name === "Main") return "var(--color-accent)";
   return i >= 0 && i < 8 ? `var(--series-${i + 1})` : NEUTRAL;
 }

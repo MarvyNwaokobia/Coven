@@ -245,8 +245,80 @@ export default function TrackingPage() {
                         <HowYouAreDoing advice={advice} onAct={act} />
                       </Panel>
                     )}
+                    <Panel title="Money in and out" note="With your balance after each" className="order-3">
+                      <MoneyTrail key={when.key} rows={trail} cash={data.spending.filter((s) => s.cash)} />
+                    </Panel>
+                    {data.spending.length > 0 && (
+                      <div className="order-4 grid grid-cols-2 gap-3">
+                        <Fact label="Daily average" value={money(data.moneyOut / today)} hint={`over ${today} ${today === 1 ? "day" : "days"}`} />
+                        <Fact label="Payments" value={data.spending.length} hint={<>{money(data.moneyOut / data.spending.length)} each</>} />
+                        {biggest && <Fact label="Biggest" value={money(biggest.amount)} hint={biggest.title} />}
+                        {topPerson && <Fact label="Paid most" value={topPerson[0]} hint={money(topPerson[1])} />}
+                      </div>
+                    )}
+                    {data.available && (budgets.length > 0 || back === 0) && (
+                      <Panel title="Monthly limits" note={budgets.length ? "A guide, never a block" : undefined} className="order-8">
+                {budgets.length === 0 && <p className="mb-3 text-sm text-ink-soft">Choose what you would like to spend on food, transport and more. We tell you when you are close.</p>}
+                <ul className="space-y-4">
+                  {budgets.map((b) => {
+                    const state = budgetState(b);
+                    const color = state.level === "over" ? "var(--color-neg)" : state.level === "near" ? "var(--color-warn)" : b.category === OVERALL ? "var(--color-accent)" : categoryColor(b.category);
+                    return (
+                      <li key={b.category}>
+                        <div className="flex items-baseline justify-between gap-3 text-sm">
+                          <span className="font-bold text-ink">{categoryLabel(b.category)}</span>
+                          <span className="text-ink-mute">
+                            <span className="amount font-extrabold text-ink">{money(b.spent)}</span> of {money(state.allowed)}
+                          </span>
+                        </div>
+                        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2">
+                          <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, state.percent)}%`, background: color }} />
+                        </div>
+                        <p className={`mt-1.5 text-xs ${state.level === "over" ? "font-semibold text-neg" : state.level === "near" ? "font-semibold text-warn" : "text-ink-mute"}`}>
+                          {state.level === "over" ? (
+                            <>Over by {money(state.over)}</>
+                          ) : back === 0 ? (
+                            <>{money(state.left)} left, about {money(perDay(state.left, today, length))} a day</>
+                          ) : (
+                            <>{money(state.left)} was left</>
+                          )}
+                        </p>
+                        {back === 0 && (
+                          <div className="mt-2 flex gap-2">
+                            <Button size="sm" variant="secondary" onClick={() => setBudgeting({ kind: "limit", category: b.category })}>
+                              Change
+                            </Button>
+                            <Button size="sm" variant="secondary" onClick={() => setBudgeting({ kind: "extra", category: b.category })}>
+                              Add more this month
+                            </Button>
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {back === 0 && (
+                  <Button fullWidth variant="secondary" className={budgets.length ? "mt-4" : ""} onClick={() => setBudgeting({ kind: "limit", category: null })}>
+                    Set a monthly limit
+                  </Button>
+                )}
+                      </Panel>
+                    )}
+                  </div>
+
+                  <div className="contents lg:flex lg:flex-col lg:gap-4">
+                    {(data.daily.some(Boolean) || data.dailyBefore.some(Boolean)) && (
+                      <Panel title="Day by day" note="Drag to read a day" className="order-5">
+                        <PaceChart daily={data.daily} before={data.dailyBefore} upTo={today} names={[when.short, before.short]} />
+                        {heading && (
+                          <p className="mt-3 rounded-2xl bg-surface-2 px-3 py-2 text-xs text-ink-soft">
+                            At this pace you will have spent about <strong className="amount text-ink">{money(heading)}</strong> by {length} {when.short}.
+                          </p>
+                        )}
+                      </Panel>
+                    )}
                     {total > 0 && (
-                      <Panel title="Where it went" className="order-4">
+                      <Panel title="Where it went" className="order-6">
                     <div role="group" aria-label="Group spending by" className="mb-4 grid grid-cols-2 gap-1 rounded-full bg-surface-2 p-1">
                       {(["category", "account"] as const).map((v) => (
                         <button
@@ -312,100 +384,28 @@ export default function TrackingPage() {
                     </ul>
                       </Panel>
                     )}
-                  </div>
-
-                  <div className="contents lg:flex lg:flex-col lg:gap-4">
-                    {(data.daily.some(Boolean) || data.dailyBefore.some(Boolean)) && (
-                      <Panel title="Day by day" note="Drag to read a day" className="order-3">
-                        <PaceChart daily={data.daily} before={data.dailyBefore} upTo={today} names={[when.short, before.short]} />
-                        {heading && (
-                          <p className="mt-3 rounded-2xl bg-surface-2 px-3 py-2 text-xs text-ink-soft">
-                            At this pace you will have spent about <strong className="amount text-ink">{money(heading)}</strong> by {length} {when.short}.
-                          </p>
-                        )}
-                      </Panel>
-                    )}
-                    {data.available && (budgets.length > 0 || back === 0) && (
-                      <Panel title="Monthly limits" note={budgets.length ? "A guide, never a block" : undefined} className="order-5">
-                {budgets.length === 0 && <p className="mb-3 text-sm text-ink-soft">Choose what you would like to spend on food, transport and more. We tell you when you are close.</p>}
-                <ul className="space-y-4">
-                  {budgets.map((b) => {
-                    const state = budgetState(b);
-                    const color = state.level === "over" ? "var(--color-neg)" : state.level === "near" ? "var(--color-warn)" : b.category === OVERALL ? "var(--color-accent)" : categoryColor(b.category);
-                    return (
-                      <li key={b.category}>
-                        <div className="flex items-baseline justify-between gap-3 text-sm">
-                          <span className="font-bold text-ink">{categoryLabel(b.category)}</span>
-                          <span className="text-ink-mute">
-                            <span className="amount font-extrabold text-ink">{money(b.spent)}</span> of {money(state.allowed)}
-                          </span>
-                        </div>
-                        <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2">
-                          <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.min(100, state.percent)}%`, background: color }} />
-                        </div>
-                        <p className={`mt-1.5 text-xs ${state.level === "over" ? "font-semibold text-neg" : state.level === "near" ? "font-semibold text-warn" : "text-ink-mute"}`}>
-                          {state.level === "over" ? (
-                            <>Over by {money(state.over)}</>
-                          ) : back === 0 ? (
-                            <>{money(state.left)} left, about {money(perDay(state.left, today, length))} a day</>
-                          ) : (
-                            <>{money(state.left)} was left</>
-                          )}
-                        </p>
-                        {back === 0 && (
-                          <div className="mt-2 flex gap-2">
-                            <Button size="sm" variant="secondary" onClick={() => setBudgeting({ kind: "limit", category: b.category })}>
-                              Change
-                            </Button>
-                            <Button size="sm" variant="secondary" onClick={() => setBudgeting({ kind: "extra", category: b.category })}>
-                              Add more this month
-                            </Button>
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                {back === 0 && (
-                  <Button fullWidth variant="secondary" className={budgets.length ? "mt-4" : ""} onClick={() => setBudgeting({ kind: "limit", category: null })}>
-                    Set a monthly limit
-                  </Button>
-                )}
-                      </Panel>
-                    )}
-                    {SAVINGS_ON && back === 0 && (
-                      <Panel title="Saving" className="order-5">
-                        <Saving savedThisMonth={data.saved ?? 0} month={when.short} />
-                      </Panel>
-                    )}
-                    {back === 0 && (
-                      <Link href="/scheduled" className="order-5 flex min-h-14 items-center justify-between gap-3 rounded-3xl bg-surface px-4 shadow-e1">
-                        <span>
-                          <span className="block text-sm font-bold text-ink">Scheduled money</span>
-                          <span className="block text-xs text-ink-mute">Rent, data and anything that comes round</span>
-                        </span>
-                        <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-mute" />
-                      </Link>
-                    )}
-                    <Panel title="Money in and out" note="With your balance after each" className="order-6">
-                      <MoneyTrail key={when.key} rows={trail} cash={data.spending.filter((s) => s.cash)} />
-                    </Panel>
-                    {data.spending.length > 0 && (
-                      <div className="order-7 grid grid-cols-2 gap-3">
-                        <Fact label="Daily average" value={money(data.moneyOut / today)} hint={`over ${today} ${today === 1 ? "day" : "days"}`} />
-                        <Fact label="Payments" value={data.spending.length} hint={<>{money(data.moneyOut / data.spending.length)} each</>} />
-                        {biggest && <Fact label="Biggest" value={money(biggest.amount)} hint={biggest.title} />}
-                        {topPerson && <Fact label="Paid most" value={topPerson[0]} hint={money(topPerson[1])} />}
-                      </div>
-                    )}
                     {data.trend.some((t) => t.in || t.out) && (
-                      <Panel title="Six months" note="Tap a month" className="order-8">
+                      <Panel title="Six months" note="Tap a month" className="order-7">
                         <MonthBars
                           trend={data.trend}
                           selected={when.key}
                           onSelect={(m) => pick(back + data.trend.length - 1 - monthsEnding(when.key, data.trend.length).indexOf(m))}
                         />
                       </Panel>
+                    )}
+                    {SAVINGS_ON && back === 0 && (
+                      <Panel title="Saving" className="order-9">
+                        <Saving savedThisMonth={data.saved ?? 0} month={when.short} />
+                      </Panel>
+                    )}
+                    {back === 0 && (
+                      <Link href="/scheduled" className="order-9 flex min-h-14 items-center justify-between gap-3 rounded-3xl bg-surface px-4 shadow-e1">
+                        <span>
+                          <span className="block text-sm font-bold text-ink">Scheduled money</span>
+                          <span className="block text-xs text-ink-mute">Rent, data and anything that comes round</span>
+                        </span>
+                        <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-mute" />
+                      </Link>
                     )}
                   </div>
                 </>

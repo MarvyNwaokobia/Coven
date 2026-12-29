@@ -1,11 +1,12 @@
 # Coven to-do
 
 ## Next
-Nothing left from the last round; see Check by hand.
+- [ ] Low balance for auto-add and auto-save (proposed, waiting for a decision): say how many turns the balance covers; warn a day before; on a short day wait and retry instead of skipping, with Add money, Change amount, Skip this one and Pause; pause after 3 misses in a row, never delete
+- [ ] Push auto-add, auto-save and the Savings changes (on this computer only)
 
 ## Features
 - [ ] Read through the help answers and tell me what people ask that they miss
-- [ ] Auto-save on a schedule: built, not pushed. To switch on: run migration 027, name the keeper (`setKeeper`), fund it, add `SAVINGS_KEEPER_PRIVATE_KEY` in Vercel
+- [ ] Auto-save into a lock or goal: built, testnet ready (migration 027 run, keeper named and funded). Needs `SAVINGS_KEEPER_PRIVATE_KEY` in Vercel when pushed
 - [ ] Auto-save on spend and on receive
 - [ ] Exchange quotes and invoices
 - [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
@@ -20,6 +21,8 @@ Nothing left from the last round; see Check by hand.
 - [ ] Suspend a spare account, try to request from it, then lift it
 - [ ] Delete account, with a spare account
 - [ ] Lock money with one PIN
+- [ ] Auto-add every 3 minutes on localhost
+- [ ] Auto-save into a goal every 3 minutes on localhost, with a PIN
 - [ ] Pay a request from Who owes what, with a PIN
 - [ ] Nearby with two phones side by side
 - [ ] A scheduled payment from reminder to paid
@@ -27,7 +30,7 @@ Nothing left from the last round; see Check by hand.
 - [ ] Pull to refresh on a phone
 
 ## Mainnet and launch
-- [ ] Bring the mainnet database back, then run migrations 008 to 027 (016 first: it protects email addresses)
+- [ ] Bring the mainnet database back, then run migrations 008 to 028 (016 first: it protects email addresses)
 - [ ] Add `ADMIN_EMAILS` to the mainnet project in Vercel
 - [ ] Outside audit before locks and goals go on mainnet
 - [ ] Before cash out opens: stop a cash out and the same cash being logged counting twice
@@ -35,6 +38,10 @@ Nothing left from the last round; see Check by hand.
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
+- [x] Auto-add into any account on a schedule, from a chosen account (migration 028 run on testnet)
+- [x] Own lock length, and ready-made or own number of turns
+- [x] Payments over the balance are refused before the PIN
+- [x] A way into locks and goals from Home
 - [x] Reports with an optional reason, a page for the team, team alerts and suspension
 - [x] Decline a request with an optional reason
 - [x] Leave a circle, invite more people, and join only by accepting
@@ -42,5 +49,3 @@ Nothing left from the last round; see Check by hand.
 - [x] Who owes what, with reminders, part payments and paying in place
 - [x] Delete account, and updated Terms and privacy
 - [x] Categories, Your month, limits, cash logging, scheduled money, Nearby
-- [ ] Run `frontend/supabase/migrations/028_account_schedules.sql` on testnet (and on mainnet with the rest)
-- [ ] Test auto-add into an account every 3 minutes on localhost

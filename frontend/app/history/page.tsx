@@ -231,7 +231,7 @@ export default function HistoryPage() {
       <div className="mx-auto max-w-3xl space-y-4 lg:grid lg:max-w-6xl lg:grid-cols-[21rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
         <aside aria-label="Filters and totals" className="space-y-4 lg:sticky lg:top-24">
         <Link href="/tracking" className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3.5 shadow-e1">
-          <span className="text-sm font-bold text-ink">See your month by category</span>
+          <span className="text-sm font-bold text-ink">Track your monthly spending</span>
           <ChevronRightIcon className="h-4 w-4 shrink-0 text-ink-mute" />
         </Link>
 

@@ -48,3 +48,8 @@ Nothing left from this round. It is live; see Check by hand.
 - Run `020_account_deletion.sql` on testnet, then mainnet.
 - Terms still need the company's registered address and a lawyer's check.
 - The app does not check age or record a parent's consent.
+
+## Who owes what
+
+- Built, waiting to be tested on localhost before pushing.
+- Run `021_payment_reminders.sql` on testnet, then mainnet.

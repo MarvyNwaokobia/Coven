@@ -36,6 +36,12 @@ export default function CirclesPage() {
         </Link>
       }
     >
+      <Link
+        href="/owed"
+        className="mb-4 flex min-h-12 items-center justify-center rounded-full border border-line-strong bg-surface text-sm font-bold text-accent shadow-e1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      >
+        Who owes what
+      </Link>
       {circles === null ? (
         <PageLoader />
       ) : circles.length === 0 ? (

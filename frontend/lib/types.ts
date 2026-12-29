@@ -164,6 +164,7 @@ export interface OfframpPayout {
 }
 
 export type ActivityType =
+  | "payment_reminder"
   | "payment_sent"
   | "payment_received"
   | "request_received"

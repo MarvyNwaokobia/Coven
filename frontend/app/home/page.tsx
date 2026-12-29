@@ -7,6 +7,7 @@ import Private, { EyeToggle } from "@/components/Private";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
+import OwedCard from "@/components/OwedCard";
 import ScheduledDue from "@/components/ScheduledDue";
 import PaymentSteps from "@/components/PaymentSteps";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
@@ -513,6 +514,7 @@ export default function HomePage() {
 
           {view === "all" && (
             <div className="order-5 space-y-5">
+          <OwedCard userId={user?.id} />
           <SalesCard userId={user?.id} />
           <ScheduledDue />
           <MonthCard userId={user?.id} />

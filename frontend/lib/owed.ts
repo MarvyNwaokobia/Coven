@@ -1,0 +1,23 @@
+export interface Owed {
+  kind: "request" | "split";
+  /** The request or split. */
+  id: string;
+  personId: string;
+  username: string;
+  avatar: string | null;
+  amount: number;
+  what: string | null;
+  at: string;
+  circleId: string | null;
+  /** A split past its deadline can no longer be paid into. */
+  late: boolean;
+  /** When you last reminded them, if within the past day. */
+  remindedAt: string | null;
+}
+
+export interface OwedSummary {
+  toYou: Owed[];
+  byYou: Owed[];
+}
+
+export const owedTotal = (list: Owed[]) => list.reduce((sum, o) => sum + o.amount, 0);

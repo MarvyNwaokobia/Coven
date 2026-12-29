@@ -17,6 +17,7 @@ import {
 } from "./Icons";
 
 export const ACTIVITY_LABELS: Record<ActivityItem["type"], (a: ActivityItem) => string> = {
+  payment_reminder: (a) => `@${a.actor?.username ?? "someone"} is reminding you`,
   payment_sent: (a) => `You sent @${a.actor ? a.actor.username : "someone"}`,
   payment_received: (a) => (a.actor ? `@${a.actor.username} sent you` : a.note?.startsWith("Back from") ? "Back from savings" : "External deposit"),
   request_received: (a) => `@${a.actor?.username ?? "someone"} is requesting`,
@@ -47,6 +48,7 @@ const OUTGOING = new Set<ActivityItem["type"]>([
 ]);
 
 const NEUTRAL = new Set<ActivityItem["type"]>([
+  "payment_reminder",
   "request_sent",
   "request_rejected",
   "request_declined",
@@ -63,6 +65,7 @@ export function activityDirection(type: ActivityItem["type"]): "in" | "out" | "n
 }
 
 const ACTIVITY_ICONS: Partial<Record<ActivityItem["type"], ReactNode>> = {
+  payment_reminder: <AlertCircleIcon className="h-4 w-4" />,
   payment_sent: <SendIcon className="h-4 w-4" />,
   payment_received: <ReceiveIcon className="h-4 w-4" />,
   request_received: <RequestIcon className="h-4 w-4" />,
@@ -88,6 +91,7 @@ const ICON_TONES: Partial<Record<ActivityItem["type"], string>> = {
   request_sent: "bg-accent-soft text-accent",
   circle_joined: "bg-accent-soft text-accent",
   goal_withdrawal_requested: "bg-warn-soft text-warn",
+  payment_reminder: "bg-warn-soft text-warn",
 };
 
 /** Shared row: avatar or tinted icon, label, note + time, signed amount. */

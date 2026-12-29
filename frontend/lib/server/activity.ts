@@ -11,6 +11,7 @@ type ActivityInsert = {
   note?: string | null;
   /** The user's own action: no need to light up the bell. */
   read?: boolean;
+  created_at?: string;
 };
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));

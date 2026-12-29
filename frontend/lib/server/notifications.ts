@@ -42,6 +42,10 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
       title: "Request declined",
       body: `You declined @${who ?? "their"} request${amount ? ` for ${amount}` : ""}`,
     },
+    payment_reminder: {
+      title: "Reminder",
+      body: `@${who ?? "Someone"} is reminding you about ${amount ?? "a payment"}${a.note ? ` - “${a.note}”` : ""}`,
+    },
     split_created: {
       title: "New bill split",
       body: `@${who ?? "Someone"} created a split${amount ? ` - your share is ${amount}` : ""}`,
@@ -102,6 +106,8 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
       return "/history";
     case "request_received":
       return "/home";
+    case "payment_reminder":
+      return "/owed?you";
     case "offramp_completed":
     case "offramp_failed":
       return "/cashout";

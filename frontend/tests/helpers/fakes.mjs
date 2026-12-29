@@ -19,6 +19,7 @@ const UNIQUE = {
   offramp_payouts: "deposit_tx_hash",
   savings_movements: "tx_hash",
   accounts: ["user_id", "name"],
+  blocks: ["user_id", "blocked_id"],
   account_entries: ["account_id", "payment_id", "type"],
 };
 

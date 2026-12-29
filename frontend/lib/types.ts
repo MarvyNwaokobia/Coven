@@ -32,6 +32,8 @@ export interface Payment {
 }
 
 export interface PaymentRequest {
+  /** Whether you and the requester have paid each other before. */
+  known?: boolean;
   id: string;
   from_user_id: string;
   to_user_id: string;

@@ -51,5 +51,5 @@ Nothing left from this round. It is live; see Check by hand.
 
 ## Who owes what
 
-- Built, waiting to be tested on localhost before pushing.
-- Run `021_payment_reminders.sql` on testnet, then mainnet.
+- Live on testnet. `021_payment_reminders.sql` is run there; mainnet still needs it.
+- Run `022_blocks.sql` on testnet, then mainnet, so people can block scam requests.

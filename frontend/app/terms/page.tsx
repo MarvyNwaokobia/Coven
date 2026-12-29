@@ -163,7 +163,7 @@ export default function TermsPage() {
               "Profile details, if you fill them in: full name, phone number, country, gender, job, employer, where your money comes from and your salary.",
               "Your wallet address and wallet ID.",
               "Payment records: who paid whom, the amount, the time, the transaction hash and any note. Also requests, splits, circles and goals you take part in.",
-              "What you set up to manage money: accounts, monthly limits, scheduled payments, the categories you give payments, and cash spending you write down.",
+              "What you set up to manage money: accounts, monthly limits, scheduled payments, the categories you give payments, cash spending you write down, and who you have blocked or reported.",
               "If you sell with Coven: your business name and what you sell.",
               "If you turn on alerts: what your browser gives us to send them to your device.",
               "For cash out: the bank name, the account name and the last four digits of the account number. The full number is encrypted.",

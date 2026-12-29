@@ -113,6 +113,7 @@ const PRIVATE = [
   "savings_positions",
   "push_subscriptions",
   "circle_members",
+  "blocks",
   "activity",
 ];
 

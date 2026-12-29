@@ -82,6 +82,7 @@ export default function SettingsPage() {
 
         <SettingsGroup title="Session" tone="danger">
           <SettingsRow tone="danger" icon={<LogoutIcon className="h-4 w-4" />} label="Sign out" hint="You can sign back in with Google" onClick={() => setLeaving(true)} />
+          <SettingsRow href="/settings/blocked" icon={<ShieldIcon className="h-4 w-4" />} label="Blocked people" hint="People who cannot ask you for money" />
           <SettingsRow tone="danger" href="/settings/delete-account" icon={<ShieldIcon className="h-4 w-4" />} label="Delete account" hint="Remove your account for good" />
         </SettingsGroup>
       </div>

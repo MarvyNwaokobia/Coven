@@ -8,12 +8,13 @@ import { owedTotal, type OwedSummary } from "@/lib/owed";
 import { useCached } from "@/lib/useCached";
 
 /** On Home while anything is unpaid, either way. */
-export default function OwedCard({ userId }: { userId?: string }) {
+/** `changed` is anything that differs once a request is paid or declined, so the totals follow. */
+export default function OwedCard({ userId, changed }: { userId?: string; changed?: number }) {
   const [data, setData] = useCached<OwedSummary | null>("owed", null);
   useEffect(() => {
     if (!userId) return;
     api<OwedSummary>("/api/owed").then(setData).catch(() => {});
-  }, [userId, setData]);
+  }, [userId, setData, changed]);
 
   if (!data?.toYou?.length && !data?.byYou?.length) return null;
   return (

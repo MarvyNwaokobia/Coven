@@ -7,6 +7,7 @@ import type { ActivityType } from "@/lib/types";
 export const PUSH_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "payment_received",
   "request_received",
+  "request_rejected",
   "split_created",
   "payment_reminder",
   "goal_withdrawal_requested",

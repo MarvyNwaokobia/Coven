@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
 import OwedCard from "@/components/OwedCard";
+import RequestSafety from "@/components/RequestSafety";
 import ScheduledDue from "@/components/ScheduledDue";
 import PaymentSteps from "@/components/PaymentSteps";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
@@ -388,6 +389,12 @@ export default function HomePage() {
             </nav>
           )}
           </div>
+
+          {view === "all" && (
+            <div className="order-3 empty:hidden">
+              <OwedCard userId={user?.id} changed={requests.length} />
+            </div>
+          )}
         </div>
 
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
@@ -426,6 +433,7 @@ export default function HomePage() {
                         )}
                         {pendingId === r.id && stage && <div className="w-full"><PaymentSteps confirming={stage === "confirming"} /></div>}
                         <PaidFor value={chosenCategory(paidFor[r.id], r.note)} onChange={(c) => setPaidFor((now) => ({ ...now, [r.id]: c }))} />
+                        <RequestSafety requestId={r.id} username={r.from_user?.username ?? "them"} known={r.known} onBlocked={loadRequests} />
                         <div className="flex w-full gap-2 sm:w-auto">
                           <Button
                             variant="secondary"
@@ -514,7 +522,6 @@ export default function HomePage() {
 
           {view === "all" && (
             <div className="order-5 space-y-5">
-          <OwedCard userId={user?.id} />
           <SalesCard userId={user?.id} />
           <ScheduledDue />
           <MonthCard userId={user?.id} />

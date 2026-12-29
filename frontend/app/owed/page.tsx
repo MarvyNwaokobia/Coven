@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
+import RequestSafety from "@/components/RequestSafety";
 import { PageLoader } from "@/components/Loader";
 import { Alert, Avatar, Button, Card, EmptyState } from "@/components/ui";
 import { SwapIcon } from "@/components/Icons";
@@ -47,6 +48,19 @@ export default function OwedPage() {
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send the reminder");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function decline(o: Owed) {
+    setBusy("no" + o.id);
+    setError("");
+    try {
+      await api(`/api/payments/${o.id}/reject`, { json: {} });
+      load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not decline");
     } finally {
       setBusy("");
     }
@@ -116,11 +130,18 @@ export default function OwedPage() {
                               {o.remindedAt ? "✓ Reminded today" : `Remind @${o.username}`}
                             </Button>
                           )
+                        ) : o.kind === "request" ? (
+                          <div className="space-y-2">
+                            <div className="grid grid-cols-2 gap-2">
+                              <Button variant="secondary" size="md" loading={busy === "no" + o.id} onClick={() => decline(o)}>
+                                Decline
+                              </Button>
+                              <OpenButton href="/home#requests" label={`Pay ${formatUSDC(o.amount)}`} />
+                            </div>
+                            <RequestSafety requestId={o.id} username={o.username} known={o.known} onBlocked={load} />
+                          </div>
                         ) : (
-                          <OpenButton
-                            href={o.kind === "request" ? "/home#requests" : o.circleId ? `/circles/${o.circleId}` : "/circles"}
-                            label={o.late ? "Open the split" : `Pay ${formatUSDC(o.amount)}`}
-                          />
+                          <OpenButton href={o.circleId ? `/circles/${o.circleId}` : "/circles"} label={o.late ? "Open the split" : `Pay ${formatUSDC(o.amount)}`} />
                         )}
                       </div>
                     </Card>

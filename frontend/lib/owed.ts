@@ -13,6 +13,8 @@ export interface Owed {
   late: boolean;
   /** When you last reminded them, if within the past day. */
   remindedAt: string | null;
+  /** Whether you have paid each other before. */
+  known: boolean;
 }
 
 export interface OwedSummary {

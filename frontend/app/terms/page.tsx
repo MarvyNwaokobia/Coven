@@ -220,7 +220,7 @@ export default function TermsPage() {
           <p>
             <strong className="text-ink">How long we keep it.</strong> While your account is open. When you ask us to
             delete it, we delete or anonymise your personal data without undue delay, except records the law requires us
-            to keep. A report you make when you block someone, with any reason you give, is read by our team and kept for
+            to keep. A report you make about someone, with any reason you give, is read by our team and kept for
             safety even if you unblock them or delete your account. Records on the blockchain cannot be erased by anyone.
           </p>
           <p>

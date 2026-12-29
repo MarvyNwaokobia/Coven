@@ -118,20 +118,26 @@ async function block(userId: string, otherId: string): Promise<void> {
 }
 
 /** Blocks and reports whoever sent `requestId`, or invited you to `circleId`. They are not told. */
-export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; reason?: unknown }): Promise<void> {
+export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; reason?: unknown; block?: unknown }): Promise<void> {
+  // Reporting alone leaves what they sent where it is, so it can still be answered.
+  const blocking = from.block !== false;
+  const report = async (who: string, context: string) => {
+    // With no block to fall back on, a report that was not saved must not look sent.
+    if (!(await fileReport(userId, who, from.reason, context)) && !blocking) throw new TrackingError("Your report could not be sent. Please email us.");
+  };
   const admin = getSupabaseAdmin();
   if (from.circleId) {
     const { data: invite } = await admin.from("circle_invites").select("*").eq("circle_id", String(from.circleId)).eq("user_id", userId).maybeSingle();
     if (!invite) throw new TrackingError("Invitation not found");
     const { data: circle } = await admin.from("circles").select("name").eq("id", invite.circle_id).maybeSingle();
-    await block(userId, invite.invited_by);
-    return fileReport(userId, invite.invited_by, from.reason, `Invited them to the circle “${circle?.name ?? "unknown"}”`);
+    if (blocking) await block(userId, invite.invited_by);
+    return report(invite.invited_by, `Invited them to the circle “${circle?.name ?? "unknown"}”`);
   }
   const { data: request } = await admin.from("payment_requests").select("*").eq("id", String(from.requestId)).maybeSingle();
   if (!request || request.to_user_id !== userId) throw new TrackingError("Request not found");
-  await block(userId, request.from_user_id);
+  if (blocking) await block(userId, request.from_user_id);
   const about = request.note ? ` for “${request.note}”` : "";
-  await fileReport(userId, request.from_user_id, from.reason, `Asked them for ${formatUSDC(request.amount_usdc)}${about}`);
+  await report(request.from_user_id, `Asked them for ${formatUSDC(request.amount_usdc)}${about}`);
 }
 
 export async function blockedList(userId: string): Promise<{ id: string; username: string }[]> {

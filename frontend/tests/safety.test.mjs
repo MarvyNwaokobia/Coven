@@ -34,6 +34,20 @@ test("blocking declines what they asked, tells them nothing and stops new reques
   assert.equal(db.blocks.length, 0);
 });
 
+test("reporting alone blocks and declines nothing, and saying it twice keeps one report", async () => {
+  db.reports = [];
+  assert.equal((await callRoute(blocks, "ada", { requestId: "r2", block: false, reason: "Spam" })).status, 200);
+  assert.equal((await callRoute(blocks, "ada", { requestId: "r2", block: false, reason: "Scam" })).status, 200);
+  assert.deepEqual(db.payment_requests.map((r) => r.status), ["pending", "pending", "pending"]);
+  assert.equal((db.blocks ?? []).length, 0);
+  assert.deepEqual(db.reports.map((r) => [r.reported_id, r.reason]), [["mal", "Scam"]]);
+});
+
+test("says when a report could not be sent", async () => {
+  world.missingTables = ["reports"];
+  assert.match((await callRoute(blocks, "ada", { requestId: "r2", block: false })).body.error, /could not be sent/);
+});
+
 test("only the person asked can block from a request", async () => {
   assert.equal((await callRoute(blocks, "bob", { requestId: "r2" })).status, 400);
   assert.equal(db.blocks.length, 0);

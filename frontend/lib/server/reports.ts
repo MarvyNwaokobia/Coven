@@ -4,15 +4,20 @@ import { pushMessage } from "@/lib/server/push";
 import { missingTable } from "@/lib/server/categories";
 import { REPORT_REASON_MAX, type ReportedPerson } from "@/lib/reports";
 
-/** Saves a report and alerts the team. The block has already happened, so a failure here is logged and never thrown. */
-export async function fileReport(reporterId: string, reportedId: string, reason: unknown, context: string): Promise<void> {
+/** Saves a report and alerts the team. False when it could not be saved; never throws, so a block still stands. */
+export async function fileReport(reporterId: string, reportedId: string, reason: unknown, context: string): Promise<boolean> {
   const text = typeof reason === "string" ? reason.replace(/\s+/g, " ").trim().slice(0, REPORT_REASON_MAX) : "";
-  const { error } = await getSupabaseAdmin()
-    .from("reports")
-    .insert({ reporter_id: reporterId, reported_id: reportedId, reason: text || null, context });
+  const admin = getSupabaseAdmin();
+  const { data: waiting } = await admin.from("reports").select("id, reviewed_at").eq("reporter_id", reporterId).eq("reported_id", reportedId);
+  const open = (waiting ?? []).find((r) => !r.reviewed_at);
+  if (open) {
+    if (text) await admin.from("reports").update({ reason: text }).eq("id", open.id);
+    return true;
+  }
+  const { error } = await admin.from("reports").insert({ reporter_id: reporterId, reported_id: reportedId, reason: text || null, context });
   if (error) {
     if (!missingTable(error)) console.error("[report-failed]", reporterId, reportedId, error.message);
-    return;
+    return false;
   }
   const { data: who } = await getSupabaseAdmin().from("users").select("username").eq("id", reportedId).maybeSingle();
   await pushMessage(await teamIds(), {
@@ -21,6 +26,7 @@ export async function fileReport(reporterId: string, reportedId: string, reason:
     href: "/admin/reports",
     tag: "report",
   });
+  return true;
 }
 
 /** Everyone who has been reported, those still to be looked at first. Null before the migration has run. */

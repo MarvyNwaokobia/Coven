@@ -37,6 +37,7 @@ const names = ["alice", "bob", "carol", "eve"]; // eve is not in the circle
 const wallets = () => Object.fromEntries(names.map((n, i) => [n, chain?.addresses[i] ?? "0x" + (i + 1).toString(16).repeat(40)]));
 function seedUsers() {
   reset();
+  world.walletUsdc = 1000;
   const A = wallets();
   db.users = names.map((n) => ({ id: n, username: n, circle_wallet_id: "w-" + n, wallet_address: A[n] }));
   db.circle_members = ["alice", "bob", "carol"].map((u) => ({ circle_id: "c1", user_id: u }));

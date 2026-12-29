@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthedUser } from "@/lib/supabase";
 import { createContractExecutionChallenge, getCircleUserToken, getUsdcAllowance } from "@/lib/circle/wallets";
+import { shortOfFunds } from "@/lib/server/funds";
 import { getGoalForMember, goalPoolAddress, GOAL_STATUS, readGoalState, usdcBaseUnits } from "@/lib/server/goals";
 
 /**
@@ -58,6 +59,8 @@ export async function POST(
 
     const { userToken, encryptionKey } = await getCircleUserToken(user.id);
     const amountBase = usdcBaseUnits(amount);
+    const short = await shortOfFunds(user.circle_wallet_id, userToken, amount);
+    if (short) return NextResponse.json({ error: short }, { status: 400 });
 
     const allowance = await getUsdcAllowance(user.wallet_address, goalPoolAddress());
     if (allowance < BigInt(amountBase)) {

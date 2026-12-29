@@ -13,6 +13,9 @@ import { paySplitShare } from "@/lib/circle/splits";
 import { formatUSDC } from "@/lib/format";
 import type { AccountsSummary } from "@/lib/accounts";
 import type { Owed } from "@/lib/owed";
+import { checkAmount } from "@/lib/sendFrom";
+import { useWallet } from "@/lib/useWallet";
+import { useBalanceHidden } from "@/lib/useBalanceHidden";
 
 /**
  * Paying something you owe, start to finish: how much, from where, what for, then the PIN.
@@ -37,6 +40,15 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
   const amount = request ? Number(typed) || 0 : owed.amount;
   const difference = Math.round((amount - owed.amount) * 100) / 100;
   const from = accounts.some((a) => a.id === account && a.balance >= amount) ? account : "";
+  // Nothing over what is there gets as far as the PIN, the same rule as Send.
+  const wallet = useWallet();
+  const assigned = accounts.reduce((sum, a) => sum + a.balance, 0);
+  const picked = accounts.find((a) => a.id === from);
+  const source = picked
+    ? { id: picked.id, name: picked.name, balance: picked.balance }
+    : { id: "", name: "Main", balance: wallet === null ? null : Math.max(0, wallet - assigned) };
+  const [hidden] = useBalanceHidden(from || "main");
+  const stop = checkAmount(amount, source, wallet, (n) => (hidden ? "that much" : formatUSDC(n))).stop;
 
   async function pay() {
     setStage("pin");
@@ -120,9 +132,9 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
                 {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
                 <PaidFor value={chosenCategory(category, owed.what)} onChange={setCategory} />
                 {stage && <PaymentSteps confirming={stage === "confirming"} />}
-                {error && <Alert>{error}</Alert>}
-                <Button size="lg" fullWidth loading={stage !== null} disabled={!(amount > 0)} onClick={pay}>
-                  {amount > 0 ? `Pay ${formatUSDC(amount)}` : "Enter an amount"}
+                {(error || stop) && <Alert>{error || stop?.replace("to send", "to pay")}</Alert>}
+                <Button size="lg" fullWidth loading={stage !== null} disabled={!(amount > 0) || wallet === null || Boolean(stop)} onClick={pay}>
+                  {!(amount > 0) ? "Enter an amount" : wallet === null ? "Checking your balance…" : stop ? "Not enough to pay" : `Pay ${formatUSDC(amount)}`}
                 </Button>
               </>
             )}

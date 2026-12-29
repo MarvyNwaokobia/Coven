@@ -44,6 +44,7 @@ test("goal actions", { skip }, async (t) => {
   await (await pool.connect(S.bob).contribute(goalId, 100_000_000n)).wait();
 
   reset();
+  world.walletUsdc = 1000;
   db.users = names.map((n) => ({ id: n, username: n, circle_wallet_id: "w-" + n, wallet_address: A[n] }));
   db.circle_goals = [{ id: "g1", circle_id: "c1", contract_goal_id: goalId, creator_id: "alice", status: "open", collected_usdc: 400, target_amount_usdc: 1000, description: "Trip", dissolve_at: null, dissolve_initiator_id: null }];
   db.goal_members = names.map((n) => ({ goal_id: "g1", user_id: n }));

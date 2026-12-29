@@ -30,6 +30,7 @@ import {
 import CircleMembership from "@/components/CircleMembership";
 import { createSplit as createEscrowSplit, paySplitShare, splitAction, type SplitAction } from "@/lib/circle/splits";
 import { useAuth } from "@/lib/useAuth";
+import { useWallet } from "@/lib/useWallet";
 import { formatUSDC, relativeTime } from "@/lib/format";
 import type { Circle, Split, Payment, User, Goal } from "@/lib/types";
 import { UserGroupIcon, PlusIcon, TargetIcon, BanknoteIcon } from "@/components/Icons";
@@ -51,6 +52,8 @@ interface CircleDetail {
 export default function CircleDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const wallet = useWallet();
+  const over = (amount: number) => wallet !== null && amount > wallet;
   const [data, setData] = useState<CircleDetail | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -433,9 +436,11 @@ export default function CircleDetailPage() {
                     <Button
                       fullWidth
                       loading={payingSplit === s.id}
+                      disabled={over(Number(mine.amount_owed_usdc))}
                       onClick={() => paySplit(s.id)}
                     >
-                      Pay your share · {formatUSDC(mine.amount_owed_usdc)}
+                      {over(Number(mine.amount_owed_usdc)) ? "Not enough to pay " : "Pay your share · "}
+                      {formatUSDC(mine.amount_owed_usdc)}
                     </Button>
                   )}
 
@@ -570,12 +575,15 @@ export default function CircleDetailPage() {
                         />
                         <Button
                           loading={acting}
-                          disabled={!parseFloat(contributeAmounts[g.id] ?? "")}
+                          disabled={!parseFloat(contributeAmounts[g.id] ?? "") || over(parseFloat(contributeAmounts[g.id] ?? ""))}
                           onClick={() => handleContribute(g.id)}
                         >
                           Contribute
                         </Button>
                       </div>
+                      {over(parseFloat(contributeAmounts[g.id] ?? "")) && (
+                        <p className="text-xs font-semibold text-neg">That is more than your wallet holds.</p>
+                      )}
 
                       {Number(g.collected_usdc) > 0 && (
                         <div className="flex gap-2 border-t border-line pt-3.5">

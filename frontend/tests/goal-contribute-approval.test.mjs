@@ -33,6 +33,7 @@ test("contributions approve exactly what is needed, not an unlimited amount", { 
   const goalId = iface.parseLog(created.logs[0]).args.goalId;
 
   reset();
+  world.walletUsdc = 1000;
   db.users = [{ id: "alice", username: "alice", circle_wallet_id: "w-alice", wallet_address: aliceAddress }];
   db.circle_goals = [{ id: "g1", circle_id: "c1", contract_goal_id: goalId, creator_id: "alice", status: "open", collected_usdc: 0, target_amount_usdc: 1000, description: "Trip" }];
   db.goal_members = [{ goal_id: "g1", user_id: "alice" }];
@@ -47,6 +48,11 @@ test("contributions approve exactly what is needed, not an unlimited amount", { 
 
   try {
     // ---- first contribution: no allowance yet, so an approve for exactly 100, not unlimited
+    world.walletUsdc = 40;
+    const over = await callRoute(contributeChallenge, "alice", { amountUsdc: 100 }, P);
+    check("more than the wallet holds -> refused before any PIN", over.status === 400 && /holds 40\.00/.test(over.body.error) && world.challenges.length === 0, over);
+    world.walletUsdc = 1000;
+
     let r = await callRoute(contributeChallenge, "alice", { amountUsdc: 100 }, P);
     check("no allowance yet -> the approve step, for exactly 100 USDC (not MaxUint256)",
       r.status === 200 && r.body.step === "approve" && last().abiFunctionSignature === "approve(address,uint256)"

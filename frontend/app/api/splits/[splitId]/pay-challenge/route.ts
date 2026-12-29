@@ -3,6 +3,7 @@ import { getAuthedUser } from "@/lib/supabase";
 import { isSuspended } from "@/lib/server/suspension";
 import { PAYEE_SUSPENDED_MESSAGE } from "@/lib/suspension";
 import { createContractExecutionChallenge, getCircleUserToken, getUsdcAllowance } from "@/lib/circle/wallets";
+import { shortOfFunds } from "@/lib/server/funds";
 import { getSplitForParticipant, readSplitState, SPLIT_STATUS, splitEscrowAddress } from "@/lib/server/splits";
 
 /**
@@ -46,6 +47,9 @@ export async function POST(
     if (chain.paidByWallet) return NextResponse.json({ error: "You have already paid" }, { status: 409 });
 
     const { userToken, encryptionKey } = await getCircleUserToken(user.id);
+    // USDC has 6 decimals.
+    const short = await shortOfFunds(user.circle_wallet_id, userToken, Number(chain.owedByWallet) / 1e6);
+    if (short) return NextResponse.json({ error: short }, { status: 400 });
     const allowance = await getUsdcAllowance(user.wallet_address, splitEscrowAddress());
     if (allowance < chain.owedByWallet) {
       const { challengeId } = await createContractExecutionChallenge({

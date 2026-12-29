@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { isSuspended } from "@/lib/server/suspension";
 import { PAYEE_SUSPENDED_MESSAGE } from "@/lib/suspension";
-import { getCircleUserToken, createTransferChallenge, findUSDCBalance } from "@/lib/circle/wallets";
+import { getCircleUserToken, createTransferChallenge } from "@/lib/circle/wallets";
+import { shortOfFunds } from "@/lib/server/funds";
 import { offrampCollectionAddress, offrampCredentialsConfigured, roundUsdc } from "@/lib/server/offramp";
 
 type ChallengeRequest =
@@ -121,10 +122,8 @@ export async function POST(req: Request) {
 
     const { userToken, encryptionKey } = await getCircleUserToken(user.id);
     // Said here, before the PIN, rather than as a failed transfer after it.
-    const held = await findUSDCBalance(user.circle_wallet_id, userToken);
-    if (held !== null && amount > Number(held)) {
-      return NextResponse.json({ error: `Not enough money: your wallet holds ${Number(held).toFixed(2)} USDC.` }, { status: 400 });
-    }
+    const short = await shortOfFunds(user.circle_wallet_id, userToken, amount);
+    if (short) return NextResponse.json({ error: short }, { status: 400 });
     const { challengeId } = await createTransferChallenge({
       userToken,
       walletId: user.circle_wallet_id,

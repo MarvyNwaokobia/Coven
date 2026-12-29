@@ -42,12 +42,18 @@ export default function KeyboardAware() {
       }, 60);
     };
 
+    // iPhone says nothing when the field being typed in leaves with its screen, which would
+    // leave the bottom bar hidden on every screen after it.
+    const gone = new MutationObserver(() => root.hasAttribute("data-typing") && !typing() && update());
+    gone.observe(document.body, { childList: true, subtree: true });
+
     document.addEventListener("focusin", update);
     document.addEventListener("focusout", update);
     view?.addEventListener("resize", resized);
     view?.addEventListener("scroll", measure);
     return () => {
       clearTimeout(timer);
+      gone.disconnect();
       document.removeEventListener("focusin", update);
       document.removeEventListener("focusout", update);
       view?.removeEventListener("resize", resized);

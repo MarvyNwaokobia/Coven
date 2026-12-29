@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { encrypt, last4 } from "@/lib/crypto";
 import { NIGERIAN_BANKS } from "@/lib/yellowcard/offramp";
+import { offrampCollectionAddress, offrampCredentialsConfigured } from "@/lib/server/offramp";
 
 /** GET /api/banks - the user's saved bank accounts (numbers redacted). */
 export async function GET(req: Request) {
@@ -16,7 +17,9 @@ export async function GET(req: Request) {
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  return NextResponse.json({ accounts: data, banks: NIGERIAN_BANKS });
+  // Said up front, so nobody fills in the whole thing to be refused at the end.
+  const available = Boolean(offrampCollectionAddress()) && offrampCredentialsConfigured();
+  return NextResponse.json({ accounts: data, banks: NIGERIAN_BANKS, available });
 }
 
 /**

@@ -1,5 +1,6 @@
 "use client";
 
+import PersonAvatar from "@/components/PersonAvatar";
 import LocalQuote from "@/components/LocalQuote";
 import SpareNote from "@/components/SpareNote";
 import { Suspense, useEffect, useState } from "react";
@@ -18,7 +19,7 @@ import { AmountPad } from "@/components/NumberPad";
 import SendFrom from "@/components/accounts/SendFrom";
 import { checkAmount, type Source } from "@/lib/sendFrom";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
-import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
+import { Button, Input, Card, AmountInput, Alert } from "@/components/ui";
 import { SendIcon } from "@/components/Icons";
 import SafetyNotes from "@/components/SafetyNotes";
 import type { Safety } from "@/lib/safety";
@@ -255,7 +256,7 @@ function SendFlow() {
           <div className="animate-fade-up mt-6 space-y-4">
             <Card className="space-y-4 p-5">
               <div className="flex items-center gap-3">
-                <Avatar username={recipient} size={48} />
+                <PersonAvatar username={recipient} size={48} />
                 <div className="min-w-0">
                   <p className="truncate text-base font-bold text-ink">@{recipient}</p>
                   <p className="truncate text-xs text-ink-mute">

@@ -1,10 +1,11 @@
 "use client";
 
+import PersonAvatar from "@/components/PersonAvatar";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
-import { Button, Input, Card, Avatar, Alert, SectionHeading } from "@/components/ui";
+import { Button, Input, Card, Alert, SectionHeading } from "@/components/ui";
 import { UserGroupIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -100,7 +101,7 @@ export default function CreateCirclePage() {
               {members.map((m) => (
                 <li key={m.id}>
                   <span className="flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pl-1 pr-1.5 text-xs font-semibold text-ink shadow-e1">
-                    <Avatar username={m.username} size={22} ring={false} />@{m.username}
+                    <PersonAvatar username={m.username} size={22} ring={false} />@{m.username}
                     <button
                       aria-label={`Remove @${m.username}`}
                       className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full text-ink-mute transition-colors duration-200 hover:bg-neg-soft hover:text-neg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

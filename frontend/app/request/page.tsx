@@ -1,12 +1,13 @@
 "use client";
 
+import PersonAvatar from "@/components/PersonAvatar";
 import { AmountPad } from "@/components/NumberPad";
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
-import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
+import { Button, Input, Card, AmountInput, Alert } from "@/components/ui";
 import { MailIcon, RequestIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -87,7 +88,7 @@ function RequestFlow() {
         ) : (
           <div className="space-y-3">
             <Card className="flex items-center gap-3 py-2">
-              <Avatar username={payer} size={36} />
+              <PersonAvatar username={payer} size={36} />
               <p className="min-w-0 flex-1 truncate font-bold text-ink">@{payer}</p>
               <Button variant="ghost" size="sm" onClick={() => setPayer(null)}>
                 Change

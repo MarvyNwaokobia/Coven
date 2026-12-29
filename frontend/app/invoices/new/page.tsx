@@ -1,11 +1,12 @@
 "use client";
 
+import PersonAvatar from "@/components/PersonAvatar";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
 import AppShell from "@/components/AppShell";
 import LocalQuote from "@/components/LocalQuote";
 import UserSearch from "@/components/UserSearch";
-import { Alert, Avatar, Button, Card, Input } from "@/components/ui";
+import { Alert, Button, Card, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { formatUSDC } from "@/lib/format";
 import { MAX_INVOICE_NOTE, MAX_ITEM_NAME, MAX_ITEMS, totalOf } from "@/lib/invoices";
@@ -46,7 +47,7 @@ export default function NewInvoicePage() {
         ) : (
           <form onSubmit={send} className="space-y-3">
             <Card className="flex items-center gap-3 py-2">
-              <Avatar username={to} size={36} />
+              <PersonAvatar username={to} size={36} />
               <p className="min-w-0 flex-1 truncate font-bold text-ink">@{to}</p>
               <Button type="button" variant="ghost" size="sm" onClick={() => setTo("")}>Change</Button>
             </Card>

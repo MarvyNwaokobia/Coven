@@ -44,7 +44,7 @@ interface CircleDetail {
   goals: Goal[];
   invited?: string[];
   payments: (Payment & {
-    from_user?: { username: string };
+    from_user?: { username: string; avatar_url?: string | null };
     to_user?: { username: string };
   })[];
 }
@@ -734,7 +734,7 @@ export default function CircleDetailPage() {
                   style={{ ["--i" as string]: i }}
                   className="flex items-center gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-surface-2/60"
                 >
-                  <Avatar username={p.from_user?.username ?? "?"} size={36} />
+                  <Avatar username={p.from_user?.username ?? "?"} avatarUrl={p.from_user?.avatar_url} size={36} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">
                       @{p.from_user?.username} paid @{p.to_user?.username}

@@ -1,7 +1,7 @@
 "use client";
 
+import PersonAvatar from "@/components/PersonAvatar";
 import { useEffect } from "react";
-import { Avatar } from "./ui";
 import { CheckCircleIcon } from "./Icons";
 import { formatUSDC } from "@/lib/format";
 
@@ -35,7 +35,7 @@ export default function PaymentSuccess({
     >
       <div className="relative">
         <div className="ripple absolute inset-0" aria-hidden="true" />
-        <Avatar username={username} size={88} ring={false} />
+        <PersonAvatar username={username} size={88} ring={false} />
         <span
           aria-hidden="true"
           className="on-hero-solid animate-scale-in absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full shadow-e2"

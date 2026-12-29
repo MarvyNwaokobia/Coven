@@ -37,7 +37,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
-- [x] Sign out ends this device only (all devices is a separate choice); an ended sign-in asks you to sign in instead of showing "Unauthorized" (not pushed)
+- [x] Sign out ends this device only (all devices is a separate choice); an ended sign-in asks you to sign in instead of showing "Unauthorized"
 - [x] Unpaid invoices show under Owed to you and You owe, with reminders (not pushed)
 - [x] Save when you pay: round up or a percent, into one account (live, and seen working). Saving from money coming in was already there
 - [x] Pages no longer slide sideways on iPhone (date boxes)

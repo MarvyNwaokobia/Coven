@@ -10,7 +10,7 @@ import { REPORT_REASON_MAX, REPORT_REASONS } from "@/lib/reports";
  * Under a money request or circle invitation: a way to report the person behind it, block them,
  * or both.
  */
-export default function RequestSafety({ from, username, onBlocked }: { from: { requestId: string } | { circleId: string }; username: string; onBlocked: () => void }) {
+export default function RequestSafety({ from, username, onBlocked }: { from: { requestId: string } | { circleId: string } | { invoiceId: string }; username: string; onBlocked: () => void }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<"report" | "block" | "both" | null>(null);
   const [reported, setReported] = useState(false);

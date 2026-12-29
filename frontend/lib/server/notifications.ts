@@ -116,6 +116,18 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
       title: "Waiting for money",
       body: `There isn't ${amount ?? "enough"} for “${a.note ?? "your plan"}” yet. Add money, change the amount, skip it or pause.`,
     },
+    invoice_received: {
+      title: "New invoice",
+      body: `You have an invoice${amount ? ` for ${amount}` : ""}. Open it to see what it is for.`,
+    },
+    invoice_paid: {
+      title: "Invoice paid",
+      body: `Your invoice${amount ? ` for ${amount}` : ""} was paid`,
+    },
+    invoice_declined: {
+      title: "Invoice declined",
+      body: `Your invoice${amount ? ` for ${amount}` : ""} was declined${a.note ? `: “${a.note}”` : ""}`,
+    },
     auto_short_soon: {
       title: "Not enough for the next one",
       body: `“${a.note ?? "Your plan"}” needs ${amount ?? "more money"}${amount ? " more" : ""} before its next turn`,
@@ -163,6 +175,10 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
       return "/plans";
     case "money_due":
       return "/scheduled";
+    case "invoice_received":
+    case "invoice_paid":
+    case "invoice_declined":
+      return a.reference_id ? `/invoices/${a.reference_id}` : "/invoices";
     case "circle_invited":
       return "/circles";
     case "circle_accepted":

@@ -194,7 +194,10 @@ export type ActivityType =
   | "auto_save_skipped"
   | "auto_save_ended"
   | "auto_short_soon"
-  | "auto_paused";
+  | "auto_paused"
+  | "invoice_received"
+  | "invoice_paid"
+  | "invoice_declined";
 
 export interface ActivityItem {
   id: string;

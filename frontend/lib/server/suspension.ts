@@ -27,6 +27,8 @@ export async function setSuspended(userId: string, suspended: boolean): Promise<
 
   const { error: asks } = await admin.from("payment_requests").update({ status: "cancelled" }).eq("from_user_id", userId).eq("status", "pending");
   if (asks) throw new Error(asks.message);
+  const { error: bills } = await admin.from("invoices").update({ status: "cancelled" }).eq("from_user_id", userId).eq("status", "open");
+  if (bills && !missingTable(bills)) throw new Error(bills.message);
   const { error: invites } = await admin.from("circle_invites").delete().eq("invited_by", userId);
   if (invites && !missingTable(invites)) throw new Error(invites.message);
 }

@@ -17,8 +17,10 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     a: "Tap Receive on Home and share your @username, QR code or wallet address. Money from another wallet must be USDC on the Arc network." },
   { id: "faucet", q: "How do I get free test USDC?", words: "faucet test money free testnet tokens", only: "testnet",
     a: "Go to Settings, then Free test USDC. It's test money with no real value." },
-  { id: "request", q: "How do I request money?", asks: ["how does request work", "send a request", "make a money request", "request money from a friend", "ask someone to pay me", "bill someone", "what is request", "collect money from someone", "where do I request", "send an invoice", "ask my friend for 10 USDC", "ask a friend for a refund"], words: "request money from friend ask payment owe me expire",
+  { id: "request", q: "How do I request money?", asks: ["how does request work", "send a request", "make a money request", "request money from a friend", "ask someone to pay me", "bill someone", "what is request", "collect money from someone", "where do I request", "ask my friend for 10 USDC", "ask a friend for a refund"], words: "request money from friend ask payment owe me expire",
     a: "Tap Request on Home, choose the person, enter the amount and say what it is for. No money moves until they pay. A request expires after 7 days, and you can remind them from Who owes what." },
+  { id: "invoice", q: "How do I send an invoice?", asks: ["send an invoice", "how do invoices work", "create an invoice", "bill a customer", "I received an invoice", "where are my invoices", "send a receipt with items", "charge a client for work"], words: "invoice customer client items quantity goods",
+    a: "Tap Request on Home, then Send an invoice. Choose the customer, list the items and prices, and send it. They can pay or decline it, and you can cancel it or share its link. Only the two of you can open it." },
   { id: "decline", q: "How do I pay or decline a request?", asks: ["pay a request", "decline a request", "reject a request", "pay less than requested", "someone requested money from me how do I pay", "refuse a request", "I don't want to pay this request", "I got a request what do I do", "say no to a request"], words: "reject refuse part payment pay less different amount someone asking me",
     a: "Open Who owes what on Home and tap You owe. Tap Pay (you can change the amount) or Decline. You can add a reason when you decline, if you like." },
   { id: "stranger", q: "Someone I don't know is asking me for money", asks: ["is this a scam request", "I got a weird request", "a scammer is asking for money", "block someone", "report someone", "a scammer is requesting money", "someone is trying to scam me", "someone wants to scam me", "is this a fraud"], words: "scam scammer fraud fake suspicious stranger phishing report block spam harass",
@@ -112,7 +114,7 @@ export const HELP_ANSWERS: HelpAnswer[] = [
 /** Every answer sits under one topic, so it can be browsed without typing. */
 export const TOPICS: { name: string; ids: string[] }[] = [
   { name: "Sending and receiving", ids: ["send", "receive", "faucet", "external", "time", "limit", "fees", "nearby", "failed", "wrong-person", "cashout"] },
-  { name: "Requests, splits and circles", ids: ["request", "decline", "owed", "split", "circles", "leave", "invite"] },
+  { name: "Requests, splits and circles", ids: ["request", "invoice", "decline", "owed", "split", "circles", "leave", "invite"] },
   { name: "Safety and scams", ids: ["scammed", "stranger", "unblock", "hacked", "lost-phone", "pin", "questions", "safe"] },
   { name: "Saving and budgeting", ids: ["accounts", "lock", "autosave", "earn", "loans", "budget", "cash", "scheduled", "statement", "business"] },
   { name: "Your account and the app", ids: ["signup", "signin", "signout", "username", "profile", "currency", "hide", "notifications", "install", "stuck", "suspended", "delete", "privacy", "company", "contact"] },

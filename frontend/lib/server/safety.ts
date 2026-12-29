@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase";
 import { missingTable, TrackingError } from "@/lib/server/categories";
 import { imitates, type Safety } from "@/lib/safety";
 import { fileReport } from "@/lib/server/reports";
+import { declineAllFrom } from "@/lib/server/invoices";
 import { formatUSDC } from "@/lib/format";
 
 /** An account younger than this is called new. */
@@ -113,12 +114,13 @@ async function block(userId: string, otherId: string): Promise<void> {
     .eq("from_user_id", otherId)
     .eq("status", "pending");
   if (declined) throw new Error(declined.message);
+  await declineAllFrom(userId, otherId);
   const { error: invites } = await admin.from("circle_invites").delete().eq("user_id", userId).eq("invited_by", otherId);
   if (invites && !missingTable(invites)) throw new Error(invites.message);
 }
 
 /** Blocks and reports whoever sent `requestId`, or invited you to `circleId`. They are not told. */
-export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; reason?: unknown; block?: unknown; report?: unknown }): Promise<void> {
+export async function blockSender(userId: string, from: { requestId?: unknown; circleId?: unknown; invoiceId?: unknown; reason?: unknown; block?: unknown; report?: unknown }): Promise<void> {
   // Reporting alone leaves what they sent where it is, so it can still be answered.
   const blocking = from.block !== false;
   if (!blocking && from.report === false) throw new TrackingError("Choose to report or block");
@@ -135,6 +137,12 @@ export async function blockSender(userId: string, from: { requestId?: unknown; c
     const { data: circle } = await admin.from("circles").select("name").eq("id", invite.circle_id).maybeSingle();
     if (blocking) await block(userId, invite.invited_by);
     return report(invite.invited_by, `Invited them to the circle “${circle?.name ?? "unknown"}”`);
+  }
+  if (from.invoiceId) {
+    const { data: invoice } = await admin.from("invoices").select("*").eq("id", String(from.invoiceId)).maybeSingle();
+    if (!invoice || invoice.to_user_id !== userId) throw new TrackingError("Invoice not found");
+    if (blocking) await block(userId, invoice.from_user_id);
+    return report(invoice.from_user_id, `Sent them an invoice for ${formatUSDC(invoice.total_usdc)}`);
   }
   const { data: request } = await admin.from("payment_requests").select("*").eq("id", String(from.requestId)).maybeSingle();
   if (!request || request.to_user_id !== userId) throw new TrackingError("Request not found");

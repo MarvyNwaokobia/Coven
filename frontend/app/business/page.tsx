@@ -44,6 +44,12 @@ export default function BusinessPage() {
     <AppShell title={data?.business?.name ?? "Your sales"} back action={<EyeToggle compact scope="history" />}>
       <div className="mx-auto max-w-lg space-y-4">
         {error && <Alert>{error}</Alert>}
+        {data?.business && (
+          <Link href="/invoices" className="flex min-h-12 items-center justify-between gap-3 rounded-2xl border border-accent-line bg-accent-soft px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span className="font-bold text-ink">Invoices</span>
+            <span className="font-bold text-accent">Bill a customer</span>
+          </Link>
+        )}
         {!data || !totals ? (
           !error && <PageLoader />
         ) : !data.business ? (

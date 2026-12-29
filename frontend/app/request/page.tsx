@@ -2,6 +2,7 @@
 
 import { AmountPad } from "@/components/NumberPad";
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
@@ -68,6 +69,12 @@ function RequestFlow() {
     <AppShell title="Request payment" back flow onBack={payer ? () => setPayer(null) : undefined}>
       <div className="mx-auto max-w-lg">
         {intoName && <p className="mb-3 text-sm text-ink-soft">When it is paid, the money goes into <strong className="text-ink">{intoName}</strong>.</p>}
+        {!payer && (
+          <Link href="/invoices" className="mb-3 flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-surface px-4 text-sm shadow-e1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <span className="text-ink-soft">Billing for goods or work?</span>
+            <span className="font-bold text-accent">Send an invoice</span>
+          </Link>
+        )}
         {!payer ? (
           <UserSearch
             label="Who owes you?"

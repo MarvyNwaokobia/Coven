@@ -1,5 +1,6 @@
 "use client";
 
+import LocalQuote from "@/components/LocalQuote";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -287,6 +288,7 @@ function SendFlow() {
                   <dd className="amount text-lg font-extrabold text-ink">{formatUSDC(amt)}</dd>
                 </div>
               </dl>
+              <LocalQuote amount={amt} />
             </Card>
 
             {known?.available && (

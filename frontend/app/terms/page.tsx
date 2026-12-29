@@ -155,7 +155,7 @@ export default function TermsPage() {
           />
           <p>
             We can limit, suspend or close access to the app for anyone who does. We cannot move money out of your wallet,
-            but we can stop the app from working for you. A suspended account cannot request money or invite people, and what it was asking
+            but we can stop the app from working for you. A suspended account cannot request money, send invoices or invite people, and what it was asking
             for is cancelled. It can still move its own money.
           </p>
         </Sec>
@@ -168,7 +168,7 @@ export default function TermsPage() {
               "Your @username, display name, picture and, if you add them, your phone number and a short line about you.",
               "Profile details, if you fill them in: full name, phone number, country, gender, job, employer, where your money comes from and your salary.",
               "Your wallet address and wallet ID.",
-              "Payment records: who paid whom, the amount, the time, the transaction hash and any note. Also requests, splits, circles and goals you take part in.",
+              "Payment records: who paid whom, the amount, the time, the transaction hash and any note. Also requests, invoices and the items on them, splits, circles and goals you take part in.",
               "What you set up to manage money: accounts, monthly limits, scheduled payments, the categories you give payments, cash spending you write down, and who you have blocked or reported.",
               "If you sell with Coven: your business name and what you sell.",
               "If you turn on alerts: what your browser gives us to send them to your device.",

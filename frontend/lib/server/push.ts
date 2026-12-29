@@ -21,6 +21,9 @@ export const PUSH_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "auto_save_ended",
   "auto_short_soon",
   "auto_paused",
+  "invoice_received",
+  "invoice_paid",
+  "invoice_declined",
   "offramp_completed",
   "offramp_failed",
 ]);

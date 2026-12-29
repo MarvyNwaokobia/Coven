@@ -8,6 +8,7 @@ export type TransferChallengeRequest =
   | { kind: "circle-member"; toUsername: string; amountUsdc: number }
   | { kind: "request"; requestId: string; amountUsdc?: number }
   | { kind: "split"; splitId: string }
+  | { kind: "invoice"; invoiceId: string }
   | { kind: "cashout"; amountUsdc: number };
 
 /**

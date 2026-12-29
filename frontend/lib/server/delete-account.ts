@@ -145,6 +145,8 @@ export async function deleteAccount(user: Leaver, typed: unknown): Promise<void>
   await must(admin.from("bank_accounts").delete().eq("user_id", user.id));
   await must(admin.from("payment_requests").update({ status: "cancelled" }).eq("from_user_id", user.id).eq("status", "pending"));
   await must(admin.from("payment_requests").update({ status: "cancelled" }).eq("to_user_id", user.id).eq("status", "pending"));
+  await must(admin.from("invoices").update({ status: "cancelled" }).eq("from_user_id", user.id).eq("status", "open"));
+  await must(admin.from("invoices").update({ status: "cancelled" }).eq("to_user_id", user.id).eq("status", "open"));
   // Other people's reminders to pay this person become plain reminders.
   await must(admin.from("scheduled_payments").update({ to_username: null }).eq("to_username", user.username));
 

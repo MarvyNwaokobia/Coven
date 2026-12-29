@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PayFrom from "@/components/accounts/PayFrom";
+import LocalQuote from "@/components/LocalQuote";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import PaymentSteps from "@/components/PaymentSteps";
 import SafetyNotes from "@/components/SafetyNotes";
@@ -131,6 +132,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
                 )}
                 {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
                 <PaidFor value={chosenCategory(category, owed.what)} onChange={setCategory} />
+                <LocalQuote amount={amount} />
                 {stage && <PaymentSteps confirming={stage === "confirming"} />}
                 {(error || stop) && <Alert>{error || stop?.replace("to send", "to pay")}</Alert>}
                 <Button size="lg" fullWidth loading={stage !== null} disabled={!(amount > 0) || wallet === null || Boolean(stop)} onClick={pay}>

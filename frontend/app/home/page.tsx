@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import MonthCard from "@/components/MonthCard";
 import OwedCard from "@/components/OwedCard";
+import InvoicesCard from "@/components/InvoicesCard";
 import CircleInvites from "@/components/CircleInvites";
 import ScheduledDue from "@/components/ScheduledDue";
 import SalesCard from "@/components/SalesCard";
@@ -320,6 +321,7 @@ export default function HomePage() {
           {view === "all" && (
             <div className="order-3 empty:hidden">
               <OwedCard userId={user?.id} />
+              <InvoicesCard userId={user?.id} />
             </div>
           )}
         </div>

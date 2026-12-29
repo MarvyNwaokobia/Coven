@@ -3,6 +3,8 @@ import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { isSuspended } from "@/lib/server/suspension";
 import { PAYEE_SUSPENDED_MESSAGE } from "@/lib/suspension";
 import { getCircleUserToken, createTransferChallenge } from "@/lib/circle/wallets";
+import { TrackingError } from "@/lib/server/categories";
+import { payableInvoice } from "@/lib/server/invoices";
 import { shortOfFunds } from "@/lib/server/funds";
 import { offrampCollectionAddress, offrampCredentialsConfigured, roundUsdc } from "@/lib/server/offramp";
 
@@ -11,6 +13,7 @@ type ChallengeRequest =
   | { kind: "circle-member"; toUsername: string; amountUsdc: number }
   | { kind: "request"; requestId: string; amountUsdc?: number }
   | { kind: "split"; splitId: string }
+  | { kind: "invoice"; invoiceId: string }
   | { kind: "cashout"; amountUsdc: number };
 
 /**
@@ -73,6 +76,15 @@ export async function POST(req: Request) {
       destinationAddress = fromUser.wallet_address;
       amount = body.amountUsdc === undefined ? Number(request.amount_usdc) : roundUsdc(Number(body.amountUsdc));
       if (!(amount > 0)) return NextResponse.json({ error: "Enter an amount above zero" }, { status: 400 });
+    } else if (body.kind === "invoice") {
+      try {
+        const invoice = await payableInvoice(user.id, String(body.invoiceId));
+        destinationAddress = invoice.seller.wallet_address;
+        amount = invoice.amount;
+      } catch (e) {
+        if (e instanceof TrackingError) return NextResponse.json({ error: e.message }, { status: 409 });
+        throw e;
+      }
     } else if (body.kind === "split") {
       const { data: split } = await admin
         .from("splits")

@@ -96,6 +96,18 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
       title: "Withdrawal needs your approval",
       body: `@${who ?? "Someone"} requested to withdraw${amount ? ` ${amount}` : ""} - approve to release it`,
     },
+    savings_unlocked: {
+      title: "Your lock is open",
+      body: `“${a.note ?? "Your lock"}” can be taken out now${amount ? ` (${amount})` : ""}`,
+    },
+    savings_goal_reached: {
+      title: "Goal reached 🎉",
+      body: `You've saved your goal for “${a.note ?? "your target"}”`,
+    },
+    money_due: {
+      title: "Money due",
+      body: `“${a.note ?? "A scheduled payment"}” is due${amount ? ` (${amount})` : ""}. Nothing is sent until you confirm.`,
+    },
     goal_withdrawn: {
       title: "Goal withdrawn",
       body: `A savings goal was withdrawn${amount ? ` (${amount})` : ""}`,
@@ -120,6 +132,11 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
       return "/history";
     case "request_received":
       return "/owed?you";
+    case "savings_unlocked":
+    case "savings_goal_reached":
+      return "/savings";
+    case "money_due":
+      return "/scheduled";
     case "circle_invited":
       return "/circles";
     case "circle_accepted":

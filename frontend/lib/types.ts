@@ -186,7 +186,10 @@ export type ActivityType =
   | "goal_created"
   | "goal_target_reached"
   | "goal_withdrawal_requested"
-  | "goal_withdrawn";
+  | "goal_withdrawn"
+  | "savings_unlocked"
+  | "savings_goal_reached"
+  | "money_due";
 
 export interface ActivityItem {
   id: string;

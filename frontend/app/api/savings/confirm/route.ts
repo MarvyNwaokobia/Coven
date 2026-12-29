@@ -3,6 +3,7 @@ import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { resolveAndVerifyRecentContractExecution } from "@/lib/circle/wallets";
 import { cleanName, movementFromTx, savingsVaultAddress } from "@/lib/server/savings";
 import { recordSavingsTransfer } from "@/lib/server/accounts";
+import { savingsAlerts } from "@/lib/server/alerts";
 import { isUniqueViolation } from "@/lib/server/payments";
 
 async function movementRecorded(txHash: string): Promise<boolean> {
@@ -84,6 +85,11 @@ export async function POST(req: Request) {
         console.error("Could not update the account:", e);
         accountUpdated = false;
       });
+    }
+
+    // A goal can be reached by this very deposit: say so now rather than tomorrow. Never fails the save.
+    if (movement.type === "deposit" || movement.type === "open") {
+      await savingsAlerts(user.id, user.wallet_address).catch((e) => console.error("Could not check savings alerts:", e));
     }
 
     return NextResponse.json({ movement, accountUpdated });

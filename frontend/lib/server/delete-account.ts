@@ -107,6 +107,7 @@ const PRIVATE = [
   "business_profiles",
   "cash_expenses",
   "scheduled_payments",
+  "alerts_sent",
   "nearby_presence",
   "account_entries",
   "accounts",

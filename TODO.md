@@ -5,10 +5,10 @@ Nothing left from the last round; see Check by hand.
 
 ## Features
 - [ ] Read through the help answers and tell me what people ask that they miss
-- [ ] Savings notifications
+- [ ] Savings and scheduled money alerts: run migration 026, add `CRON_SECRET` in Vercel
 - [ ] Auto-save: scheduled, on spend and on receive
 - [ ] Exchange quotes and invoices
-- [ ] Phone notifications for scheduled money (today it only reminds inside the app)
+- [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
 - [ ] Cash out (waiting on the payout provider; try business verification again as Kobia Orbis)
 - [ ] Paying from another blockchain
 
@@ -27,7 +27,7 @@ Nothing left from the last round; see Check by hand.
 - [ ] Pull to refresh on a phone
 
 ## Mainnet and launch
-- [ ] Bring the mainnet database back, then run migrations 008 to 025 (016 first: it protects email addresses)
+- [ ] Bring the mainnet database back, then run migrations 008 to 026 (016 first: it protects email addresses)
 - [ ] Add `ADMIN_EMAILS` to the mainnet project in Vercel
 - [ ] Outside audit before locks and goals go on mainnet
 - [ ] Before cash out opens: stop a cash out and the same cash being logged counting twice

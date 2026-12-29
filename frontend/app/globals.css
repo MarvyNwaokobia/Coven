@@ -230,6 +230,18 @@ body {
   --hero: linear-gradient(150deg, #e0417f, #b01b60 55%, #7a0f46);
 }
 
+/* The tick and button on the "sent" screen, which sits on --hero: white with the theme's colour,
+   except where gold or champagne is the colour and can be the fill itself. */
+.on-hero-solid {
+  background: #fff;
+  color: var(--color-brand);
+}
+:root[data-theme="green"] .on-hero-solid,
+:root[data-theme="black"] .on-hero-solid {
+  background: var(--color-brand);
+  color: var(--on-brand);
+}
+
 /* Text on a filled brand or accent surface: gold and champagne need dark text, not white. */
 :root[data-theme] .bg-brand {
   color: var(--on-brand, #fff);

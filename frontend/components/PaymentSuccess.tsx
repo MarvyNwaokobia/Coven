@@ -38,7 +38,7 @@ export default function PaymentSuccess({
         <Avatar username={username} size={88} ring={false} />
         <span
           aria-hidden="true"
-          className="animate-scale-in absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full bg-pos text-white ring-4 ring-brand"
+          className="on-hero-solid animate-scale-in absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full shadow-e2"
           style={{ animationDelay: "260ms" }}
         >
           <CheckCircleIcon className="h-5 w-5" />
@@ -62,7 +62,7 @@ export default function PaymentSuccess({
 
       <button
         onClick={onDone}
-        className="animate-fade-up mt-10 min-h-11 cursor-pointer rounded-full border border-white/25 px-6 text-sm font-semibold text-white/90 transition-[background-color,translate,scale] duration-200 ease-out-soft hover:bg-white/10 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+        className="on-hero-solid animate-fade-up mt-10 min-h-13 w-full max-w-xs cursor-pointer rounded-full text-base font-bold shadow-e2 transition-[translate,scale] duration-200 ease-out-soft active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         style={{ animationDelay: "300ms" }}
       >
         Done

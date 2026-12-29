@@ -63,7 +63,7 @@ export default function HelpChat() {
 
   return (
     <>
-      <Card className="space-y-4">
+      <Card className="space-y-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-2">
             <CovenMark className="h-6 w-6 text-accent" />
@@ -125,7 +125,9 @@ export default function HelpChat() {
             type="submit"
             aria-label="Ask"
             disabled={!question.trim()}
-            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-[color:var(--on-accent,#fff)] transition-[opacity,scale] duration-200 active:scale-90 disabled:cursor-default disabled:border disabled:border-line disabled:bg-surface-2 disabled:text-ink-mute focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-full transition-[background-color,color,scale] duration-200 active:scale-90 disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
+              question.trim() ? "bg-accent text-[color:var(--on-accent,#fff)]" : "border border-line bg-surface-2 text-ink-mute"
+            }`}
           >
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor">
               <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.1 14 12 3.4 13.9z" />
@@ -134,7 +136,7 @@ export default function HelpChat() {
         </form>
       </Card>
 
-      <Card className="space-y-2">
+      <Card className="space-y-2 lg:col-start-2 lg:row-start-1">
         <p className="text-sm font-bold text-ink">Browse by topic</p>
         {TOPICS.map((topic) => {
           const list = topic.ids.map((id) => HELP_ANSWERS.find((h) => h.id === id)!).filter((h) => !h.only || testnet);

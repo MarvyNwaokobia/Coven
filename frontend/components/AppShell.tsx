@@ -186,6 +186,8 @@ export default function AppShell({
   action,
   /** Full-bleed content grid for dashboard-style pages. */
   wide = false,
+  /** A step-by-step screen: no bottom bar, so it cannot cover the keys or the button. */
+  flow = false,
 }: {
   title?: string;
   subtitle?: string;
@@ -193,6 +195,7 @@ export default function AppShell({
   back?: boolean;
   action?: ReactNode;
   wide?: boolean;
+  flow?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -258,7 +261,7 @@ export default function AppShell({
         <main
           id="main"
           key={pathname}
-          className={`animate-fade-in mx-auto w-full px-4 pt-5 pb-32 lg:px-8 lg:pt-8 lg:pb-14 ${
+          className={`animate-fade-in mx-auto w-full px-4 pt-5 ${flow ? "pb-10" : "pb-32"} lg:px-8 lg:pt-8 lg:pb-14 ${
             wide ? "max-w-7xl" : "max-w-5xl"
           }`}
         >
@@ -266,7 +269,7 @@ export default function AppShell({
         </main>
       </div>
 
-      <BottomTabs />
+      {!flow && <BottomTabs />}
     </div>
   );
 }

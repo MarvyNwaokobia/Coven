@@ -1,10 +1,12 @@
 "use client";
 
+import { AmountPad } from "@/components/NumberPad";
+import OptionalNote from "@/components/OptionalNote";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
-import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
+import { Button, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { MailIcon, RequestIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { useAuth } from "@/lib/useAuth";
@@ -64,7 +66,7 @@ function RequestFlow() {
   }
 
   return (
-    <AppShell title="Request payment" back>
+    <AppShell title="Request payment" back flow>
       <div className="mx-auto max-w-lg">
         {intoName && <p className="mb-3 text-sm text-ink-soft">When it is paid, the money goes into <strong className="text-ink">{intoName}</strong>.</p>}
         {!payer ? (
@@ -74,9 +76,9 @@ function RequestFlow() {
             onSelect={(u) => setPayer(u.username)}
           />
         ) : (
-          <div className="space-y-4">
-            <Card className="flex items-center gap-3 py-3">
-              <Avatar username={payer} />
+          <div className="space-y-3">
+            <Card className="flex items-center gap-3 py-2">
+              <Avatar username={payer} size={36} />
               <p className="min-w-0 flex-1 truncate font-bold text-ink">@{payer}</p>
               <Button variant="ghost" size="sm" onClick={() => setPayer(null)}>
                 Change
@@ -85,7 +87,7 @@ function RequestFlow() {
 
             <AmountInput value={amount} onChange={setAmount} autoFocus />
 
-            <Input
+            <OptionalNote
               label="What's it for?"
               placeholder="Dinner last night"
               value={note}
@@ -93,6 +95,8 @@ function RequestFlow() {
               maxLength={100}
               hint="Helps them recognise the request."
             />
+
+            <AmountPad value={amount} onChange={setAmount} />
 
             {error && <Alert>{error}</Alert>}
 

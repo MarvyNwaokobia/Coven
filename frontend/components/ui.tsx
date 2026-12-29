@@ -308,7 +308,7 @@ export function AmountInput({
   const id = useId();
   const touch = useTouch();
   return (
-    <div className="rounded-xl border border-line/40 bg-surface px-5 py-8 text-center shadow-e1 transition-shadow duration-200 focus-within:border-accent focus-within:shadow-e2">
+    <div className="rounded-xl border border-line/40 bg-surface px-5 py-8 pointer-coarse:py-3 text-center shadow-e1 transition-shadow duration-200 focus-within:border-accent focus-within:shadow-e2">
       <label htmlFor={id} className="sr-only">
         Amount in {currency}
       </label>
@@ -324,16 +324,18 @@ export function AmountInput({
         <input
           id={id}
           inputMode={touch ? "none" : "decimal"}
-          data-pad={touch || undefined}
+          // On phones the amount is filled by the AmountPad on the same screen.
+          readOnly={touch}
+          tabIndex={touch ? -1 : undefined}
           enterKeyHint="done"
           autoComplete="off"
           placeholder="0.00"
           value={value}
-          autoFocus={autoFocus}
+          autoFocus={autoFocus && !touch}
           onChange={(e) => onChange(e.target.value.replace(/[^0-9.]/g, ""))}
           // Width tracks content so the number stays optically centred.
           size={Math.max(4, value.length + 1)}
-          className="amount min-w-0 max-w-full bg-transparent text-center text-5xl font-extrabold text-ink outline-none placeholder:text-ink-mute/50"
+          className="amount pointer-coarse:pointer-events-none min-w-0 max-w-full bg-transparent text-center text-5xl font-extrabold text-ink outline-none placeholder:text-ink-mute/50"
         />
       </div>
       <p className="mt-2 text-[0.6875rem] font-bold uppercase tracking-[0.14em] text-ink-mute">

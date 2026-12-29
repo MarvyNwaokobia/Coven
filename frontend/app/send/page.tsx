@@ -7,8 +7,10 @@ import AppShell from "@/components/AppShell";
 import UserSearch from "@/components/UserSearch";
 import PaymentSuccess from "@/components/PaymentSuccess";
 import Stepper from "@/components/Stepper";
+import { AmountPad } from "@/components/NumberPad";
+import OptionalNote from "@/components/OptionalNote";
 import PayFrom from "@/components/accounts/PayFrom";
-import { Button, Input, Card, Avatar, AmountInput, Alert } from "@/components/ui";
+import { Button, Card, Avatar, AmountInput, Alert } from "@/components/ui";
 import { SendIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
@@ -17,7 +19,8 @@ import { formatUSDC } from "@/lib/format";
 import type { AccountsSummary } from "@/lib/accounts";
 import type { Payment } from "@/lib/types";
 
-const STEPS = ["Recipient", "Amount", "Confirm"];
+const STEPS = ["Who", "Amount", "Confirm"];
+const KEYS = ["who", "amount", "confirm"] as const;
 const PRESETS = [5, 10, 20, 50];
 
 function SendFlow() {
@@ -83,9 +86,9 @@ function SendFlow() {
   }
 
   return (
-    <AppShell title={recipient ? `Send to @${recipient}` : "Send money"} back>
+    <AppShell title={recipient ? `Send to @${recipient}` : "Send money"} back flow>
       <div className="mx-auto max-w-lg">
-        <Stepper steps={STEPS} current={stepIndex} />
+        <Stepper steps={STEPS} current={stepIndex} onStep={busy ? undefined : (i) => setStep(KEYS[i])} />
 
         {step === "who" && (
           <div className="mt-6">
@@ -99,9 +102,9 @@ function SendFlow() {
         )}
 
         {step === "amount" && recipient && (
-          <div className="mt-6 space-y-4">
-            <Card className="flex items-center gap-3 py-3">
-              <Avatar username={recipient} />
+          <div className="mt-4 space-y-3">
+            <Card className="flex items-center gap-3 py-2">
+              <Avatar username={recipient} size={36} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-ink">@{recipient}</p>
                 <p className="text-xs text-ink-mute">Receives instantly on Arc</p>
@@ -136,7 +139,7 @@ function SendFlow() {
               ))}
             </div>
 
-            <Input
+            <OptionalNote
               label="Note (optional)"
               placeholder="What's it for?"
               value={note}
@@ -144,6 +147,8 @@ function SendFlow() {
               maxLength={100}
               hint={`${note.length}/100`}
             />
+
+            <AmountPad value={amount} onChange={setAmount} />
 
             <Button fullWidth size="lg" disabled={!amt} onClick={() => setStep("confirm")}>
               Continue

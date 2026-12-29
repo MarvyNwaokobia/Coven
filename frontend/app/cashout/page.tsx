@@ -1,5 +1,6 @@
 "use client";
 
+import { AmountPad } from "@/components/NumberPad";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -105,7 +106,7 @@ export default function CashoutPage() {
   }
 
   return (
-    <AppShell title="Cash out to bank" back>
+    <AppShell title="Cash out to bank" back flow>
       <div className="mx-auto grid max-w-4xl gap-5 lg:grid-cols-2 lg:items-start">
         {/* ------------------------------------------------ Amount + quote */}
         <div className="space-y-4">
@@ -132,6 +133,8 @@ export default function CashoutPage() {
               </button>
             </div>
           )}
+
+          <AmountPad value={amount} onChange={setAmount} />
 
           {overBalance && (
             <Alert>

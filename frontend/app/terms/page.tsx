@@ -117,6 +117,11 @@ export default function TermsPage() {
             Locks and goals are offered on the testnet only. Taking money out of a lock early costs 2% of it. Any rate or
             earnings shown beside them is an example: nothing is earned or paid.
           </p>
+          <p>
+            If you turn on auto-save, you approve an amount, how often and how many times. Coven may then move up to that
+            amount from your wallet into the plan you chose, once in each period, and nowhere else. A turn is skipped if
+            Main does not hold enough. You can stop it at any time. It runs once a day, so it can be up to a day late.
+          </p>
         </Sec>
 
         <Sec n={6} title="Cash out">

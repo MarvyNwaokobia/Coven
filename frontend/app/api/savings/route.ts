@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
+import { autoSaveReady, rulesOf } from "@/lib/server/auto-save";
 import { listPositions, savingsVaultAddress } from "@/lib/server/savings";
 
 /** GET /api/savings - the user's savings, read from SavingsVault, with the names from the database. */
@@ -19,8 +20,12 @@ export async function GET(req: Request) {
       .eq("vault", vault);
     const names = new Map((data ?? []).map((p) => [Number(p.position_id), p.name as string]));
     const opened = new Map((data ?? []).map((p) => [Number(p.position_id), p.created_at as string]));
-    const positions = await listPositions(user.wallet_address, names);
-    return NextResponse.json({ available: true, positions: positions.map((p) => ({ ...p, openedAt: opened.get(p.id) ?? null })) });
+    const [positions, rules, autoSaveOn] = await Promise.all([listPositions(user.wallet_address, names), rulesOf(user.id, vault), autoSaveReady()]);
+    return NextResponse.json({
+      available: true,
+      autoSaveOn,
+      positions: positions.map((p) => ({ ...p, openedAt: opened.get(p.id) ?? null, autoSave: rules.get(p.id) ?? null })),
+    });
   } catch (e) {
     console.error("Could not load savings:", e);
     return NextResponse.json({ error: "Could not load your savings" }, { status: 502 });

@@ -16,6 +16,9 @@ export const PUSH_TYPES: ReadonlySet<ActivityType> = new Set<ActivityType>([
   "savings_unlocked",
   "savings_goal_reached",
   "money_due",
+  "auto_saved",
+  "auto_save_skipped",
+  "auto_save_ended",
   "offramp_completed",
   "offramp_failed",
 ]);

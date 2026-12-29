@@ -108,6 +108,7 @@ const PRIVATE = [
   "cash_expenses",
   "scheduled_payments",
   "alerts_sent",
+  "auto_saves",
   "nearby_presence",
   "account_entries",
   "accounts",

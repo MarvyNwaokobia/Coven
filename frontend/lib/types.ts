@@ -189,7 +189,10 @@ export type ActivityType =
   | "goal_withdrawn"
   | "savings_unlocked"
   | "savings_goal_reached"
-  | "money_due";
+  | "money_due"
+  | "auto_saved"
+  | "auto_save_skipped"
+  | "auto_save_ended";
 
 export interface ActivityItem {
   id: string;

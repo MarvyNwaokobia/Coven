@@ -43,6 +43,8 @@ export const HELP_ANSWERS: HelpAnswer[] = [
     a: "Tap + Log cash spent on Home or in Your month. It counts in your charts and limits, but no money leaves your wallet." },
   { id: "scheduled", q: "Can Coven pay something automatically?", asks: ["how does scheduled money work", "pay rent automatically"], words: "scheduled recurring repeat automatic payment rent every month reminder subscription auto pay",
     a: "Scheduled money in Your month reminds you when something is due. Nothing is sent until you confirm with your PIN, so don't rely on it alone." },
+  { id: "autosave", q: "Can Coven save for me automatically?", asks: ["how does auto save work", "auto save", "save money every week", "stop auto save", "turn off automatic saving", "why was my auto save skipped"], words: "auto save autosave automatic saving weekly monthly stop skipped", only: "testnet",
+    a: "Yes. Open Locks and goals and tap Auto-save on a plan. Pick the amount, how often and how many times, then enter your PIN once. It moves money from Main into that plan only, skips a turn if Main is short, and you can stop it any time." },
   { id: "statement", q: "How do I get a statement?", asks: ["where is my history", "download statement", "proof of payment", "receipt for a payment", "export my transactions"], words: "history download csv pdf export proof receipt transactions records",
     a: "Open History. You see every movement with the balance after it, and can download a CSV or PDF statement." },
   { id: "loans", q: "Can I borrow money or get a loan?", asks: ["give me a loan", "lend me money", "credit"], words: "borrow loan lend lending credit overdraft",
@@ -112,7 +114,7 @@ export const TOPICS: { name: string; ids: string[] }[] = [
   { name: "Sending and receiving", ids: ["send", "receive", "faucet", "external", "time", "limit", "fees", "nearby", "failed", "wrong-person", "cashout"] },
   { name: "Requests, splits and circles", ids: ["request", "decline", "owed", "split", "circles", "leave", "invite"] },
   { name: "Safety and scams", ids: ["scammed", "stranger", "unblock", "hacked", "lost-phone", "pin", "questions", "safe"] },
-  { name: "Saving and budgeting", ids: ["accounts", "lock", "earn", "loans", "budget", "cash", "scheduled", "statement", "business"] },
+  { name: "Saving and budgeting", ids: ["accounts", "lock", "autosave", "earn", "loans", "budget", "cash", "scheduled", "statement", "business"] },
   { name: "Your account and the app", ids: ["signup", "signin", "signout", "username", "profile", "currency", "hide", "notifications", "install", "stuck", "suspended", "delete", "privacy", "company", "contact"] },
 ];
 

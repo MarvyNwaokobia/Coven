@@ -61,11 +61,13 @@ function TypeCard({
   );
 }
 
-function PlanCard({ p, busy, open }: { p: SavingsPosition; busy: boolean; open: (panel: Panel) => void }) {
+function PlanCard({ p, busy, open, auto }: { p: SavingsPosition; busy: boolean; open: (panel: Panel) => void; auto: boolean }) {
   const [hidden] = useBalanceHidden();
   const money = useDisplayMoney();
   const lock = p.kind === "lock";
   const percent = p.goal ? Math.min(100, Math.floor((p.balance / p.goal) * 100)) : 0;
+  // A lock that has opened takes no more money.
+  const takesMore = !lock || p.locked;
   return (
     <Card as="article" className="flex flex-col">
       <div className="flex items-start justify-between gap-3">
@@ -91,10 +93,29 @@ function PlanCard({ p, busy, open }: { p: SavingsPosition; busy: boolean; open: 
         </div>
       )}
 
+      {takesMore && p.autoSave && (
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-surface-2 px-3.5 py-2.5">
+          <p className="text-xs text-ink-soft">
+            <span className="block font-bold text-ink">
+              Auto-save {hidden ? "" : money.format(p.autoSave.amount)} {p.autoSave.every}
+            </span>
+            {p.autoSave.turnsLeft} more to go
+          </p>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => open({ type: "stop-auto", position: p })}>
+            Stop
+          </Button>
+        </div>
+      )}
+
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        {(!lock || p.locked) && (
+        {takesMore && (
           <Button size="sm" disabled={busy} onClick={() => open({ type: "deposit", position: p })}>
             Add money
+          </Button>
+        )}
+        {auto && takesMore && !p.autoSave && (
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => open({ type: "auto", position: p })}>
+            Auto-save
           </Button>
         )}
         {!p.locked && p.balance > 0 && (
@@ -119,7 +140,9 @@ export default function SavingsView({
   savingsId,
   busy,
   open,
+  autoSaveOn,
 }: {
+  autoSaveOn: boolean;
   positions: SavingsPosition[];
   wallet: number | null;
   /** What the Savings account holds; null when accounts are unavailable. */
@@ -203,7 +226,7 @@ export default function SavingsView({
           <SectionHeading title="Your plans" count={locks.length + targets.length} />
           <div className="grid gap-3 sm:grid-cols-2">
             {[...locks, ...targets].map((p) => (
-              <PlanCard key={p.id} p={p} busy={busy} open={open} />
+              <PlanCard key={p.id} p={p} busy={busy} open={open} auto={autoSaveOn} />
             ))}
           </div>
         </section>

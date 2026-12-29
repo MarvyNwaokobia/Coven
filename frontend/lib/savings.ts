@@ -16,7 +16,16 @@ export interface SavingsPosition {
   locked: boolean;
   /** When it was opened, if Coven recorded it. */
   openedAt?: string | null;
+  /** The standing instruction to save into this plan, if there is one. */
+  autoSave?: { amount: number; every: string; turnsLeft: number } | null;
 }
+
+/** How often auto-save can run, and how many times it can be set up for. */
+export const AUTO_SAVE_EVERY = [
+  { id: "1w", label: "Every week", each: "every week", seconds: 7 * 86400, times: [4, 12, 26] },
+  { id: "1mo", label: "Every month", each: "every month", seconds: 30 * 86400, times: [3, 6, 12] },
+  { id: "1h", label: "Every hour (testing)", each: "every hour", seconds: 3600, times: [3] },
+] as const;
 
 export const BREAK_PENALTY_PERCENT = 2;
 
@@ -53,4 +62,6 @@ export type SavingsAction = {
   | { action: "break-lock"; positionId: number }
   | { action: "open-lock"; duration: string; amountUsdc: string; name: string }
   | { action: "open-target"; goalUsdc: string; targetDate: string; amountUsdc: string; name: string }
+  | { action: "auto-save"; positionId: number; amountUsdc: string; every: string; times: number }
+  | { action: "stop-auto-save"; positionId: number }
 );

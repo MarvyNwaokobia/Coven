@@ -30,13 +30,17 @@ function doneMessage(action: SavingsAction, panel: Panel, to: string): string {
       return `Done. “${name}” is locked.`;
     case "open-target":
       return `Done. Your “${name}” goal is ready.`;
+    case "auto-save":
+      return `Auto-save into “${name}” is on.`;
+    case "stop-auto-save":
+      return `Auto-save into “${name}” is off.`;
   }
 }
 
 function Savings() {
   const { user } = useAuth();
   const wanted = useSearchParams().get("new");
-  const [data, setData] = useCached<{ available: boolean; positions: SavingsPosition[] } | null>("savings", null);
+  const [data, setData] = useCached<{ available: boolean; positions: SavingsPosition[]; autoSaveOn?: boolean } | null>("savings", null);
   const [wallet, setWallet] = useCached<number | null>("wallet", null);
   const [accounts, setAccounts] = useCached<AccountsSummary | null>("accounts", null);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -56,7 +60,7 @@ function Savings() {
       .then((a) => setAccounts(a.available ? a : null))
       .catch(() => setAccounts(null));
     try {
-      setData(await api<{ available: boolean; positions: SavingsPosition[] }>("/api/savings"));
+      setData(await api<{ available: boolean; positions: SavingsPosition[]; autoSaveOn?: boolean }>("/api/savings"));
       setLoadError("");
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Could not load your savings");
@@ -95,7 +99,7 @@ function Savings() {
     setError("");
     setProgress("Getting ready…");
     try {
-      const { accountUpdated } = await runSavingsAction(action, (step) =>
+      const { accountUpdated, savedNow } = await runSavingsAction(action, (step) =>
         setProgress(
           step === "approve"
             ? "Step 1 of 2: enter your PIN to allow this amount into savings."
@@ -103,7 +107,8 @@ function Savings() {
         )
       );
       const to = !accounts ? "your wallet" : (accounts.accounts.find((a) => a.id === action.accountId)?.name ?? "Main");
-      setDone(doneMessage(action, panel!, to));
+      const first = action.action !== "auto-save" ? "" : savedNow ? ` The first ${formatUSDC(action.amountUsdc)} has moved.` : " The first one has not moved yet: the daily check will try again.";
+      setDone(doneMessage(action, panel!, to) + first);
       if (!accountUpdated) setError("Your money moved, but the account total could not be updated.");
       setPanel(null);
     } catch (e) {
@@ -141,6 +146,7 @@ function Savings() {
             savingsId={accounts?.accounts.find(isSavingsAccount)?.id ?? null}
             busy={busy}
             open={open}
+            autoSaveOn={data.autoSaveOn === true}
           />
         )}
       </div>

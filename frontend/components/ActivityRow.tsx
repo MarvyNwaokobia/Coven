@@ -42,6 +42,9 @@ export const ACTIVITY_LABELS: Record<ActivityItem["type"], (a: ActivityItem) => 
   savings_unlocked: (a) => `“${a.note ?? "Your lock"}” is open: you can take it out`,
   savings_goal_reached: (a) => `You reached your goal for “${a.note ?? "your target"}”`,
   money_due: (a) => `“${a.note ?? "A scheduled payment"}” is due`,
+  auto_saved: (a) => `Saved into “${a.note ?? "your plan"}” for you`,
+  auto_save_skipped: (a) => `Auto-save for “${a.note ?? "your plan"}” was skipped: not enough in Main`,
+  auto_save_ended: (a) => `Auto-save for “${a.note ?? "your plan"}” has finished`,
 };
 
 /** Direction of value for the signed-in user: drives sign, colour and icon. */
@@ -67,6 +70,9 @@ const NEUTRAL = new Set<ActivityItem["type"]>([
   "savings_unlocked",
   "savings_goal_reached",
   "money_due",
+  "auto_saved",
+  "auto_save_skipped",
+  "auto_save_ended",
 ]);
 
 /** in / out / neutral from the signed-in user's side, for the details screen. */
@@ -96,6 +102,9 @@ const ACTIVITY_ICONS: Partial<Record<ActivityItem["type"], ReactNode>> = {
   savings_unlocked: <LockIcon className="h-4 w-4" />,
   savings_goal_reached: <CheckCircleIcon className="h-4 w-4" />,
   money_due: <AlertCircleIcon className="h-4 w-4" />,
+  auto_saved: <CheckCircleIcon className="h-4 w-4" />,
+  auto_save_skipped: <AlertCircleIcon className="h-4 w-4" />,
+  auto_save_ended: <AlertCircleIcon className="h-4 w-4" />,
 };
 
 const ICON_TONES: Partial<Record<ActivityItem["type"], string>> = {

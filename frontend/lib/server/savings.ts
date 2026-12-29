@@ -6,7 +6,7 @@ import { ethers } from "ethers";
 import { getArcProvider, getUsdcContract, SAVINGS_VAULT_ABI, toUsdcUnits, fromUsdcUnits } from "@/lib/contracts";
 import { NETWORK } from "@/lib/network";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { LOCK_DURATIONS, type SavingsPosition } from "@/lib/savings";
+import { AUTO_SAVE_EVERY, LOCK_DURATIONS, type SavingsPosition } from "@/lib/savings";
 
 const KIND = { None: 0, Flex: 1, Lock: 2, Target: 3 } as const;
 const ZERO = BigInt(0);
@@ -16,7 +16,7 @@ export function savingsVaultAddress(): string | null {
   return NETWORK === "testnet" ? process.env.NEXT_PUBLIC_SAVINGS_VAULT_CONTRACT || null : null;
 }
 
-function vaultContract() {
+export function vaultContract() {
   return new ethers.Contract(savingsVaultAddress()!, SAVINGS_VAULT_ABI, getArcProvider());
 }
 
@@ -28,13 +28,13 @@ export interface OnChainPosition {
   goalAmount: bigint;
 }
 
-async function readPosition(wallet: string, id: number): Promise<OnChainPosition> {
+export async function readPosition(wallet: string, id: number): Promise<OnChainPosition> {
   const p = await vaultContract().getPosition(wallet, id);
   return { kind: Number(p.kind), closed: p.closed, unlockAt: Number(p.unlockAt), balance: p.balance, goalAmount: p.goalAmount };
 }
 
 /** The chain's clock, which is the one the contract uses. */
-async function chainNow(): Promise<number> {
+export async function chainNow(): Promise<number> {
   const block = await getArcProvider().getBlock("latest");
   return block?.timestamp ?? Math.floor(Date.now() / 1000);
 }
@@ -101,8 +101,10 @@ export function cleanName(value: unknown): string {
 export interface VaultCall {
   abiFunctionSignature: string;
   abiParameters: string[];
-  /** USDC the vault will pull from the wallet; needs an allowance when above zero. */
+  /** USDC the vault will pull from the wallet now; needs an allowance when above zero. */
   pulls: bigint;
+  /** A change to auto-save: what it may take later in total, zero when it is being stopped. */
+  auto?: { positionId: number; total: bigint };
 }
 
 /**
@@ -162,6 +164,23 @@ export async function prepareCall(wallet: string, body: Record<string, unknown>)
       if (locked) throw new SavingsError("This money is still locked");
       if (units > p.balance) throw new SavingsError("That is more than you have saved here");
       return call("withdraw(uint256,uint256)", [id, units]);
+    }
+    case "auto-save": {
+      const id = positionId(body.positionId);
+      const p = await readPosition(wallet, id);
+      if (id === 0 || p.kind === KIND.None) throw new SavingsError("That savings plan was not found");
+      if (p.closed) throw new SavingsError("That savings plan is already closed");
+      if (p.kind === KIND.Lock && now >= p.unlockAt) throw new SavingsError("This lock has unlocked - start a new one");
+      const every = AUTO_SAVE_EVERY.find((e) => e.id === body.every);
+      const times = every?.times.find((t) => t === body.times);
+      if (!every || !times) throw new SavingsError("Choose how often and how many times");
+      const units = amountUnits(body.amountUsdc);
+      return { ...call("setAutoSave(uint256,uint256,uint256)", [id, units, every.seconds]), auto: { positionId: id, total: units * BigInt(times) } };
+    }
+    case "stop-auto-save": {
+      const id = positionId(body.positionId);
+      if ((await vaultContract().getAutoSave(wallet, id)).maxPerPeriod === ZERO) throw new SavingsError("Auto-save is already off");
+      return { ...call("cancelAutoSave(uint256)", [id]), auto: { positionId: id, total: ZERO } };
     }
     default:
       throw new SavingsError("Unknown savings action");

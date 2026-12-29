@@ -7,7 +7,7 @@ import { isSavingsAccount, type AccountsSummary } from "@/lib/accounts";
 import Sheet, { Chip } from "@/components/Sheet";
 import AccountPicker from "@/components/accounts/AccountPicker";
 import { formatUSDC } from "@/lib/format";
-import { BREAK_PENALTY_PERCENT, LOCK_DURATIONS, type SavingsAction } from "@/lib/savings";
+import { AUTO_SAVE_EVERY, BREAK_PENALTY_PERCENT, LOCK_DURATIONS, type SavingsAction } from "@/lib/savings";
 import type { Panel } from "./types";
 
 const QUICK_AMOUNTS = [1, 5, 10, 50];
@@ -57,6 +57,9 @@ export default function ActionSheet({
   const [date, setDate] = useState(() => monthsFromNow(3));
   const [duration, setDuration] = useState<(typeof LOCK_DURATIONS)[number]["id"]>("1mo");
 
+  const [every, setEvery] = useState<(typeof AUTO_SAVE_EVERY)[number]["id"]>("1w");
+  const [count, setCount] = useState<number>();
+
   // Undefined until the person picks, so Savings is the default even if accounts load late.
   const [picked, setPicked] = useState<string>();
 
@@ -78,6 +81,9 @@ export default function ActionSheet({
   const lock = LOCK_DURATIONS.find((d) => d.id === duration)!;
   const unlocks = new Date(Date.now() + lock.seconds * 1000);
   const fee = position ? (position.balance * BREAK_PENALTY_PERCENT) / 100 : 0;
+  const rhythm = AUTO_SAVE_EVERY.find((e) => e.id === every)!;
+  // The middle choice unless one that this rhythm offers was tapped.
+  const times = (rhythm.times as readonly number[]).find((t) => t === count) ?? rhythm.times[Math.min(1, rhythm.times.length - 1)];
 
   const copy = {
     "new-lock": { title: "Lock money away", text: "It stays put until the date you pick.", button: "Lock it" },
@@ -85,13 +91,17 @@ export default function ActionSheet({
     deposit: { title: `Add to ${position?.name}`, text: "Moves money into this plan.", button: "Add money" },
     withdraw: { title: `Take out of ${position?.name}`, text: "Moves money out of this plan.", button: "Take out" },
     break: { title: `Open “${position?.name}” early?`, text: "This ends the lock and returns your money now.", button: "Open early" },
+    auto: { title: `Auto-save into ${position?.name}`, text: "Coven moves money from Main for you. Approve once with your PIN.", button: "Turn on auto-save" },
+    "stop-auto": { title: `Stop auto-save into ${position?.name}?`, text: "Nothing more will be moved. What you have saved stays where it is.", button: "Stop auto-save" },
   }[panel.type];
 
   function submit(e: FormEvent) {
     e.preventDefault();
     if (tooMuch) return;
     const accountId = accounts ? source || null : undefined;
-    if (panel.type === "new-lock") onSubmit({ action: "open-lock", name, duration, amountUsdc: amount, accountId });
+    if (panel.type === "auto") onSubmit({ action: "auto-save", positionId: panel.position.id, amountUsdc: amount, every, times });
+    else if (panel.type === "stop-auto") onSubmit({ action: "stop-auto-save", positionId: panel.position.id });
+    else if (panel.type === "new-lock") onSubmit({ action: "open-lock", name, duration, amountUsdc: amount, accountId });
     else if (panel.type === "new-target") {
       onSubmit({ action: "open-target", name, goalUsdc: goal, targetDate: date, amountUsdc: amount, accountId });
     } else if (panel.type === "break") onSubmit({ action: "break-lock", positionId: panel.position.id, accountId });
@@ -149,7 +159,7 @@ export default function ActionSheet({
             </fieldset>
           )}
 
-          {accounts && (
+          {accounts && panel.type !== "auto" && panel.type !== "stop-auto" && (
             <AccountPicker
               label={returns ? "Send it to" : "From which account?"}
               value={source}
@@ -161,10 +171,10 @@ export default function ActionSheet({
             />
           )}
 
-          {panel.type !== "break" && (
+          {panel.type !== "break" && panel.type !== "stop-auto" && (
             <div className="space-y-2">
               <Input
-                label={panel.type === "new-target" ? "Add something now (optional)" : "How much?"}
+                label={panel.type === "new-target" ? "Add something now (optional)" : panel.type === "auto" ? "How much each time?" : "How much?"}
                 prefix="$"
                 inputMode="decimal"
                 placeholder="0.00"
@@ -187,6 +197,42 @@ export default function ActionSheet({
                 )}
               </div>
             </div>
+          )}
+
+          {panel.type === "auto" && (
+            <>
+              <fieldset>
+                <legend className="mb-2 text-xs font-semibold text-ink-soft">How often?</legend>
+                <div className="flex flex-wrap gap-2">
+                  {AUTO_SAVE_EVERY.map((e) => (
+                    <Chip key={e.id} on={every === e.id} onClick={() => setEvery(e.id)}>
+                      {e.label}
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-2 text-xs font-semibold text-ink-soft">How many times?</legend>
+                <div className="flex flex-wrap gap-2">
+                  {rhythm.times.map((t) => (
+                    <Chip key={t} on={times === t} onClick={() => setCount(t)}>
+                      {t} times
+                    </Chip>
+                  ))}
+                </div>
+              </fieldset>
+              <p className="rounded-lg bg-surface-2 px-3.5 py-3 text-sm text-ink-soft">
+                {Number(amount) > 0 ? (
+                  <>
+                    The first <strong className="text-ink">{formatUSDC(amount)}</strong> moves now, then {rhythm.each}, up to{" "}
+                    <strong className="text-ink">{formatUSDC(Number(amount) * times)}</strong> in total.
+                  </>
+                ) : (
+                  <>The first one moves as soon as you turn it on.</>
+                )}{" "}
+                If Main is short, that turn is skipped. You can stop any time.
+              </p>
+            </>
           )}
 
           {panel.type === "new-lock" && (
@@ -218,9 +264,9 @@ export default function ActionSheet({
 
           <div className="flex gap-2">
             <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>
-              {panel.type === "break" ? "Keep it locked" : "Cancel"}
+              {panel.type === "break" ? "Keep it locked" : panel.type === "stop-auto" ? "Keep it on" : "Cancel"}
             </Button>
-            <Button type="submit" fullWidth variant={panel.type === "break" ? "danger" : "primary"} loading={busy} disabled={tooMuch}>
+            <Button type="submit" fullWidth variant={panel.type === "break" || panel.type === "stop-auto" ? "danger" : "primary"} loading={busy} disabled={tooMuch}>
               {copy.button}
             </Button>
           </div>

@@ -108,6 +108,18 @@ export function toNotification(a: ActivityRow, counterpartyUsername?: string | n
       title: "Money due",
       body: `“${a.note ?? "A scheduled payment"}” is due${amount ? ` (${amount})` : ""}. Nothing is sent until you confirm.`,
     },
+    auto_saved: {
+      title: "Saved for you",
+      body: `${amount ?? "Money"} went into “${a.note ?? "your plan"}”`,
+    },
+    auto_save_skipped: {
+      title: "Auto-save skipped",
+      body: `Main didn't have ${amount ?? "enough"} for “${a.note ?? "your plan"}”. It will try again.`,
+    },
+    auto_save_ended: {
+      title: "Auto-save finished",
+      body: `Auto-save into “${a.note ?? "your plan"}” has ended. You can set it up again.`,
+    },
     goal_withdrawn: {
       title: "Goal withdrawn",
       body: `A savings goal was withdrawn${amount ? ` (${amount})` : ""}`,
@@ -134,6 +146,9 @@ export function notificationHref(a: ActivityRow, circleId?: string | null): stri
       return "/owed?you";
     case "savings_unlocked":
     case "savings_goal_reached":
+    case "auto_saved":
+    case "auto_save_skipped":
+    case "auto_save_ended":
       return "/savings";
     case "money_due":
       return "/scheduled";

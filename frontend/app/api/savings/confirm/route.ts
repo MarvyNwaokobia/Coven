@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, getAuthedUser } from "@/lib/supabase";
 import { resolveAndVerifyRecentContractExecution } from "@/lib/circle/wallets";
 import { cleanName, movementFromTx, savingsVaultAddress } from "@/lib/server/savings";
+import { runAutoSaves, saveRule } from "@/lib/server/auto-save";
 import { recordSavingsTransfer } from "@/lib/server/accounts";
 import { savingsAlerts } from "@/lib/server/alerts";
 import { isUniqueViolation } from "@/lib/server/payments";
@@ -26,7 +27,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Wallet not set up yet" }, { status: 400 });
   }
 
-  const { step, batched, name, accountId } = await req.json();
+  const { step, batched, name, accountId, rule } = await req.json();
   if (step !== "approve" && step !== "action") {
     return NextResponse.json({ error: "step must be approve or action" }, { status: 400 });
   }
@@ -49,6 +50,23 @@ export async function POST(req: Request) {
       requireHash: true,
       isRecorded: movementRecorded,
     });
+
+    if (rule) {
+      // Nothing moved: what was set is read back from the vault.
+      const saved = await saveRule(user.id, user.wallet_address, vault, rule);
+      if (!saved) return NextResponse.json({ error: "That has not reached the chain yet. Check again in a moment." }, { status: 409 });
+      // The first turn happens straight away, so it can be seen working.
+      let savedNow = false;
+      if (rule.action === "auto-save") {
+        const run = await runAutoSaves({ userId: user.id, positionId: rule.positionId }).catch((e) => {
+          console.error("Could not make the first auto-save:", e);
+          return null;
+        });
+        savedNow = Boolean(run?.saved);
+      }
+      return NextResponse.json({ savedNow });
+    }
+
     const movement = await movementFromTx(txHash as string, user.wallet_address);
     if (!movement) return NextResponse.json({ error: "That was not found on-chain" }, { status: 409 });
 

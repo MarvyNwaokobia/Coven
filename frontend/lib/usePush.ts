@@ -22,6 +22,19 @@ function needsIosInstall() {
   return ios && !standalone;
 }
 
+/**
+ * A phone can be signed up for alerts while the server never heard of it, say when saving it failed.
+ * Saves it again, so "on" means alerts can really be sent. Saving twice changes nothing.
+ */
+export async function syncPush(): Promise<boolean> {
+  if (!VAPID || !("serviceWorker" in navigator) || !("Notification" in window) || Notification.permission !== "granted") return false;
+  const reg = await navigator.serviceWorker.getRegistration("/sw.js");
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return false;
+  await api("/api/push/subscribe", { json: sub.toJSON() });
+  return true;
+}
+
 /** Web push enable/disable for this device. Registers /sw.js on first enable. */
 export function usePush() {
   const [state, setState] = useState<PushState>("loading");
@@ -34,9 +47,7 @@ export function usePush() {
       return setState("unsupported");
     }
     if (Notification.permission === "denied") return setState("blocked");
-    const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-    const sub = await reg?.pushManager.getSubscription();
-    setState(sub && Notification.permission === "granted" ? "on" : "off");
+    setState((await syncPush().catch(() => false)) ? "on" : "off");
   }, []);
 
   useEffect(() => {

@@ -12,6 +12,7 @@
 - [ ] Decide how Coven earns
 
 ## Check by hand (covenpay.com is testnet)
+- [ ] Lock the phone, have the spare account pay you, and see the notification arrive
 - [ ] On the iPhone, New invoice and History date filters no longer slide sideways
 - [ ] Send, pay and decline an invoice with two accounts
 - [ ] The exchange quote before paying, with your currency set to naira
@@ -37,6 +38,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
+- [x] A phone with alerts on is saved again when the app opens, so "on" means the server has it (not pushed)
 - [x] "Other" asks what it was, optionally (not pushed; needs migration 032 to keep the words)
 - [x] Sign out ends this device only (all devices is a separate choice); an ended sign-in asks you to sign in instead of showing "Unauthorized"
 - [x] Unpaid invoices show under Owed to you and You owe, with reminders (not pushed)

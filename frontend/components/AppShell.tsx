@@ -7,6 +7,7 @@ import NotificationBell from "./NotificationBell";
 import InstallPill from "./InstallPill";
 import { Avatar, Skeleton } from "./ui";
 import { useAuth } from "@/lib/useAuth";
+import { syncPush } from "@/lib/usePush";
 import SignOutSheet from "@/components/SignOutSheet";
 import {
   HomeIcon,
@@ -181,6 +182,9 @@ function BottomTabs() {
 
 /* ------------------------------------------------------------------- Shell */
 
+/** Who the phone was last saved for, so moving between pages does not repeat it. */
+let pushSynced = "";
+
 export default function AppShell({
   title,
   subtitle,
@@ -206,6 +210,12 @@ export default function AppShell({
   const router = useRouter();
   const pathname = usePathname();
   const { user } = useAuth({ optional: true });
+  // Once per opening of the app: make sure the server still has this phone, if alerts are on.
+  useEffect(() => {
+    if (!user || pushSynced === user.id) return;
+    pushSynced = user.id;
+    syncPush().catch(() => (pushSynced = ""));
+  }, [user]);
 
   return (
     <div className="flex-1 bg-canvas text-ink">

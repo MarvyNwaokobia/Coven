@@ -64,6 +64,9 @@ export default function TermsPage() {
 
         <Sec n={1} title="What Coven is">
           <p>
+            Coven is run by <strong className="text-ink">Kobia Orbis Limited</strong> (&quot;we&quot;, &quot;us&quot;).
+          </p>
+          <p>
             Coven is software for sending, receiving, splitting and saving USDC with other people on the Arc network,
             using an @username instead of a long wallet address. It also helps you see and plan your spending. Coven is not a bank, and a Coven account is not a bank
             account.
@@ -90,7 +93,7 @@ export default function TermsPage() {
         <Sec n={3} title="Your account">
           <Bullets
             items={[
-              "You sign in with Google and choose an @username. You must be old enough to agree to these terms where you live.",
+              "You sign in with Google and choose an @username. You must be 18 or older.",
               "You are responsible for your Google account, your device and your PIN.",
               "Coven will never ask for your PIN, a one-time code or a seed phrase. Anyone who does is not Coven.",
               "Keep your details accurate, and do not use someone else's account.",
@@ -180,7 +183,7 @@ export default function TermsPage() {
           </p>
           <p>
             <strong className="text-ink">Who can see it.</strong> Your @username, display name and picture are visible to
-            people who find or pay you, and people can find you by the phone number on your account. Your business name
+            people who find or pay you. If your account has a phone number, someone who already knows the whole number can find you with it. Your business name
             is shown to people paying you. If you sell with Coven and at least five people have categorised their
             payments to you, others may be offered the most common category, without names or amounts. Your profile
             details, accounts, limits, categories, reminders and cash entries are shown, in the app, only to you. Blockchain
@@ -194,11 +197,46 @@ export default function TermsPage() {
             out, only if you use it). We do not sell your personal data.
           </p>
           <p>
-            Want your personal data reviewed or removed? Message us on{" "}
+            <strong className="text-ink">Who is responsible.</strong> Kobia Orbis Limited is the data controller. We
+            handle your personal data under the Nigeria Data Protection Act, 2023.
+          </p>
+          <p>
+            <strong className="text-ink">Why we are allowed to use it.</strong>
+          </p>
+          <Bullets
+            items={[
+              "To provide what you signed up for: your account, wallet, payments and the money tools you use.",
+              "Because you agreed: your location for Nearby, alerts, and the profile details you choose to add. You can withdraw this at any time by switching it off, removing the detail or asking us.",
+              "Our legitimate interests: keeping Coven secure, stopping abuse and suggesting categories.",
+              "The law: records we are required to keep or hand over.",
+            ]}
+          />
+          <p>
+            <strong className="text-ink">Outside Nigeria.</strong> The companies that help us run Coven process data in
+            other countries, including the United States. Using Coven means your data is transferred to them so that we
+            can provide the service.
+          </p>
+          <p>
+            <strong className="text-ink">How long we keep it.</strong> While your account is open. When you ask us to
+            delete it, we delete or anonymise your personal data without undue delay, except records the law requires us
+            to keep. Records on the blockchain cannot be erased by anyone.
+          </p>
+          <p>
+            <strong className="text-ink">Your rights.</strong> You can ask us to confirm what we hold about you, give you
+            a copy, correct it, delete it, restrict how it is used or move it elsewhere. You can object to how we use it
+            and withdraw any consent. Category suggestions and advice are automatic, and decide nothing about you: you
+            can ignore or change them.
+          </p>
+          <p>
+            <strong className="text-ink">Complaints.</strong> Tell us first and we will try to put it right. You can also
+            complain to the Nigeria Data Protection Commission.
+          </p>
+          <p>
+            To use any of these rights, message us on{" "}
             <a href={TELEGRAM_URL} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent hover:underline">
               Telegram
             </a>
-            . Records already on the blockchain cannot be erased by anyone.
+            .
           </p>
         </Sec>
 

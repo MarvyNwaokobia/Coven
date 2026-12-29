@@ -38,6 +38,15 @@ const duplicate = (column) =>
 function matches(row, searchParams) {
   return [...searchParams.entries()].every(([key, value]) => {
     if (["select", "order", "limit", "on_conflict"].includes(key)) return true;
+    // or=(a.eq.1,b.ilike.%x%): any one of them.
+    if (key === "or") {
+      return value.slice(1, -1).split(",").some((part) => {
+        const [column, op, ...rest] = part.split(".");
+        const want = rest.join(".");
+        if (op === "ilike") return String(row[column] ?? "").toLowerCase().includes(want.replaceAll("%", "").toLowerCase());
+        return String(row[column]) === want;
+      });
+    }
     if (value.startsWith("eq.")) return String(row[key]) === value.slice(3);
     if (value.startsWith("neq.")) return String(row[key]) !== value.slice(4);
     // Timestamps and dates compare correctly as the ISO text they are stored as.

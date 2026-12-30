@@ -24,6 +24,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     throw e;
   }
   const { row, amount, seller } = invoice;
+  if (!(amount > 0)) return NextResponse.json({ error: "Approve the payment first" }, { status: 409 });
 
   let txHash: string | null;
   try {

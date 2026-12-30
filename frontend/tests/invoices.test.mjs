@@ -6,6 +6,7 @@ import { callRoute, installFakes, load, makeChecker } from "./helpers/fakes.mjs"
 const { db, world, reset } = installFakes();
 const { totalOf, cleanItems, isOverdue } = await load("lib/invoices.ts");
 const list = await load("app/api/invoices/route.ts");
+const { resetMarketRates } = await load("lib/server/fx.ts");
 const one = await load("app/api/invoices/[id]/route.ts");
 const pay = await load("app/api/invoices/[id]/pay/route.ts");
 const challenge = await load("app/api/circle/transfer-challenge/route.ts");
@@ -19,6 +20,52 @@ test("lines and totals", () => {
   }
   assert.equal(isOverdue({ status: "open", dueDate: "2026-01-01" }, "2026-01-02"), true);
   assert.equal(isOverdue({ status: "paid", dueDate: "2026-01-01" }, "2026-01-02"), false);
+});
+
+test("priced in a local currency", async (t) => {
+  const { check, report } = makeChecker();
+  reset();
+  resetMarketRates();
+  db.users = ["sel", "cus"].map((n) => ({ id: n, username: n, circle_wallet_id: "w-" + n, wallet_address: "0x" + n }));
+  world.walletUsdc = 1000;
+  let cedis = 12;
+  const fake = globalThis.fetch;
+  globalThis.fetch = async (input, init) =>
+    String(input).includes("currency-api")
+      ? Response.json({ date: "2026-12-30", usd: { ngn: 1400, ghs: cedis } })
+      : fake(input, init);
+  const act = (who, id, body) => callRoute(one, who, body, { id });
+  const start = (id, amountUsdc) => callRoute(challenge, "cus", { kind: "invoice", invoiceId: id, amountUsdc });
+
+  try {
+    let r = await callRoute(list, "sel", { toUsername: "cus", items: [{ name: "Cloth", qty: 1, price: 100 }], currency: "GHS" });
+    const id = r.body.id;
+    const row = db.invoices[0];
+    check("kept in cedis with the USDC equivalent, rounded up", r.status === 200 && row.currency === "GHS" && row.local_total === 100 && row.total_usdc === 8.34, row);
+    check("a made-up currency is refused", (await callRoute(list, "sel", { toUsername: "cus", items: [{ name: "a", price: 1 }], currency: "XXQ" })).status === 400);
+    check("no PIN before an amount has been shown", (await start(id, 8.34)).status === 409);
+
+    cedis = 10;
+    resetMarketRates();
+    r = await act("cus", id, { action: "quote" });
+    check("the payer is quoted at today's rate", r.status === 200 && r.body.amount === 10, r);
+    check("the seller cannot ask for a quote", (await act("sel", id, { action: "quote" })).status === 400);
+    cedis = 8;
+    resetMarketRates();
+    check("and the figure holds while they confirm", (await act("cus", id, { action: "quote" })).body.amount === 10);
+    check("a different amount gets no PIN", (await start(id, 8.34)).status === 409);
+    r = await start(id, 10);
+    check("the PIN step is for the quoted amount", r.status === 200 && JSON.stringify(world.transferChallenges.at(-1)).includes("10"), r);
+
+    row.quoted_at = new Date(Date.now() - 11 * 60_000).toISOString();
+    check("an old quote gets no PIN", (await start(id, 10)).status === 409);
+    world.transfers.push({ id: "t1", destinationAddress: "0xsel", amounts: ["10"], txHash: "0x" + "c1".repeat(32), createDate: new Date().toISOString() });
+    r = await callRoute(pay, "cus", {}, { id });
+    check("but a transfer already sent at it still counts, without pricing again", r.status === 200 && row.status === "paid" && db.payments[0].amount_usdc === 10, r);
+  } finally {
+    globalThis.fetch = fake;
+    await report(t);
+  }
 });
 
 test("sending, seeing, declining and paying", async (t) => {

@@ -11,7 +11,7 @@ import { PageLoader } from "@/components/Loader";
 import { Alert, Avatar, Button, Card, EmptyState } from "@/components/ui";
 import { SwapIcon } from "@/components/Icons";
 import { api } from "@/lib/api-client";
-import { formatUSDC, relativeTime } from "@/lib/format";
+import { formatUSDC, relativeTime, formatIn } from "@/lib/format";
 import { owedTotal, type Owed, type OwedSummary } from "@/lib/owed";
 import { useActivityRealtime } from "@/lib/useActivityRealtime";
 import { useAuth } from "@/lib/useAuth";
@@ -125,7 +125,7 @@ export default function OwedPage() {
                           )
                         ) : o.kind === "invoice" ? (
                           // Items, paying and declining are all on the invoice itself.
-                          <OpenButton href={`/invoices/${o.id}`} label={`View and pay ${formatUSDC(o.amount)}`} />
+                          <OpenButton href={`/invoices/${o.id}`} label={`View and pay ${o.local ? formatIn(o.local.currency, o.local.total) : formatUSDC(o.amount)}`} />
                         ) : o.late ? (
                           <OpenButton href={o.circleId ? `/circles/${o.circleId}` : "/circles"} label="Open the split" />
                         ) : (

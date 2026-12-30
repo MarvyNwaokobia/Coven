@@ -1,3 +1,4 @@
+import { getCurrency } from "@/lib/currency";
 /** Formatting helpers shared across the UI. */
 
 export function formatUSDC(amount: number | string): string {
@@ -11,6 +12,11 @@ export function formatLocal(amount: number, symbol = "₦", decimals = 0): strin
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   })}`;
+}
+
+/** A figure in a currency code, written with that currency's symbol. */
+export function formatIn(code: string, amount: number): string {
+  return formatLocal(amount, getCurrency(code)?.symbol ?? `${code} `, 2);
 }
 
 export function relativeTime(iso: string): string {

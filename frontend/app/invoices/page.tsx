@@ -9,7 +9,7 @@ import { BanknoteIcon } from "@/components/Icons";
 import { Chip } from "@/components/Sheet";
 import { Alert, EmptyState } from "@/components/ui";
 import { api } from "@/lib/api-client";
-import { formatUSDC } from "@/lib/format";
+import { formatIn, formatUSDC } from "@/lib/format";
 import { useAuth } from "@/lib/useAuth";
 import type { Invoice } from "@/lib/invoices";
 
@@ -59,7 +59,7 @@ export default function InvoicesPage() {
                         <span className="block truncate text-xs text-ink-mute">{i.items.map((x) => x.name).join(", ")}</span>
                       </span>
                       <span className="shrink-0 text-right">
-                        <span className="amount block text-sm font-extrabold text-ink">{formatUSDC(i.total)}</span>
+                        <span className="amount block text-sm font-extrabold text-ink">{i.currency ? formatIn(i.currency, i.localTotal!) : formatUSDC(i.total)}</span>
                         <InvoiceStatusBadge invoice={i} />
                       </span>
                     </Link>

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import PayFrom from "@/components/accounts/PayFrom";
 import LocalQuote from "@/components/LocalQuote";
-import SpareNote from "@/components/SpareNote";
+import SpareNote, { skipSpare } from "@/components/SpareNote";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import PaymentSteps from "@/components/PaymentSteps";
 import SafetyNotes from "@/components/SafetyNotes";
@@ -34,6 +34,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
   const [trusted, setTrusted] = useState(!request || owed.known !== false);
   const [stage, setStage] = useState<"pin" | "confirming" | null>(null);
   const [done, setDone] = useState("");
+  const [noSpare, setNoSpare] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -69,6 +70,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
         setStage("confirming");
         paymentId = (await api<{ payment?: { id: string } }>(`/api/splits/${owed.id}/pay`, { json: {} })).payment?.id;
       }
+      if (noSpare && paymentId) await skipSpare(paymentId).catch(() => {});
       await saveCategory(paymentId, chosenCategory(category, owed.what), detail);
       let note = `You paid @${owed.username} ${formatUSDC(amount)}.`;
       if (from && paymentId) {
@@ -135,7 +137,7 @@ export default function PaySheet({ owed, onClose, onPaid }: { owed: Owed; onClos
                 {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
                 <PaidFor value={chosenCategory(category, owed.what)} onChange={setCategory} detail={detail} onDetail={setDetail} />
                 <LocalQuote amount={amount} />
-                <SpareNote accounts={accounts} amount={amount} />
+                <SpareNote accounts={accounts} amount={amount} skip={noSpare} onSkip={setNoSpare} />
                 {stage && <PaymentSteps confirming={stage === "confirming"} />}
                 {(error || stop) && <Alert>{error || stop?.replace("to send", "to pay")}</Alert>}
                 <Button size="lg" fullWidth loading={stage !== null} disabled={!(amount > 0) || wallet === null || Boolean(stop)} onClick={pay}>

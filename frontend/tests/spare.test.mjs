@@ -54,6 +54,17 @@ test("saving as you pay", async (t) => {
     pay("p2", 5);
     check("a round figure sets nothing aside", (await held("Savings")) === 0.7);
 
+    const spend = await load("app/api/accounts/spend/route.ts");
+    const skip = (paymentId) => call(spend.POST, "POST", { paymentId, skipSpare: true });
+    pay("s1", 4.3);
+    check("one payment can be left out", (await skip("s1")).status === 200 && (await held("Savings")) === 0.7);
+    pay("s2", 4.3);
+    check("the next still saves", (await held("Savings")) === 1.4);
+    check("leaving it out afterwards undoes it", (await skip("s2")).status === 200 && (await held("Savings")) === 0.7);
+    check("and it is not shown as saved", (await summary()).accounts.find((a) => a.name === "Savings").recent.every((e) => e.amount !== 0));
+    db.payments.push({ id: "theirs", from_user_id: "bob", to_user_id: "alice", amount_usdc: 4.3, status: "completed", created_at: later() });
+    check("only your own payment", (await skip("theirs")).status === 400);
+
     // These were stamped a moment ahead; put them behind the switch that follows.
     for (const p of db.payments) p.created_at = new Date(Date.now() - 1000).toISOString();
     r = await set("Flex", { rule: "percent", value: 10 });

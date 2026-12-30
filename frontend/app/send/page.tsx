@@ -2,7 +2,7 @@
 
 import PersonAvatar from "@/components/PersonAvatar";
 import LocalQuote from "@/components/LocalQuote";
-import SpareNote from "@/components/SpareNote";
+import SpareNote, { skipSpare } from "@/components/SpareNote";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
@@ -129,6 +129,8 @@ function SendFlow() {
   const overall = budgets.find((b) => b.category === OVERALL);
   const overallAfter = overall && budgetState(overall, amt);
 
+  const [noSpare, setNoSpare] = useState(false);
+
   async function confirm() {
     setBusy(true);
     setError("");
@@ -138,6 +140,8 @@ function SendFlow() {
       const { payment } = await api<{ payment: Payment }>("/api/payments/send", {
         json: { toUsername: recipient, amountUsdc: amt, note, intoAccountId: params.get("into") },
       });
+      // First, so nothing loads the accounts and sets money aside before it is left out.
+      if (noSpare) await skipSpare(payment.id).catch(() => {});
       if (category && known?.available) {
         // Only a label: if it does not save, it can be chosen later from Your month.
         await api("/api/categories", { method: "PUT", json: { ref: payment.id, category, detail } }).catch(() => {});
@@ -292,7 +296,7 @@ function SendFlow() {
                 </div>
               </dl>
               <LocalQuote amount={amt} />
-              <SpareNote accounts={accounts} amount={amt} />
+              <SpareNote accounts={accounts} amount={amt} skip={noSpare} onSkip={setNoSpare} />
             </Card>
 
             {known?.available && (

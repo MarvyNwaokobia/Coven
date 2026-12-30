@@ -6,6 +6,8 @@ export interface Owed {
   username: string;
   avatar: string | null;
   amount: number;
+  /** An invoice priced in a local currency; amount is then an estimate in USDC. */
+  local?: { currency: string; total: number };
   what: string | null;
   at: string;
   circleId: string | null;

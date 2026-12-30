@@ -26,6 +26,8 @@ interface Bill {
   from_user_id: string;
   to_user_id: string;
   total_usdc: number;
+  currency?: string | null;
+  local_total?: number | string | null;
   items: { name: string }[];
   note: string | null;
   due_date: string | null;
@@ -96,6 +98,7 @@ export async function owedFor(userId: string): Promise<OwedSummary> {
     id: b.id,
     personId,
     amount: Number(b.total_usdc),
+    ...(b.currency ? { local: { currency: b.currency, total: Number(b.local_total) } } : {}),
     what: b.items.map((i) => i.name).join(", "),
     at: b.created_at,
     circleId: null,

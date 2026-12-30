@@ -7,7 +7,7 @@ import AppShell from "@/components/AppShell";
 import InvoiceStatusBadge from "@/components/InvoiceStatusBadge";
 import { PageLoader } from "@/components/Loader";
 import LocalQuote from "@/components/LocalQuote";
-import SpareNote from "@/components/SpareNote";
+import SpareNote, { skipSpare } from "@/components/SpareNote";
 import PaidFor, { chosenCategory, saveCategory } from "@/components/PaidFor";
 import PaymentSteps from "@/components/PaymentSteps";
 import RequestSafety from "@/components/RequestSafety";
@@ -15,7 +15,7 @@ import SafetyNotes from "@/components/SafetyNotes";
 import { Alert, Button, Card, Input } from "@/components/ui";
 import { api } from "@/lib/api-client";
 import { approveTransfer } from "@/lib/circle/pay";
-import { formatUSDC } from "@/lib/format";
+import { formatIn, formatUSDC } from "@/lib/format";
 import { useAuth } from "@/lib/useAuth";
 import { useWallet } from "@/lib/useWallet";
 import { useBalanceHidden } from "@/lib/useBalanceHidden";
@@ -40,7 +40,16 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
     api<AccountsSummary>("/api/accounts").then((s) => setAccounts(s.accounts ?? [])).catch(() => {});
   }, []);
 
-  const amount = invoice.total;
+  // A local price has no USDC amount until the server has held one.
+  const [quoted, setQuoted] = useState(0);
+  const [noSpare, setNoSpare] = useState(false);
+  const amount = invoice.currency ? quoted : invoice.total;
+  const quote = useCallback(async () => (await api<{ amount: number }>(`/api/invoices/${invoice.id}`, { json: { action: "quote" } })).amount, [invoice.id]);
+
+  useEffect(() => {
+    if (invoice.currency) quote().then(setQuoted).catch((e) => setError(e instanceof Error ? e.message : "Could not get the rate"));
+  }, [invoice.currency, quote]);
+
   const from = accounts.some((a) => a.id === account && a.balance >= amount) ? account : "";
   const assigned = accounts.reduce((sum, a) => sum + a.balance, 0);
   const picked = accounts.find((a) => a.id === from);
@@ -55,9 +64,18 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
     setStage("pin");
     setError("");
     try {
-      await approveTransfer({ kind: "invoice", invoiceId: invoice.id });
+      if (invoice.currency) {
+        const now = await quote();
+        if (now !== amount) {
+          setQuoted(now);
+          setError("The rate changed. Check the new amount, then tap Pay again.");
+          return;
+        }
+      }
+      await approveTransfer({ kind: "invoice", invoiceId: invoice.id, amountUsdc: amount });
       setStage("confirming");
       const { payment } = await api<{ payment: { id: string } }>(`/api/invoices/${invoice.id}/pay`, { json: {} });
+      if (noSpare) await skipSpare(payment.id).catch(() => {});
       await saveCategory(payment.id, chosenCategory(category, what), detail);
       if (from) await api("/api/accounts/spend", { json: { accountId: from, paymentId: payment.id } }).catch(() => {});
       onPaid();
@@ -80,12 +98,18 @@ function Pay({ invoice, onPaid }: { invoice: Invoice; onPaid: () => void }) {
     <div className="space-y-3">
       {accounts.length > 0 && <PayFrom compact accounts={accounts} amount={amount} value={from} onChange={setAccount} />}
       <PaidFor value={chosenCategory(category, what)} onChange={setCategory} detail={detail} onDetail={setDetail} />
-      <LocalQuote amount={amount} />
-      <SpareNote accounts={accounts} amount={amount} />
+      {invoice.currency && amount > 0 && (
+        <p className="text-sm text-ink-soft">
+          {formatIn(invoice.currency, invoice.localTotal!)} is <strong className="text-ink">{formatUSDC(amount)}</strong>{" "}
+          at today&apos;s rate.
+        </p>
+      )}
+      {!invoice.currency && <LocalQuote amount={amount} />}
+      <SpareNote accounts={accounts} amount={amount} skip={noSpare} onSkip={setNoSpare} />
       {stage && <PaymentSteps confirming={stage === "confirming"} />}
       {(error || stop) && <Alert>{error || stop?.replace("to send", "to pay")}</Alert>}
-      <Button size="lg" fullWidth loading={stage !== null} disabled={wallet === null || Boolean(stop)} onClick={pay}>
-        {wallet === null ? "Checking your balance…" : stop ? "Not enough to pay" : `Pay ${formatUSDC(amount)}`}
+      <Button size="lg" fullWidth loading={stage !== null} disabled={!(amount > 0) || wallet === null || Boolean(stop)} onClick={pay}>
+        {!(amount > 0) ? "Getting today's rate…" : wallet === null ? "Checking your balance…" : stop ? "Not enough to pay" : `Pay ${formatUSDC(amount)}`}
       </Button>
     </div>
   );
@@ -163,16 +187,22 @@ export default function InvoicePage() {
                   <li key={i} className="flex items-baseline justify-between gap-3 py-2 text-sm">
                     <span className="min-w-0 break-words text-ink">
                       {item.name}
-                      <span className="text-ink-mute"> · {item.qty} × {formatUSDC(item.price)}</span>
+                      <span className="text-ink-mute"> · {item.qty} × {invoice.currency ? formatIn(invoice.currency, item.price) : formatUSDC(item.price)}</span>
                     </span>
-                    <span className="amount shrink-0 font-semibold text-ink">{formatUSDC(item.qty * item.price)}</span>
+                    <span className="amount shrink-0 font-semibold text-ink">{invoice.currency ? formatIn(invoice.currency, item.qty * item.price) : formatUSDC(item.qty * item.price)}</span>
                   </li>
                 ))}
               </ul>
               <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2">
                 <span className="text-sm font-bold text-ink">Total</span>
-                <span className="amount text-2xl font-extrabold text-ink">{formatUSDC(invoice.total)}</span>
+                <span className="amount text-2xl font-extrabold text-ink">{invoice.currency ? formatIn(invoice.currency, invoice.localTotal!) : formatUSDC(invoice.total)}</span>
               </div>
+              {invoice.currency && invoice.status === "paid" && <p className="text-right text-xs text-ink-soft">Paid as {formatUSDC(invoice.total)}</p>}
+              {invoice.currency && invoice.status === "open" && (
+                <p className="text-xs text-ink-soft">
+                  {invoice.mine ? `About ${formatUSDC(invoice.total)} when last priced. ` : ""}Paid in USDC at the rate on the day.
+                </p>
+              )}
               {invoice.note && <p className="text-sm text-ink-soft">“{invoice.note}”</p>}
               {invoice.declineReason && <p className="text-sm text-ink-soft">Declined: “{invoice.declineReason}”</p>}
             </Card>

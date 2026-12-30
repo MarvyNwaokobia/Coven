@@ -5,6 +5,7 @@ import { PAYEE_SUSPENDED_MESSAGE } from "@/lib/suspension";
 import { getCircleUserToken, createTransferChallenge } from "@/lib/circle/wallets";
 import { TrackingError } from "@/lib/server/categories";
 import { payableInvoice } from "@/lib/server/invoices";
+import { QUOTE_VALID_MS } from "@/lib/invoices";
 import { shortOfFunds } from "@/lib/server/funds";
 import { offrampCollectionAddress, offrampCredentialsConfigured, roundUsdc } from "@/lib/server/offramp";
 
@@ -13,7 +14,7 @@ type ChallengeRequest =
   | { kind: "circle-member"; toUsername: string; amountUsdc: number }
   | { kind: "request"; requestId: string; amountUsdc?: number }
   | { kind: "split"; splitId: string }
-  | { kind: "invoice"; invoiceId: string }
+  | { kind: "invoice"; invoiceId: string; amountUsdc?: number }
   | { kind: "cashout"; amountUsdc: number };
 
 /**
@@ -79,6 +80,13 @@ export async function POST(req: Request) {
     } else if (body.kind === "invoice") {
       try {
         const invoice = await payableInvoice(user.id, String(body.invoiceId));
+        if (invoice.row.currency) {
+          // The payer sends the amount they were shown, and only while its rate still holds.
+          const age = Date.now() - Date.parse(invoice.row.quoted_at ?? "");
+          if (!(age < QUOTE_VALID_MS) || Number(body.amountUsdc) !== invoice.amount) {
+            return NextResponse.json({ error: "The rate changed. Check the amount and try again." }, { status: 409 });
+          }
+        }
         destinationAddress = invoice.seller.wallet_address;
         amount = invoice.amount;
       } catch (e) {

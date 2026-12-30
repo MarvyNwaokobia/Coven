@@ -123,6 +123,26 @@ const spendSaveOf = (a: AccountRow): SpendSave | null =>
 const SPARE_FOR = 86400_000;
 
 /**
+ * Leaves one payment out of saving when you pay. An entry of nothing marks it as dealt with, and
+ * undoes anything already set aside for it.
+ */
+export async function skipSpendSaving(userId: string, paymentId: unknown): Promise<void> {
+  const rows = await loadRows(userId);
+  const account = rows?.accounts.find((a) => spendSaveOf(a));
+  if (!account) return;
+  const admin = getSupabaseAdmin();
+  const { data: payment } = await admin.from("payments").select("id, from_user_id").eq("id", String(paymentId)).maybeSingle();
+  if (!payment || payment.from_user_id !== userId) throw new AccountError("Payment not found");
+  const { error } = await admin
+    .from("account_entries")
+    .insert({ user_id: userId, account_id: account.id, amount_usdc: 0, type: "spare", payment_id: payment.id, created_at: now() });
+  if (!error) return;
+  if (error.code !== "23505") throw new AccountError(error.message);
+  const undone = await admin.from("account_entries").update({ amount_usdc: 0 }).eq("user_id", userId).eq("payment_id", payment.id).eq("type", "spare");
+  if (undone.error) throw new AccountError(undone.error.message);
+}
+
+/**
  * Sets a little aside for each recent payment, into the account that asked for it. Only money that
  * is in no account is used, and all of it or none. Running it twice adds nothing.
  */
@@ -421,7 +441,8 @@ export async function ensureStarterAccounts(userId: string): Promise<void> {
 
 function recentEntries(entries: EntryRow[], balance: number) {
   let running = balance;
-  return entries.slice(0, 8).map((e) => {
+  // An entry of nothing only marks a payment that was left out.
+  return entries.filter((e) => micro(e.amount_usdc) !== 0).slice(0, 8).map((e) => {
     const entry = { id: e.id, amount: Number(e.amount_usdc), type: e.type, at: e.created_at, after: usdc(running) };
     running -= micro(e.amount_usdc);
     return entry;

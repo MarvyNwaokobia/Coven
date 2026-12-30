@@ -6,7 +6,7 @@ import { getAuthedUser } from "@/lib/supabase";
 /** GET /api/invoices - what you sent and were sent. */
 export const GET = (req: Request) => trackingRoute(req, (user) => listInvoices(user.id));
 
-/** POST /api/invoices - body: { toUsername, items: [{name, qty, price}], note?, dueDate? } */
+/** POST /api/invoices - body: { toUsername, items: [{name, qty, price}], note?, dueDate?, currency? } */
 export async function POST(req: Request) {
   const user = await getAuthedUser(req);
   const limited = user && refuseSuspended(user);

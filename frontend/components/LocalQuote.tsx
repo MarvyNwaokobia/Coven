@@ -30,7 +30,8 @@ export default function LocalQuote({ amount, fee = true, className = "" }: { amo
   if (!wanted || rate?.code !== currency.code) return null;
   return (
     <p className={`text-xs text-ink-soft ${className}`}>
-      About <strong className="text-ink">{formatLocal(amount * rate.value, currency.symbol, 2)}</strong> at today&apos;s rate of{" "}
+      About <strong className="text-ink">{formatLocal(amount * rate.value, currency.symbol, 2)}</strong>{" "}
+      at today&apos;s rate of{" "}
       {formatLocal(rate.value, currency.symbol, 2)} to 1 USDC{fee ? " · no fee" : ""}. An estimate: you pay in USDC.
     </p>
   );

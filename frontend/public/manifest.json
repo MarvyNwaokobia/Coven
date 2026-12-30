@@ -2,7 +2,7 @@
   "id": "/home",
   "name": "Coven",
   "short_name": "Coven",
-  "description": "Send USDC to anyone from any chain, cash out to any bank.",
+  "description": "Send, request, split, save and track your money.",
   "start_url": "/home",
   "scope": "/",
   "display": "standalone",

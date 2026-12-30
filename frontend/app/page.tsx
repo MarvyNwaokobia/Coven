@@ -3,12 +3,13 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import Reveal from "@/components/Reveal";
 import { buildPaymentURI } from "@/lib/qr";
+import { SAVINGS_ON } from "@/lib/network";
 import {
   CovenMark,
   SendIcon,
   RequestIcon,
   ReceiveIcon,
-  CashoutIcon,
+  BanknoteIcon,
   UserGroupIcon,
   LockIcon,
   BoltIcon,
@@ -29,58 +30,79 @@ const STEPS = [
   {
     n: "01",
     title: "Claim your @handle",
-    body: "Sign in with Google and pick a username. A wallet is provisioned for you on Arc. No seed phrase, just a PIN only you know.",
+    body: "Sign in with Google, pick a username and set a PIN. Your wallet is set up for you, with no seed phrase to write down.",
     icon: LockIcon,
   },
   {
     n: "02",
-    title: "Get paid from anywhere",
-    body: "Share @yourname or a QR. Friends pay from Ethereum, Base or Polygon and CCTP routes it to Arc invisibly. They never think about chains.",
-    icon: GlobeIcon,
+    title: "Pay and get paid",
+    body: "Send to an @username, scan a QR code, or find the person next to you. Ask for money with a request or an invoice.",
+    icon: SendIcon,
   },
   {
     n: "03",
-    title: "Spend it or cash out",
-    body: "Split bills with your circle, save toward a shared goal, or withdraw straight to your bank account in local currency.",
-    icon: CashoutIcon,
+    title: "Keep it in order",
+    body: "Divide your money into accounts, save a little each time you pay, and see where it went each month.",
+    icon: TargetIcon,
   },
 ];
 
 const FEATURES = [
   {
-    icon: BoltIcon,
-    title: "Sub-500ms settlement",
-    body: "Payments finalise on Arc before you've put your phone away. Peer-to-peer transfers cost nothing in gas.",
+    icon: SendIcon,
+    title: "Send by name",
+    body: "Pay an @username or scan a code. Payments usually arrive in seconds, and you see any fee before you confirm.",
   },
   {
-    icon: GlobeIcon,
-    title: "Any chain in, Arc out",
-    body: "Circle's CCTP burns on the source chain and mints on Arc. One balance, no bridging UI, no wrapped tokens.",
+    icon: RequestIcon,
+    title: "Requests and invoices",
+    body: "Ask a friend or bill a customer. See who owes you, who you owe, and send a reminder.",
   },
   {
     icon: UserGroupIcon,
-    title: "Circles, not contacts",
-    body: "Group your crew, team or family. Split a bill evenly in two taps and watch who's paid in real time.",
+    title: "Circles",
+    body: "Bring together friends, family or a team. Split a bill, save toward a shared goal, and approve every withdrawal together.",
   },
   {
     icon: TargetIcon,
-    title: "Shared savings goals",
-    body: "Pool USDC toward something together. Withdrawals need every member's approval, enforced on-chain rather than by trust.",
+    title: "Accounts that fill themselves",
+    body: "Set money aside for what matters. Add to it on a schedule, from money coming in, or by rounding up what you pay.",
   },
   {
-    icon: CashoutIcon,
-    title: "Cash out to real banks",
-    body: "Yellow Card settles USDC to NGN, GHS, KES and more across 20+ countries, usually within a business day.",
+    icon: BoltIcon,
+    title: "Your month at a glance",
+    body: "Spending by category, limits that warn you, cash you log yourself, and reminders for what is due.",
+  },
+  {
+    icon: BanknoteIcon,
+    title: "Sell with Coven",
+    body: "Take payments by @username or QR code and see what you earned today and this month.",
   },
   {
     icon: ShieldIcon,
-    title: "Keys stay yours",
-    body: "Circle user-controlled wallets mean your PIN unlocks your funds. Coven can't move money without you.",
+    title: "Your PIN, your money",
+    body: "Wallets are controlled by you through Circle. Coven never sees your PIN.",
+  },
+  {
+    icon: CheckCircleIcon,
+    title: "Look out for each other",
+    body: "Warnings on risky requests, plus blocking and reporting when someone should not be asking.",
+  },
+  {
+    icon: GlobeIcon,
+    title: "Shown in your currency",
+    body: "Your money is held in USDC, a digital dollar. See what it is worth in the currency you think in.",
   },
 ];
 
-const CURRENCIES = ["NGN", "GHS", "KES", "ZAR", "UGX", "TZS", "XOF", "ZMW"];
-const CHAINS = ["Ethereum", "Base", "Polygon", "Arbitrum", "Avalanche", "Optimism"];
+const SAVING_POINTS = [
+  "Accounts for rent, family, emergencies or anything else",
+  "Auto-add on a schedule or from money coming in",
+  "Round up each payment and keep the change",
+  "A statement you can download as CSV or PDF",
+  // Locks and goals run on testnet only until the savings contract is audited.
+  ...(SAVINGS_ON ? ["Lock money until a date, or save toward a target"] : []),
+];
 
 export default function Landing() {
   return (
@@ -100,7 +122,7 @@ export default function Landing() {
             {[
               { href: "#how", label: "How it works" },
               { href: "#features", label: "Features" },
-              { href: "#cashout", label: "Cash out" },
+              { href: "#saving", label: "Saving" },
               { href: "/docs", label: "Docs" },
               { href: "/whitepaper", label: "Whitepaper" },
             ].map((l) => (
@@ -142,18 +164,18 @@ export default function Landing() {
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-accent-line bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent">
               <BoltIcon className="h-3.5 w-3.5" />
-              Sub-500ms USDC payments on Arc
+              Money in USDC, a digital dollar
             </span>
 
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight text-balance text-ink sm:text-5xl lg:text-6xl">
-              Send money to a name, not an{" "}
-              <span className="text-accent">address</span>.
+              Your money and your people, in{" "}
+              <span className="text-accent">one place</span>.
             </h1>
 
             <p className="mt-5 max-w-xl text-base leading-relaxed text-ink-soft lg:text-lg">
-              Coven is a social payments app built on USDC. Claim an @handle, get
-              paid from any chain, split bills with your circle, and withdraw to
-              your bank account, without ever touching a seed phrase.
+              Coven lets you send and request money by @username, split bills,
+              save alone or together, and see where it all goes, wherever your
+              people are.
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -173,7 +195,7 @@ export default function Landing() {
             </div>
 
             <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2">
-              {["No seed phrase", "No gas on P2P", "Cash out in 20+ countries"].map((t) => (
+              {["Pay by @username", "No seed phrase", "Your PIN approves payments"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5 text-sm font-medium text-ink-soft">
                   <CheckCircleIcon className="h-4 w-4 shrink-0 text-pos" />
                   {t}
@@ -187,28 +209,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ------------------------------------------------------ Chain strip */}
-      <section className="border-y border-line bg-surface" aria-label="Supported networks">
-        <Reveal className="mx-auto max-w-6xl px-5 py-8 lg:px-8">
-          <p className="text-center text-xs font-bold uppercase tracking-[0.14em] text-ink-mute">
-            Accepts USDC from
-          </p>
-          <ul className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-2.5">
-            {CHAINS.map((c) => (
-              <li
-                key={c}
-                className="cursor-default rounded-full border border-line bg-canvas px-4 py-2 text-sm font-semibold text-ink-soft transition-[translate,scale,border-color,color,box-shadow] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-accent-line hover:text-ink hover:shadow-e1"
-              >
-                {c}
-              </li>
-            ))}
-            <li className="cursor-default rounded-full border border-accent-line bg-accent-soft px-4 py-2 text-sm font-bold text-accent transition-transform duration-200 ease-out-soft hover:-translate-y-0.5">
-              → settles on Arc
-            </li>
-          </ul>
-        </Reveal>
-      </section>
-
       {/* ------------------------------------------------ Made for people */}
       <section aria-labelledby="people-heading">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-2 lg:items-center lg:gap-14 lg:px-8 lg:py-24">
@@ -216,7 +216,7 @@ export default function Landing() {
             <div className="overflow-hidden rounded-3xl border border-line shadow-e3">
               <Image
                 src="/images/friends-paying.jpg"
-                alt="Two friends in Lagos smiling as they make a payment on their phones"
+                alt="Two friends smiling as they make a payment on their phones"
                 width={1600}
                 height={1200}
                 sizes="(min-width: 1024px) 560px, 100vw"
@@ -230,7 +230,7 @@ export default function Landing() {
               </span>
               <span>
                 <span className="block text-xs font-bold text-ink">amara paid you</span>
-                <span className="block text-[0.6875rem] text-ink-mute">suya run</span>
+                <span className="block text-[0.6875rem] text-ink-mute">dinner</span>
               </span>
               <span className="amount ml-2 text-sm font-extrabold text-pos">+$25.00</span>
             </div>
@@ -247,7 +247,7 @@ export default function Landing() {
               Pay your people the way you already talk to them.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-ink-soft">
-              Rent with your flatmates, suya after a night out, a collection for
+              Rent with your flatmates, dinner after a night out, a collection for
               a friend&apos;s birthday. Coven makes the money part a quick tap
               between friends, by name, not by bank details.
             </p>
@@ -275,11 +275,11 @@ export default function Landing() {
               How it works
             </p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-balance lg:text-4xl">
-              Three steps from signup to spending
+              Three steps from sign-up to sorted
             </h2>
             <p className="mt-4 text-base leading-relaxed text-ink-soft">
-              The crypto part is real, but you never have to see it. No networks
-              to pick, no bridges to approve, no addresses to paste.
+              You pay people, not wallet addresses. Your money is held in USDC
+              and payments settle on the Arc network.
             </p>
           </Reveal>
 
@@ -355,7 +355,7 @@ export default function Landing() {
           <Reveal className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">Features</p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-balance lg:text-4xl">
-              Built for how people actually move money
+              More than sending money
             </h2>
           </Reveal>
 
@@ -380,77 +380,53 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* -------------------------------------------------------- Cash out */}
-      <section id="cashout" className="scroll-mt-20">
+      {/* ---------------------------------------------------------- Saving */}
+      <section id="saving" className="scroll-mt-20">
         <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-24">
           <Reveal>
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">Cash out</p>
+            <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent">Saving</p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-balance lg:text-4xl">
-              USDC in. Local currency in your bank account.
+              Give every part of your money a place.
             </h2>
             <p className="mt-4 text-base leading-relaxed text-ink-soft">
-              Add your bank once. Coven quotes you the rate and the 1% fee up
-              front, then settles through Yellow Card. No separate exchange
-              account, no P2P traders, no guessing what lands.
+              Accounts divide your one balance so you can plan. Fill them
+              yourself, or let Coven set money aside as it comes and goes.
             </p>
             <ul className="mt-6 space-y-3">
-              {[
-                "Rate and fee shown before you confirm",
-                "Typically 1–2 business days to arrive",
-                "Payout status tracked in your history",
-              ].map((t) => (
+              {SAVING_POINTS.map((t) => (
                 <li key={t} className="flex items-start gap-2.5 text-sm font-medium text-ink-soft">
                   <CheckCircleIcon className="mt-px h-4.5 w-4.5 shrink-0 text-pos" />
                   {t}
                 </li>
               ))}
             </ul>
-            <div className="mt-8 overflow-hidden rounded-2xl border border-line shadow-e2">
-              <Image
-                src="/images/man-with-phone.jpg"
-                alt="A hand holding a smartphone above a laptop"
-                width={1400}
-                height={933}
-                sizes="(min-width: 1024px) 560px, 100vw"
-                className="aspect-[2/1] h-auto w-full object-cover"
-              />
-            </div>
           </Reveal>
 
-          <Reveal delay={120} className="rounded-2xl border border-line bg-surface p-6 shadow-e2 lg:p-8">
-            <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-mute">
-              Supported payout currencies
-            </p>
-            <ul className="mt-4 grid grid-cols-4 gap-2.5">
-              {CURRENCIES.map((c) => (
-                <li
-                  key={c}
-                  className="cursor-default rounded-lg border border-line bg-canvas py-3 text-center text-sm font-bold text-ink transition-[background-color,border-color,color,translate,scale,box-shadow] duration-200 ease-out-soft hover:-translate-y-0.5 hover:border-accent-line hover:bg-accent-soft hover:text-accent hover:shadow-e1"
-                >
-                  {c}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-xs text-ink-mute">
-              …and more across 20+ countries via Yellow Card.
-            </p>
-
-            <div className="mt-6 rounded-xl border border-line bg-canvas p-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-ink-soft">You cash out</span>
-                <span className="amount font-bold text-ink">$250.00 USDC</span>
-              </div>
-              <div className="mt-2 flex items-center justify-between text-sm">
-                <span className="font-medium text-ink-soft">Fee (1%)</span>
-                <span className="amount font-semibold text-ink-soft">−$2.50</span>
-              </div>
-              <div className="mt-3 flex items-center justify-between border-t border-line pt-3">
-                <span className="text-sm font-bold text-ink">You receive</span>
-                <span className="amount text-lg font-extrabold text-pos">₦371,250</span>
-              </div>
-            </div>
+          <Reveal delay={120} className="overflow-hidden rounded-2xl border border-line shadow-e2">
+            <Image
+              src="/images/man-with-phone.jpg"
+              alt="A hand holding a smartphone above a laptop"
+              width={1400}
+              height={933}
+              sizes="(min-width: 1024px) 560px, 100vw"
+              className="aspect-[4/3] h-auto w-full object-cover"
+            />
           </Reveal>
         </div>
+      </section>
+
+      {/* -------------------------------------------------------- Cash out */}
+      <section aria-labelledby="cashout-heading" className="px-5 pb-16 lg:px-8 lg:pb-24">
+        <Reveal className="mx-auto max-w-6xl rounded-2xl border border-line bg-surface p-6 shadow-e1 lg:p-8">
+          <p className="text-xs font-bold uppercase tracking-[0.14em] text-ink-mute">Not open yet</p>
+          <h2 id="cashout-heading" className="mt-2 text-xl font-extrabold tracking-tight">
+            Cash out to your bank
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
+            We are working on turning your balance into local money in your bank
+            account. It is not available yet, and we have no date to promise.
+          </p>
+        </Reveal>
       </section>
 
       {/* ------------------------------------------------------ Final CTA */}
@@ -602,8 +578,8 @@ function ScanIllustration() {
 
 const PREVIEW_ROWS = [
   { name: "amara", label: "amara sent you", note: "rent split", amount: "+$120.00", positive: true },
-  { name: "tunde", label: "You sent tunde", note: "jollof run", amount: "−$18.50", positive: false },
-  { name: "Cash out", label: "Cash out completed", note: "to GTBank ····4471", amount: "−$250.00", positive: false },
+  { name: "tunde", label: "You sent tunde", note: "lunch", amount: "−$18.50", positive: false },
+  { name: "Savings", label: "Saved as you paid", note: "into Savings", amount: "$1.50", positive: false },
 ];
 
 /**
@@ -635,7 +611,7 @@ function AppPreview() {
             </p>
             <div className="mt-3 flex flex-wrap gap-1.5">
               <span className="tnum rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[0.6875rem] font-semibold text-white/85">
-                ≈ ₦1,926,750 NGN
+                ≈ €1,180 EUR
               </span>
               <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[0.6875rem] font-semibold text-white/85">
                 <BoltIcon className="h-3 w-3" />
@@ -651,7 +627,7 @@ function AppPreview() {
             { label: "Send", icon: SendIcon },
             { label: "Request", icon: RequestIcon },
             { label: "Receive", icon: ReceiveIcon },
-            { label: "Cash out", icon: CashoutIcon },
+            { label: "Accounts", icon: BanknoteIcon },
           ].map((a) => {
             const Icon = a.icon;
             return (
@@ -705,7 +681,7 @@ function AppPreview() {
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-pos-soft text-pos">
           <CheckCircleIcon className="h-3.5 w-3.5" />
         </span>
-        <span className="text-xs font-bold text-ink">Settled in 412ms</span>
+        <span className="text-xs font-bold text-ink">Paid by @username</span>
       </div>
     </div>
   );

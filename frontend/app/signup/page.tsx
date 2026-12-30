@@ -10,7 +10,7 @@ import { stashRef } from "@/lib/referral";
 const PERKS = [
   "Your own @handle people can pay",
   "No seed phrase, just a PIN",
-  "Cash out to your bank in 20+ countries",
+  "Split, save and track in one place",
 ];
 
 export default function SignupPage() {
@@ -55,7 +55,7 @@ export default function SignupPage() {
           <CovenMark className="mx-auto h-10 w-10 text-accent" />
           <h1 className="mt-4 text-2xl font-extrabold tracking-tight">Welcome to Coven</h1>
           <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-            Social USDC payments on Arc. Sign in to claim your handle. It takes
+            Your money and your people, in one place. Sign in to claim your handle. It takes
             about a minute.
           </p>
         </div>

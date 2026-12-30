@@ -26,7 +26,7 @@ const GROUPS: { title: string; links: FooterLink[] }[] = [
       { label: "Request a payment", href: "/request" },
       { label: "Receive by QR", href: "/receive" },
       { label: "Circles", href: "/circles" },
-      { label: "Cash out", href: "/cashout" },
+      { label: "Accounts", href: "/accounts" },
     ],
   },
   {
@@ -43,7 +43,7 @@ const GROUPS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "How it works", href: "/#how" },
       { label: "Features", href: "/#features" },
-      { label: "Cash out to a bank", href: "/#cashout" },
+      { label: "Saving", href: "/#saving" },
       { label: "Documentation", href: "/docs" },
       { label: "Terms and privacy", href: "/terms" },
       ...(TRACKER_ENABLED ? [{ label: "Testnet whitepaper", href: "/whitepaper", external: true }] : []),
@@ -56,7 +56,6 @@ const GROUPS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "Arc", href: "https://www.arc.io", external: true },
       { label: "Circle wallets", href: "https://www.circle.com", external: true },
-      { label: "Yellow Card", href: "https://yellowcard.io", external: true },
       { label: "Source on GitHub", href: GITHUB_URL, external: true },
     ],
   },
@@ -122,8 +121,8 @@ export default function SiteFooter() {
               <span className="text-lg font-extrabold tracking-tight text-ink">Coven</span>
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-soft">
-              Social USDC payments on Arc. Send to an @username, split bills, save toward shared
-              goals, with cash out to a local bank coming soon.
+              Send and request money by @username, split bills, save alone or together, and see
+              where it all goes. Built on Arc.
             </p>
             <p className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-pos">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-pos" />

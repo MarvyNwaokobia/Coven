@@ -1,118 +1,96 @@
 # Coven
 
-**Social USDC payments on Arc.** Send to an @username, split bills in a group, save toward a shared goal — and cash out to a local bank account. Payments settle on Arc in USDC, where USDC is also the gas token.
-
-```
-Sender pays 50 USDC  →  settles on Arc (<500ms)  →  recipient's Circle wallet
-                                                          ↓
-                                              "Cash Out" → Yellow Card
-                                                          ↓
-                                              ₦78,000 in a Nigerian bank account
-```
+**Your money and your people, in one place.** Send and request money by @username, split bills, save alone or together, and see where it all goes. Money is held in USDC and payments settle on Arc, where USDC is also the gas token.
 
 ---
 
 ## What Coven is
 
-Coven is a payments app, not a wallet. Users sign up with an email or phone number, claim a permanent `@username`, and start sending USDC to friends and merchants without ever seeing a seed phrase or a 42-character address. Behind the scenes, every account is backed by a Circle Programmable Wallet — non-custodial, user-controlled, and secured with a PIN the backend never has access to.
+Coven is a payments and money management app. People sign in with Google, claim a permanent `@username` and set a PIN, with no seed phrase and no 42-character addresses. Behind each account is a Circle user-controlled wallet.
 
-Money moves on **Arc**, a purpose-built payments chain where USDC is also the native gas asset. That removes the usual onboarding wall in crypto payments: a new recipient doesn't need a separate token to pay fees before they can move the money they were just sent.
-
-Coven is built for real transfers between real people — splitting rent with roommates, paying a market vendor by QR code, sending money home, or collecting from a group for a shared goal — and for turning that USDC into local currency in a bank account, today across Nigeria, Ghana, Kenya, and South Africa.
-
----
-
-## Why Arc
-
-- **USDC is the gas token.** Recipients pay fees out of the money they just received — there's no second asset to fund before a new user can move funds.
-- **Deterministic finality on inclusion.** One confirmation is final, so the backend treats `tx.wait()` as settled instead of polling for N confirmations.
-- **~$0.01 transactions** under EIP-1559 with EWMA smoothing, which keeps per-payment cost stable enough to show users a real fee number.
+It is for anyone who moves money with people they know: flatmates, families, teams, friends in another country, and sellers getting paid by their customers.
 
 ---
 
 ## Features
 
-| | |
+| Area | What you can do |
 |---|---|
-| **@usernames** | Claim a permanent handle; pay anyone by `@name` instead of a 42-character address |
-| **Non-custodial wallets** | Circle Programmable Wallets, user-controlled — every transfer needs the user's PIN, and the backend can never move funds on its own |
-| **Send / request** | One-tap payments and requests, with decline support |
-| **QR payments** | Merchants display a QR encoding amount + address; customers scan and confirm |
-| **Circles** | Groups with a shared activity feed, group sends, and bill splits |
-| **Goal pools** | Group savings on-chain — any member contributes any amount, and releasing the pot needs *every* member's approval |
-| **Cash out** | USDC → NGN / GHS / KES / ZAR into a local bank account via Yellow Card |
+| **Pay** | Send by @username or QR code, find people nearby, keep a list of scheduled money with reminders |
+| **Get paid** | Requests, invoices, part payments, reminders and a view of who owes what |
+| **Together** | Circles, bill splits held on-chain until everyone has paid, group goals that need every member's approval to release |
+| **Save** | Accounts that divide one balance, auto-add on a schedule or from money coming in, saving a little on each payment |
+| **Locks and goals** | Lock money until a date or save toward a target, with optional auto-save (testnet only until audited) |
+| **Track** | Spending by category and account, monthly limits, cash you log yourself, CSV and PDF statements |
+| **Sell** | Turn on selling and see each sale, with today's and this month's totals |
+| **Safety** | Warnings on risky requests, blocking, reporting and account suspension |
+| **App** | Installs to the home screen, push alerts, balance in your own currency, hidden balances, built-in help |
+
+### Not available yet
+
+- **Cash out to a bank.** The flow exists in code and is switched off. The payout client has not been tested against the provider's API.
+- **Paying from another blockchain.** The CCTP relay on Arc is built; the sending side is not.
 
 ---
 
-## How a payment actually works
+## Why Arc
 
-1. **Send.** The sender picks a recipient by `@username`, enters an amount, and confirms with their wallet PIN.
-2. **Sign.** The client runs a Circle PIN challenge and signs the transfer — the backend is never handed the PIN and can't initiate a transfer on the user's behalf.
-3. **Settle.** The transaction lands on Arc. Finality is on inclusion, so there's no waiting on confirmations before the app treats it as done.
-4. **Verify.** The server doesn't trust the client's word that a payment happened. It independently fetches the transaction from Circle and checks the wallet, destination, and amount match before writing a single row to the database. A client cannot fabricate a transaction id and have it recorded as paid.
-5. **Notify.** Both sides see the update in real time over Supabase Realtime — activity feed, balances, and notifications update without a refresh.
-6. **Cash out (optional).** The recipient can convert their USDC to local currency and send it straight to a bank account through Yellow Card, in Nigeria, Ghana, Kenya, or South Africa.
+- **USDC is the gas token.** There is no second asset to buy before a new user can move money.
+- **Final on inclusion.** One confirmation is final, so the backend treats `tx.wait()` as settled.
+- **Small, predictable fees**, about a cent a transaction.
+
+---
+
+## How a payment works
+
+1. **Send.** Pick a person by `@username`, enter an amount and confirm with your PIN.
+2. **Sign.** The app runs a Circle PIN challenge. The server never receives the PIN.
+3. **Settle.** The transaction lands on Arc and is final on inclusion.
+4. **Verify.** The server fetches the transaction from Circle and checks wallet, destination and amount before recording it, so a made-up transaction id is never accepted as paid.
+5. **Notify.** Both people see it through Supabase Realtime, and can get a push alert.
 
 ---
 
 ## Architecture
 
 ```
-┌──────────────────────────────────────────────────────────────┐
-│           Next.js 16 · App Router · mobile-first PWA         │
-│   Home · Send · Request · QR · Circles · Goals · Cash Out    │
-└────────────────────────┬─────────────────────────────────────┘
-                         │  REST + Supabase Realtime
-┌────────────────────────▼─────────────────────────────────────┐
-│                  Next.js API routes (server)                 │
-│   PIN challenges · transfer verification · CCTP relay        │
-└──────┬──────────────────┬──────────────────┬─────────────────┘
-       │                  │                  │
-┌──────▼──────┐  ┌────────▼────────┐  ┌──────▼───────────────┐
-│  Supabase   │  │  Circle         │  │  Arc L1              │
-│  Postgres   │  │  · Prog Wallets │  │  · PayCircle.sol     │
-│  Realtime   │  │  · CCTP v2      │  │  · SplitEscrow.sol   │
-│  Storage    │  └─────────────────┘  │  · GoalPool.sol      │
-└─────────────┘           │           └──────────────────────┘
-                  ┌───────▼────────┐
-                  │  Yellow Card   │  NGN · GHS · KES · ZAR
-                  └────────────────┘
+Next.js 16 app (mobile-first PWA)
+        |
+Next.js API routes: PIN challenges, transfer verification, scheduled jobs
+        |
+        +-- Supabase: Postgres, Realtime, Auth, Storage
+        +-- Circle: user-controlled wallets
+        +-- Arc: PayCircle, SplitEscrow, GoalPool, SavingsVault
 ```
-
-**Payments are never recorded on trust.** The client runs a Circle PIN challenge, then the server independently fetches that transaction from Circle and checks wallet, destination and amount before a single row is written. A client cannot fabricate a transaction id and have it accepted as paid.
 
 | Layer | Choice |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, Tailwind v4 |
 | Backend | Next.js API routes |
-| Database | Supabase — Postgres, Realtime, Storage, RLS |
-| Chain | Arc L1 (chain id `5042002`), USDC as gas |
+| Database | Supabase (Postgres, Realtime, Storage, row-level security) |
+| Chain | Arc, testnet (`5042002`) and mainnet (`5042`), one network per deployment |
 | Wallets | Circle Programmable Wallets (user-controlled, SCA) |
-| Cross-chain | Circle CCTP v2 via `@cctp-sdk/core` — Arc is domain 26 |
-| Offramp | Yellow Card |
-| Auth | Supabase Auth (Google OAuth) |
+| Auth | Supabase Auth with Google |
 | Contracts | Solidity 0.8.24, Foundry, OpenZeppelin |
 
 ---
 
-## The smart contracts
+## Smart contracts
 
-Three contracts, each handling a specific piece of the money-movement logic on-chain rather than trusting the app's database alone:
+- **`PayCircle`**: fee-bearing sends and group payouts in one transaction.
+- **`SplitEscrow`**: holds each share of a bill, releases when the full amount is in, and refunds if the split is cancelled or expires.
+- **`GoalPool`**: group savings. Releasing the pot needs every contributing member's approval.
+- **`SavingsVault`**: personal locks and targets. Testnet only until audited.
 
-- **`PayCircle`** — fee-bearing sends and one-transaction group payouts. This is the core transfer path for direct sends and Circle-wide disbursements.
-- **`SplitEscrow`** — holds each member's share of a bill in escrow. Releases to the recipient automatically once the full amount is collected, and refunds every contributor if the split is cancelled or expires unpaid.
-- **`GoalPool`** — group savings with variable contributions toward a shared target. Withdrawing the pooled funds requires unanimous approval from every member, so no single person — including whoever created the pool — can drain it alone.
+| Contract | Arc Testnet | Arc Mainnet |
+|---|---|---|
+| PayCircle | [`0x6F76236742b87376Ef7d27E12968C796081Ed068`](https://explorer.testnet.arc.io/address/0x6F76236742b87376Ef7d27E12968C796081Ed068) | [`0x55dDEC87598FBc99Beeba0360cBe85e29AF84316`](https://explorer.arc.io/address/0x55dDEC87598FBc99Beeba0360cBe85e29AF84316) |
+| SplitEscrow | [`0x2aE96b391a9cd89fFFCeDC1c1528E1CEC79DEE35`](https://explorer.testnet.arc.io/address/0x2aE96b391a9cd89fFFCeDC1c1528E1CEC79DEE35) | [`0x75cf05795927836c725Ddcc2D2Cda7F3CFc27188`](https://explorer.arc.io/address/0x75cf05795927836c725Ddcc2D2Cda7F3CFc27188) |
+| GoalPool | [`0xf07D6A07313C3D470f8D3305ABC659fDD2462563`](https://explorer.testnet.arc.io/address/0xf07D6A07313C3D470f8D3305ABC659fDD2462563) | [`0xD41B6766b4c290814aAC77D1A7E48BCE3C1d928C`](https://explorer.arc.io/address/0xD41B6766b4c290814aAC77D1A7E48BCE3C1d928C) |
 
-### Deployed contracts — Arc Testnet
+The contracts have not had an outside audit.
 
-| Contract | Address |
-|---|---|
-| PayCircle | [`0x6F76236742b87376Ef7d27E12968C796081Ed068`](https://explorer.testnet.arc.io/address/0x6F76236742b87376Ef7d27E12968C796081Ed068) |
-| SplitEscrow | [`0x2aE96b391a9cd89fFFCeDC1c1528E1CEC79DEE35`](https://explorer.testnet.arc.io/address/0x2aE96b391a9cd89fFFCeDC1c1528E1CEC79DEE35) |
-| GoalPool | [`0xf07D6A07313C3D470f8D3305ABC659fDD2462563`](https://explorer.testnet.arc.io/address/0xf07D6A07313C3D470f8D3305ABC659fDD2462563) |
-| USDC (ERC-20, 6dp) | `0x3600000000000000000000000000000000000000` |
-
-> **Arc's dual-decimals trap:** native USDC is 18 decimals (gas, `msg.value`), the ERC-20 interface is 6 decimals (`transfer`, `balanceOf`). All contract and app math is 6-decimal ERC-20. See [`docs/ARC_TESTNET.md`](docs/ARC_TESTNET.md).
+> **Arc's two decimal formats:** native USDC has 18 decimals (gas, `msg.value`), the ERC-20 interface has 6 (`transfer`, `balanceOf`). All contract and app math uses 6. See [`docs/ARC_TESTNET.md`](docs/ARC_TESTNET.md).
 
 ---
 
@@ -140,7 +118,7 @@ pnpm dev                       # http://localhost:3000
 | `CIRCLE_API_KEY`, `NEXT_PUBLIC_CIRCLE_APP_ID` | Circle Console → Wallets → User Controlled |
 | `RELAYER_PRIVATE_KEY` | Any funded Arc key — relays CCTP mints. Fund at [faucet.circle.com](https://faucet.circle.com) |
 | `ENCRYPTION_KEY` | `openssl rand -hex 32` — AES-256-GCM key for bank account numbers at rest |
-| `YELLOW_CARD_API_KEY` | Yellow Card partner API |
+| `YELLOW_CARD_API_KEY`, `YELLOW_CARD_API_SECRET`, `OFFRAMP_COLLECTION_ADDRESS` | Leave unset. Cash out stays off without them |
 
 Never commit `.env.local` — `.env*` is gitignored.
 
@@ -161,7 +139,7 @@ forge script script/Deploy.s.sol:DeployScript \
 
 ```
 contract/               Foundry workspace
-  src/                  PayCircle · SplitEscrow · GoalPool
+  src/                  PayCircle · SplitEscrow · GoalPool · SavingsVault
   test/                 Forge test suites
   script/               Deploy scripts
 frontend/
@@ -181,22 +159,31 @@ docs/
 
 ---
 
+## Tests
+
+```bash
+cd frontend && pnpm test    # API routes, with the network faked
+cd contract && forge test
+```
+
+---
+
 ## Security model
 
-- **Non-custodial by design.** Wallets are user-controlled Circle Programmable Wallets. The backend stores no private keys and cannot move a user's funds without that user completing a PIN challenge on their own device.
-- **Server-verified settlement.** No payment is recorded as complete because the client said so. The server re-fetches the transaction from Circle and checks the wallet, destination, and amount before writing it to the database.
-- **Unanimous approval on shared funds.** `GoalPool` withdrawals require every contributing member to sign off — a majority, or the pool's creator, cannot unilaterally withdraw the group's money.
-- **Encrypted bank details.** Linked bank account numbers used for cash-out are encrypted at rest with AES-256-GCM before they touch the database.
-- **Row-level security.** Supabase RLS policies scope every read and write to the authenticated user, so one account cannot query another user's private data through the API.
+- **User-controlled wallets.** Payments need the user's PIN. Auto-save is authorised with the PIN once, for one plan.
+- **Server-verified payments.** Nothing is recorded as paid because the client said so.
+- **Shared money needs everyone.** A group goal cannot be emptied by one person or a majority.
+- **Encrypted bank details.** Account numbers are encrypted with AES-256-GCM before storage.
+- **Row-level security** scopes database reads and writes to the signed-in user.
 
 ---
 
 ## Roadmap
 
-- Cross-chain send UI — the CCTP relay and attestation path are built and the relayer is funded on Arc; the source-chain wallet connector is the remaining piece.
-- On-chain settlement for cash-out fees via `PayCircle.collectOfframpFee`.
-- Push and SMS notifications alongside the existing in-app feed.
-- Expanding cash-out coverage beyond Nigeria, Ghana, Kenya, and South Africa.
+- Cash out to a bank through a payout partner
+- Paying from other blockchains
+- Saving when you spend or receive, straight into a lock or goal
+- An outside audit before locks and goals reach mainnet
 
 ---
 
@@ -207,4 +194,4 @@ docs/
 
 ---
 
-*Coven — send to anyone, cash out anywhere. Built on Arc.*
+*Coven: your money and your people, in one place. Built on Arc.*

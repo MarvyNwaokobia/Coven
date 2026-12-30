@@ -22,9 +22,9 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Coven · Social USDC Payments on Arc",
+  title: "Coven · Your money and your people, in one place",
   description:
-    "Send USDC to anyone from any chain, cash out to any bank. Built around communities, not wallets.",
+    "Send and request money by @username, split bills, save alone or together, and see where it all goes.",
   manifest: "/manifest.json",
   applicationName: "Coven",
   appleWebApp: { capable: true, title: "Coven", statusBarStyle: "default" },

@@ -10,7 +10,7 @@ import DocsNav, { type NavGroup } from "./DocsNav";
 
 export const metadata: Metadata = {
   title: "Docs · Coven",
-  description: "Everything about Coven: the testnet, getting started, every feature, fees, security, the smart contracts and the API.",
+  description: "Everything about Coven: the testnet, getting started, its features, fees, security, the smart contracts and the API.",
 };
 
 /* ============================================================================
@@ -252,7 +252,7 @@ export default function DocsPage() {
           <Section
             id="overview"
             title="What is Coven"
-            lead="Coven is a social payments app for USDC. Send to an @username, split bills with friends, save toward a shared goal, and cash out to a local bank account."
+            lead="Coven is one place for your money and your people. Send and request by @username, split bills, save alone or together, and see where it all goes."
           >
             <p>
               Coven is a payments app, not a crypto wallet. You sign in with Google, claim a permanent <strong>@username</strong>,
@@ -273,7 +273,11 @@ export default function DocsPage() {
                 ["Circles", "Groups with a shared activity feed and group sends"],
                 ["Bill splits", "Each member's share is held in an escrow contract until everyone has paid"],
                 ["Savings goals", "Pool money toward a target; releasing it needs every member's approval"],
-                ["Cash out", "USDC to NGN, GHS, KES or ZAR in a bank account via Yellow Card (not on testnet)"],
+                ["Invoices", "List items for a customer, who can pay or decline"],
+                ["Accounts", "Divide one balance, and fill accounts by hand or automatically"],
+                ["Your month", "Spending by category or account, monthly limits and logged cash"],
+                ["Selling", "See your sales for today and this month"],
+                ["Cash out", "Local currency to a bank account. Not open yet"],
               ]}
             />
             <H3>Why Arc</H3>
@@ -324,7 +328,7 @@ export default function DocsPage() {
                 ["Bill splits (SplitEscrow)", "Live"],
                 ["Savings goals (GoalPool)", "Live"],
                 ["Invites and referrals", "Live"],
-                ["Cash out to a bank", "Not part of the testnet"],
+                ["Cash out to a bank", "Not open yet"],
                 ["Paying in from other chains", "Coming later (see Cross-chain payments)"],
               ]}
             />
@@ -538,20 +542,18 @@ export default function DocsPage() {
             </p>
           </Section>
 
-          <Section id="cashout" title="Cash out" lead="Turn USDC into local currency in a bank account. Not part of the testnet.">
+          <Section id="cashout" title="Cash out" lead="Turning USDC into local currency in a bank account. Not open yet.">
             <p>
-              Cash out sends USDC to Coven's collection wallet and pays local currency into your bank account through Yellow Card.
-              It covers Nigeria (NGN), Ghana (GHS), Kenya (KES) and South Africa (ZAR). Coven charges 1%, shown before you confirm,
-              plus the exchange rate quoted by Yellow Card. Bank account numbers are encrypted before they are stored.
+              Cash out is switched off while we arrange a payout partner, and we have no date to promise. When it opens, the
+              countries it covers, the fee and the exchange rate will be shown before you confirm.
             </p>
-            <Callout title="On testnet">Cash out is switched off on testnet, because testnet USDC has no value to pay out.</Callout>
           </Section>
 
           <Section id="cross-chain" title="Cross-chain payments" lead="Paying in from Ethereum, Base, Polygon and other chains. Coming later.">
             <p>
               Coven uses Circle&apos;s CCTP to move USDC from another chain to Arc: the USDC is burned on the source chain and minted
-              on Arc, so there is no bridge or wrapped token. The relay and attestation are built; the screen for paying from an
-              outside wallet is still in progress. Cross-chain payments carry a 0.5% fee.
+              on Arc, so there is no bridge or wrapped token. This is not available yet: the receiving side is built, and paying from an
+              outside wallet is not.
             </p>
           </Section>
 
@@ -564,8 +566,8 @@ export default function DocsPage() {
                 ["Send, request, QR, circle send", "None", "About $0.01"],
                 ["Create or pay a bill split", "None", "About $0.01"],
                 ["Create, contribute to or withdraw from a goal", "None", "About $0.01"],
-                ["Cross-chain payment in (coming)", "0.5%", "Source chain fee"],
-                ["Cash out to a bank (not on testnet)", "1%", "About $0.01, plus Yellow Card's rate"],
+                ["Cross-chain payment in (not available yet)", "0.5% planned", "Source chain fee"],
+                ["Cash out to a bank (not open yet)", "1% planned", "Not set yet"],
               ]}
             />
             <Table
@@ -693,7 +695,7 @@ export default function DocsPage() {
 
           <Section id="architecture" title="Architecture" lead="A Next.js app, a Postgres database, Circle wallets and three contracts on Arc.">
             <CodeBlock>{`Next.js 16 app (mobile-first PWA)
-  Home · Send · Request · QR · Circles · Goals · Cash out
+  Home · Send · Request · QR · Circles · Goals · Accounts
         │  REST + Supabase Realtime
 Next.js API routes (server)
   PIN challenges · on-chain verification · CCTP relay
@@ -701,8 +703,7 @@ Next.js API routes (server)
 Supabase          Circle               Arc
  Postgres          Programmable         SplitEscrow · GoalPool
  Realtime          Wallets, CCTP v2     PayCircle · USDC
- Storage                │
-                   Yellow Card (cash out)`}</CodeBlock>
+ Storage`}</CodeBlock>
             <Table
               head={["Layer", "Choice"]}
               rows={[
@@ -713,7 +714,7 @@ Supabase          Circle               Arc
                 ["Wallets", "Circle Programmable Wallets, user-controlled"],
                 ["Chain", `Arc (chain ${ARC_CHAIN_ID}), USDC as gas`],
                 ["Cross-chain", "Circle CCTP v2 (Arc is domain 26)"],
-                ["Cash out", "Yellow Card"],
+                ["Cash out", "Not open yet"],
                 ["Contracts", "Solidity 0.8.24, OpenZeppelin, Foundry"],
               ]}
             />
@@ -863,11 +864,11 @@ pnpm dev                     # http://localhost:3000`}</CodeBlock>
           <Section id="roadmap" title="Roadmap" lead="What comes after the testnet.">
             <Bullets
               items={[
-                "Paying in from other chains in the app (the CCTP relay is already built).",
-                "Cash-out fees settled on-chain through PayCircle.",
-                "Push and SMS notifications alongside the in-app feed.",
-                "Cash out in more countries beyond Nigeria, Ghana, Kenya and South Africa.",
-                "Mainnet launch on Arc.",
+                "Cash out to your own bank or mobile money, and paying someone else's, through a payout partner.",
+                "Invoices priced in local currency.",
+                "Adding money from a local bank or mobile money.",
+                "Paying in from other chains in the app.",
+                "An outside audit before locks and goals reach mainnet.",
               ]}
             />
           </Section>

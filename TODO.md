@@ -5,7 +5,11 @@
 ## Features
 - [ ] Saving when you spend or receive, straight into a lock or goal (accounts have it; locks and goals need their own design)
 - [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
-- [ ] Cash out (waiting on the payout provider; try business verification again as Kobia Orbis)
+- [ ] Cash out to your own bank or mobile money (waiting on the payout provider; try business verification again as Kobia Orbis)
+- [ ] Pay someone else's bank or mobile money from your USDC (first ask the provider whether users may pay other people, and what checks and licences it needs)
+- [ ] Invoices priced in local currency, paid in USDC
+- [ ] Add money: pay in local currency from a bank or mobile money and receive USDC
+- [ ] Ask Yellow Card which countries they cover for paying out and adding money (Ghana and Qatar are not confirmed)
 - [ ] Paying from another blockchain
 - [ ] Shareable profiles, when needed (such as a seller's page), with the owner choosing what is shown
 

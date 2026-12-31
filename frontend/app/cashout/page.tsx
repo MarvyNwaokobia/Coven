@@ -3,6 +3,7 @@
 import { AmountPad } from "@/components/NumberPad";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import PayoutFlow from "@/components/cashout/PayoutFlow";
 import AppShell from "@/components/AppShell";
 import SearchPicker from "@/components/SearchPicker";
 import {
@@ -25,7 +26,12 @@ const STEPS = ["Bank", "Amount", "Confirm"];
 const KEYS = ["bank", "amount", "confirm"] as const;
 type Step = (typeof KEYS)[number];
 
-export default function CashoutPage() {
+/** The two-choice screens run on a developer's computer only, until a payout provider is connected. */
+export default function Page() {
+  return process.env.NODE_ENV === "development" ? <PayoutFlow /> : <CashoutPage />;
+}
+
+function CashoutPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [balance, setBalance] = useState<string | null>(null);

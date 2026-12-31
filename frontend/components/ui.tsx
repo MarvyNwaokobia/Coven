@@ -304,12 +304,15 @@ export function AmountInput({
   value,
   onChange,
   currency = "USDC",
+  symbol = "$",
   autoFocus,
   secondary,
 }: {
   value: string;
   onChange: (v: string) => void;
   currency?: string;
+  /** Written before the figure. */
+  symbol?: string;
   autoFocus?: boolean;
   secondary?: ReactNode;
 }) {
@@ -327,7 +330,7 @@ export function AmountInput({
           }`}
           aria-hidden="true"
         >
-          $
+          {symbol}
         </span>
         {touch ? (
           // On phones the AmountPad on the same screen types here, so there is no field to focus.

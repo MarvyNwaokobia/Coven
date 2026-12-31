@@ -7,6 +7,7 @@
 - [ ] Hand check: an alert arrives when a lock opens and when scheduled money is due
 - [ ] Cash out to your own bank or mobile money (waiting on the payout provider; try business verification again as Kobia Orbis)
 - [ ] Pay someone else's bank or mobile money from your USDC (first ask the provider whether users may pay other people, and what checks and licences it needs)
+- [ ] Connect the two cash out screens (my account, someone else) to a real provider; they run on localhost with a pretend one
 - [ ] Add money: pay in local currency from a bank or mobile money and receive USDC
 - [ ] Ask Yellow Card which countries they cover for paying out and adding money (Ghana and Qatar are not confirmed)
 - [ ] Paying from another blockchain
@@ -16,7 +17,6 @@
 - [ ] Decide how Coven earns
 
 ## Check by hand (covenpay.com is testnet)
-- [ ] Run migration 033 on testnet, then price an invoice in cedis and pay it from a second account
 - [ ] Lock the phone, have the spare account pay you, and see the notification arrive
 - [ ] On the iPhone, New invoice and History date filters no longer slide sideways
 - [ ] Send, pay and decline an invoice with two accounts
@@ -43,7 +43,7 @@
 - [ ] Lawyer's check: Terms, children's consent (age is not checked), data registration, holding funds
 
 ## Done recently
-- [x] Invoices can be priced in local currency and are paid in USDC (needs migration 033)
+- [x] Invoices can be priced in local currency and are paid in USDC (migration 033 run on testnet; a naira invoice sent and paid)
 - [x] Removed the profile page; looking someone up needs a sign-in and returns only their picture
 - [x] A phone with alerts on is saved again when the app opens, so "on" means the server has it
 - [x] "Other" asks what it was, optionally
